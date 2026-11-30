@@ -79,7 +79,8 @@ def apply(ep: dict) -> dict:
     if ep.get("format_v6"):   # « Dans cette ville » : la loi absurde est déjà à l'image (panneau) ; titre court
         # grille virale (.claude/skills, docs/GRILLE_VIRALE.md) : 1re image = la loi en 3-7 mots, lisible son coupé ;
         # fin = UN seul appel, le partage à une personne précise (« envoie ça à ton pote qui… »), pas « abonne-toi »
-        ep["hook_overlay"] = {"text": (ep.get("loi") or title), "sub": "DANS CETTE VILLE", "until": 2.4}
+        # sous-titre = la ville du politicien (reconnu tout de suite : règle « frame 0 recognisable », Ootto)
+        ep["hook_overlay"] = {"text": (ep.get("loi") or title), "sub": ville.upper(), "until": 2.4}
         if ep.get("partage"):
             ep["endcard"] = {"title": f"Envoie ça à {ep['partage']}", "sub": "PARTIE 2 BIENTÔT", "at": 0.3}
         else:

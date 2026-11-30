@@ -52,6 +52,11 @@ On empile les chances, puis on mesure (voir « Boucle de mesure »).
   ravalement d'image, discours fleuves, quatrième candidature…). Chute humiliante pour le maire, prise à son
   propre piège. Jamais sur les électeurs ni un groupe de gens.
 - **Rappels** : une vanne du début revient à la fin (l'amende du trottoir que le maire finit par payer).
+- **Grand public, jamais niche** : un ado de 15 ans qui ne suit pas la politique doit tout comprendre. Les traits
+  les plus connus du politicien (Macron : arrogance, riches, retraites, 49.3, « en même temps » ; Mélenchon : il
+  crie, il s'énerve contre les médias, quatrième candidature ; Bardella : TikTok, gendre idéal, réponses vides ;
+  Marine : le nom Le Pen, la flamme, le relookage) et la vie de tous les jours (Netflix, Uber Eats, McDo, loyer,
+  plein d'essence, Parcoursup, bac, PSG, TikTok, groupe WhatsApp de la famille). Pas de détail d'initié.
 - **Pas d'animaux** (consigne du propriétaire, 30/11) : des humains, des situations, le maire. Refusé
   automatiquement par `grille()`.
 - **Osé, vulgaire par moments** : gros mots ponctuels (« putain », « chiottes », « gueuler », « ça crame »),
