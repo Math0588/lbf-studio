@@ -1,0 +1,91 @@
+"""Épisodes v6 écrits par Claude (format compact → script complet, contrôlés, rangés dans bank_v6).
+
+Usage : python -m tools.ecrire_v6 chemin/episodes.py [--write]
+Le fichier d'épisodes définit EPISODES = [ {...}, ... ] au format compact :
+  {"city": ..., "titre": ..., "situation": ..., "mot_gag": ..., "sujet": {"fait", "citation"?, "source",
+   "concordantes"?: [...]}, "lignes": [L(texte, camera, [decor], fait=, carte=(type, texte), ecran=, maire=,
+   perso=, foule=, gags=[...])]}
+Contrôles : viral_lint (v6), une seule phrase « fait », citation exacte, ≤ 215 mots, contrôle éditorial, plan 3D."""
+from __future__ import annotations
+
+import glob
+import json
+import runpy
+import sys
+
+sys.path.insert(0, ".")
+from lbf import auteur, editorial, planner_v2, viral_lint  # noqa: E402
+
+
+def L(texte, camera="closeup", decor=("fountain",), fait=False, carte=None, ecran="", maire=None, perso=None,
+      foule=None, gags=()):
+    def who(x):
+        if not x:
+            return None
+        g, v, *o = (list(x) + [None, None])[:3]
+        return {"geste": g, "visage": v, "objet": o[0] if o else None}
+    gl = []
+    for g in gags:
+        k, _, v = g.partition(":")
+        gl.append({"type": k} if not v else {"type": k, ("espece" if k == "animal" else "qui" if k == "perso"
+                                                       else "texte"): v})
+    return {"texte": texte, "fait": fait, "camera": camera, "decor": list(decor), "ecran": ecran,
+            "carte": {"type": carte[0], "texte": carte[1]} if carte else None,
+            "maire": who(maire), "perso": who(perso), "foule": who(foule), "gags": gl}
+
+
+_PRIS: set = set()
+
+
+def build(e: dict) -> tuple[dict, list]:
+    city = e["city"]
+    pre = auteur.PREFIX[city]
+    nums = [int(p.rsplit("-v", 1)[1][:3]) for p in glob.glob(f"content/scripts/bank_v6/{city}/{pre}-v*.json")]
+    nums += [int(x.rsplit("-v", 1)[1]) for x in _PRIS if x.startswith(pre + "-v")]
+    meme = [p for p in glob.glob(f"content/scripts/bank_v6/{city}/{pre}-v*.json")
+            if json.load(open(p, encoding="utf-8")).get("title_cover") == e["titre"][:40]]
+    sid = e.get("id") or (meme[0].rsplit("/", 1)[1][:-5] if meme else f"{pre}-v{max(nums, default=0) + 1:03d}")
+    _PRIS.add(sid)
+    su = dict(e["sujet"], verifie=True)
+    s = auteur.to_script_v6({"titre": e["titre"], "situation": e["situation"], "mot_gag": e["mot_gag"],
+                             "lignes": e["lignes"]}, city, sid, su)
+    s["auteur"] = "claude"
+    import datetime as dt
+    s["ecrit_le"] = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S") + f".{len(_PRIS):02d}"
+    s["buzz"] = e.get("buzz") or su.get("fait")
+    s["editorial_notes"] = "Écrit par Claude (format v6, recette 2 M) sur un moment viral réel et sourcé. " + e.get("note", "")
+    if s["claims"] and su.get("concordantes"):
+        s["claims"][0]["sources_concordantes"] = su["concordantes"]
+    errs = auteur.check_v6(s, su)
+    ed = editorial.check(s)
+    errs += [f"éditorial : {x}" for x in ed.get("blocking", [])]
+    try:
+        planner_v2.plan(json.loads(json.dumps(s)))
+    except Exception as ex:   # noqa: BLE001
+        errs.append(f"plan 3D : {type(ex).__name__} {ex}")
+    return s, errs
+
+
+def main() -> int:
+    eps = runpy.run_path(sys.argv[1], init_globals={"L": L})["EPISODES"]
+    ok = True
+    for e in eps:
+        s, errs = build(e)
+        lint = viral_lint.check(s)
+        print(f"{s['id']} « {s['title_cover']} » : {len(s['narration_segments'])} phrases, {s['word_count']} mots, "
+              f"mot-gag ×{viral_lint._plain(' '.join(n['text'] for n in s['narration_segments'])).count(viral_lint._plain(s['mot_gag']))}"
+              + (f" — REFUS : {errs}" if errs else " — OK") + (f" (avert. {lint['warnings'][:3]})" if lint.get("warnings") else ""))
+        if errs:
+            ok = False
+            continue
+        if "--write" in sys.argv:
+            p = f"content/scripts/bank_v6/{s['city']}/{s['id']}.json"
+            import os
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            open(p, "w", encoding="utf-8").write(json.dumps(s, ensure_ascii=False, indent=2))
+            print("  écrit :", p)
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

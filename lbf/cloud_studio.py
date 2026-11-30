@@ -141,13 +141,15 @@ def next_script(st: dict, offset: int = 0, exclude: tuple = ()) -> Path | None:
 
     def rank(p):
         sc = json.loads(p.read_text(encoding="utf-8"))
+        if sc.get("auteur") == "claude":   # épisodes écrits par Claude : dans l'ordre d'écriture (file d'attente)
+            return (-2, sc.get("ecrit_le", ""))
         histoire = any(x.get("gags") or x.get("actions") for x in sc.get("scenes", []))
         if histoire and voix_externe.available(sc):
-            return -1                      # voix enregistrée prête : on la fabrique en premier
-        return 0 if histoire else (1 if viral_lint.check(sc, strict=True)["ok"] else 2)
-    # priorités (actualité) d'abord, puis histoires avec voix, histoires absurdes, le reste validé
+            return (-1, "")                # voix enregistrée prête : on la fabrique en premier
+        return (0 if histoire else (1 if viral_lint.check(sc, strict=True)["ok"] else 2), "")
+    # priorités (actualité) d'abord, puis épisodes de Claude, histoires avec voix, histoires absurdes, le reste validé
     prio = {p: i for i, p in enumerate(candidates()[:len(PRIORITY)])}
-    cands = sorted(cands, key=lambda p: (0, prio[p]) if p in prio else (1, rank(p)))
+    cands = sorted(cands, key=lambda p: (0, prio[p], "") if p in prio else (1, *rank(p)))
     for p in cands:
         sc = json.loads(p.read_text(encoding="utf-8"))
         sid = sc["id"]
