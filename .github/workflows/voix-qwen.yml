@@ -11,6 +11,10 @@ on:
       phrases:
         description: "Nombre de phrases lues par candidat"
         default: "8"
+      mesure_seule:
+        description: "Seulement mesurer la diction des échantillons déjà publiés"
+        type: boolean
+        default: false
 permissions:
   contents: write
 jobs:
@@ -28,6 +32,7 @@ jobs:
       - name: Paquets système
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg sox > /dev/null
       - name: Qwen3-TTS (environnement à part, CPU)
+        if: ${{ !inputs.mesure_seule }}
         run: |
           python -m venv /opt/qwen
           /opt/qwen/bin/pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
@@ -35,6 +40,7 @@ jobs:
           /opt/qwen/bin/pip list 2>/dev/null | grep -iE "^(torch|transformers|qwen)" || true
           nproc; free -g
       - name: Dessiner les narrateurs (VoiceDesign 1.7B)
+        if: ${{ !inputs.mesure_seule }}
         run: |
           mkdir -p essai
           python3 - <<'PY'
@@ -57,6 +63,7 @@ jobs:
           PY
           /opt/qwen/bin/python tools/qwen_worker.py essai/design.json
       - name: Lire un extrait par clonage (Base 1.7B)
+        if: ${{ !inputs.mesure_seule }}
         run: |
           python3 - "${{ inputs.script }}" "${{ inputs.phrases }}" <<'PY'
           import json, sys
@@ -73,9 +80,21 @@ jobs:
           json.dump(lines, open("essai/lines.json", "w"), ensure_ascii=False)
           PY
           for k in A B C; do /opt/qwen/bin/python tools/qwen_worker.py essai/clone_$k.json || echo "::warning::clonage $k en échec"; done
+      - name: Échantillons déjà publiés
+        if: ${{ inputs.mesure_seule }}
+        run: |
+          mkdir -p essai && cd essai
+          for k in A B C; do gh release download bench -p "voix_qwen_$k.mp3" --clobber && ffmpeg -y -loglevel error -i voix_qwen_$k.mp3 -ar 24000 -ac 1 extrait_$k.wav; done
+          python3 - "${{ inputs.script }}" "${{ inputs.phrases }}" <<'PY'
+          import json, sys
+          sys.path.insert(0, "..")
+          from lbf.tts_elevenlabs import clean
+          s = json.load(open("../" + sys.argv[1], encoding="utf-8"))
+          json.dump([clean(n["text"]) for n in s["narration_segments"]][: int(sys.argv[2])], open("lines.json", "w"), ensure_ascii=False)
+          PY
       - name: Assembler et mesurer la diction (Whisper)
         run: |
-          pip install -q faster-whisper soundfile numpy
+          pip install -q faster-whisper "av<14" soundfile numpy
           python3 - <<'PY'
           import glob, re, numpy as np, soundfile as sf
           for k in "ABC":
@@ -120,7 +139,7 @@ jobs:
               print(f"[{k}] langue détectée : {li.language} ({li.language_probability:.2f})", flush=True)
           PY
       - name: Publier les échantillons
-        if: always()
+        if: ${{ always() && !inputs.mesure_seule }}
         run: |
           ls -la essai/*.mp3 essai/ref_*.wav 2>/dev/null || exit 0
           gh release view bench >/dev/null 2>&1 || gh release create bench --title "Essais" --notes "Essais techniques" --latest=false
