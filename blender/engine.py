@@ -1299,30 +1299,66 @@ def build_cameras(shots, profile):
 def _occluder(o) -> bool:
     """Gros décor (bâtiment, mairie, colonne, bus, grand panneau) : il ne doit jamais masquer le sujet."""
     try:
-        return max(o.dimensions) > 3.0
+        d = o.dimensions
+        return max(d) > 3.0 and d.z > 0.5          # sol, routes et places (plats) exclus
     except Exception:
         return False
 
 
-def _clear(sc, dg, cam, look) -> bool:
+detail = []
+
+
+def _inside(sc, dg, p) -> str | None:
+    """Point à l'intérieur d'un gros décor ? (le 1er mur touché est vu de l'intérieur : normale dans le sens du rayon)"""
+    for d in (Vector((0, 0, 1)), Vector((1, 0, 0)), Vector((0, 1, 0))):
+        hit, loc, nor, _i, obj, _m = sc.ray_cast(dg, Vector(p), d, distance=40.0)
+        if hit and _occluder(obj) and nor.dot(d) > 0.2:
+            return obj.name
+    return None
+
+
+def _clear(sc, dg, cam, look):
+    """None si le plan est propre, sinon la raison (décor entre la caméra et le sujet, caméra dans un mur, tête
+    collée à l'objectif)."""
     v = Vector(cam) - Vector(look)
     L = v.length
     if L < 0.6:
-        return False
+        return "trop près"
     d = v / L
-    o, rem = Vector(look) + d * 1.2, L - 1.2          # on part au-delà du sujet lui-même
-    for _ in range(12):
-        if rem <= 0.3:
-            break
-        hit, loc, _n, _i, obj, _m = sc.ray_cast(dg, o, d, distance=rem)
-        if not hit:
-            break
-        if _occluder(obj):
-            return False
-        step = (loc - o).length + 0.05
-        o, rem = loc + d * 0.05, rem - step
-    hit = sc.ray_cast(dg, Vector(cam), -d, distance=min(0.9, L - 0.3))[0]   # rien collé à l'objectif
-    return not hit
+    o = _inside(sc, dg, cam)
+    if o:
+        return f"caméra dans {o}"
+    right = d.cross(Vector((0, 0, 1)))
+    if right.length < 1e-3:
+        right = Vector((1, 0, 0))
+    right.normalize()
+    up = right.cross(d).normalized()
+    blocked = []
+    for k_, off in enumerate((Vector((0, 0, 0)), right * 1.3, -right * 1.3, up * 1.0, -up * 0.8)):
+        tgt = Vector(look) + off
+        if tgt.z < 0.3:
+            continue
+        w = Vector(cam) - tgt
+        Lw = w.length
+        dw = w / Lw
+        org, rem = tgt + dw * 1.2, Lw - 1.2       # on part au-delà du sujet lui-même
+        for _ in range(12):
+            if rem <= 0.3:
+                break
+            hit, loc, _n, _i, obj, _m = sc.ray_cast(dg, org, dw, distance=rem)
+            if not hit:
+                break
+            if _occluder(obj):
+                blocked.append((k_, obj.name))
+                break
+            step = (loc - org).length + 0.05
+            org, rem = loc + dw * 0.05, rem - step
+    if len(blocked) >= 2 or any(k_ == 0 for k_, _ in blocked):     # centre masqué, ou une bonne partie de l'image
+        return f"masqué par {blocked[0][1]}"
+    hit, loc, _n, _i, obj, _m = sc.ray_cast(dg, Vector(cam), -d, distance=min(1.1, L - 0.3))   # rien collé à l'objectif
+    if hit:
+        return f"collé à {obj.name}"
+    return None
 
 
 def fix_cameras(shots, starts) -> list:
@@ -1330,6 +1366,8 @@ def fix_cameras(shots, starts) -> list:
     tête est remplacé par la position sûre la plus proche (autour du même point visé, puis plongée)."""
     sc = bpy.context.scene
     fixed = []
+    global detail
+    detail = []
     for s in shots:
         if s.get("parent") or s["id"] not in starts:
             continue
@@ -1347,8 +1385,9 @@ def fix_cameras(shots, starts) -> list:
         for f, c, t in samples:
             sc.frame_set(f)
             dg = bpy.context.evaluated_depsgraph_get()
-            if not _clear(sc, dg, c, t):
-                bad.append(f)
+            why = _clear(sc, dg, c, t)
+            if why:
+                bad.append(f"{f}:{why}")
         if not bad:
             continue
         look = samples[len(samples) // 2][2]
@@ -1356,22 +1395,24 @@ def fix_cameras(shots, starts) -> list:
         base = math.atan2(c0.x - look.x, -(c0.y - look.y))
         dist0 = max(3.0, min(14.0, (c0 - look).length))
         cands = []
-        for r in (dist0, dist0 * 0.75, 8.0, 6.0, 4.5):
+        for r in (dist0, dist0 * 0.8, 7.0, 5.5, 4.0):
             for da in (0, 25, -25, 50, -50, 80, -80):
                 a = base + math.radians(da)
-                cands.append(Vector((look.x + r * math.sin(a), look.y - r * math.cos(a), look.z + max(0.4, r * 0.35))))
-        cands.append(Vector((look.x + 0.5, look.y - 3.0, look.z + 15.0)))       # plongée, dernier recours
+                for h in (max(0.6, r * 0.35), r * 0.7):
+                    cands.append(Vector((look.x + r * math.sin(a), look.y - r * math.cos(a), look.z + h)))
+        cands.append(Vector((look.x + 0.5, look.y - 2.5, look.z + 9.0)))        # plongée, dernier recours
         best = None
         for cand in cands:
             ok = True
             for f, _c, t in samples:
                 sc.frame_set(f)
-                if not _clear(sc, bpy.context.evaluated_depsgraph_get(), cand, t):
+                if _clear(sc, bpy.context.evaluated_depsgraph_get(), cand, t):
                     ok = False
                     break
             if ok:
                 best = cand
                 break
+        detail.append({"plan": s["id"], "defauts": bad[:3], "corrige": best is not None})
         if best is None:
             continue
         cam.animation_data_clear()      # Blender 5 (actions à calques) : la caméra n'a que des clés de position
@@ -1686,7 +1727,7 @@ def main():
     if job.get("cadrage", False):       # activé en production après validation (tools/cadrage.py)
         try:
             fixed = fix_cameras(job["shots"], starts)
-            print("LBF_CADRAGE", json.dumps({"plans_corriges": fixed}), flush=True)
+            print("LBF_CADRAGE", json.dumps({"plans_corriges": fixed, "detail": detail}, ensure_ascii=False), flush=True)
         except Exception as e:      # le cadrage ne doit jamais empêcher le rendu
             print("LBF_CADRAGE_ERREUR", repr(e), flush=True)
 

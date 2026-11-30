@@ -171,7 +171,7 @@ def cine(kind: str, cx: float, cy: float) -> list | None:
         return keys
     if kind in ("descend", "crane"):
         return [{"t": 0, "loc": [cx + 3, cy - 12, 24], "look": [cx, cy, 0.5]},
-                {"t": 1, "loc": [cx + 1.5, cy - 9, 4.2], "look": [cx, cy, 2.0]}]
+                {"t": 1, "loc": [cx + 1.5, cy - 11, 5.6], "look": [cx, cy, 2.0]}]   # fin au-dessus des têtes
     if kind in ("dolly_in", "street_dolly"):
         return [{"t": 0, "loc": [cx + 0.5, cy - 24, 3.2], "look": [cx, cy, 2.2], "lens": 24},
                 {"t": 1, "loc": [cx + 0.3, cy - 8, 2.8], "look": [cx, cy, 2.3], "lens": 35}]
