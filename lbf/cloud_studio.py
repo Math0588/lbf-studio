@@ -210,6 +210,11 @@ def produce_one(st: dict, script: Path) -> dict:
         st["attempts"][sid] = st["attempts"].get(sid, 0) + 1   # seul un échec réel compte (pas une annulation)
         if rep.get("status") == "rejected":
             st["skipped"].append(sid)
+        mp4 = config.OUTPUT / "episodes" / sid / f"{sid}.mp4"
+        if mp4.exists():     # vidéo refusée gardée pour la relecture (release « bench »), jamais publiée
+            ref = mp4.with_name(f"{sid}_refus.mp4")
+            ref.write_bytes(mp4.read_bytes())
+            gh("release", "upload", "bench", str(ref), "--clobber", check=False)
         return {"id": sid, "ok": False, "status": rep.get("status")}
     pub = config.OUTPUT / "episodes" / sid / "publication"
     ep = json.loads(ep_path.read_text(encoding="utf-8"))
