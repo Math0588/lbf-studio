@@ -419,7 +419,8 @@ def mix(out: Path, total: float) -> dict:
     m = json.loads(js)
     af = (f"loudnorm=I={LUFS}:TP=-2:LRA=9:measured_I={m['input_i']}:measured_TP={m['input_tp']}:"
           f"measured_LRA={m['input_lra']}:measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true,"
-          "alimiter=limit=0.75:attack=2:release=60:level=0")   # crête garantie sous −1 dBFS même après encodage AAC
+          # limiteur suréchantillonné ×4 : tient aussi les crêtes entre échantillons (« pop » du mot-gag, format v6)
+          "aresample=192000,alimiter=limit=0.7:attack=1:release=60:level=0,aresample=48000")
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", raw.name, "-af", af, "-ar", str(SR), "mix.wav"],
                    cwd=out, check=True)
     return m
@@ -471,7 +472,7 @@ def _sfx(kind: str, rng) -> np.ndarray:
         t = t_(0.16)
         f = 380 + 900 * (t / 0.16) ** 0.6
         x = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 18) + 0.25 * np.sin(4 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 30)
-        return np.tanh(x * 1.6) * 0.55
+        return np.tanh(x * 1.6) * 0.42
     if kind == "ding":
         t = t_(0.9)
         return (np.sin(2 * np.pi * 1760 * t) + 0.4 * np.sin(2 * np.pi * 2640 * t)) * np.exp(-t * 5) * 0.5

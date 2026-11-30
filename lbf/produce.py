@@ -103,6 +103,26 @@ def assemble(out: Path, frames_dir: Path, mp4_name: str, fps: int = 30) -> Path:
     return out / mp4_name
 
 
+def fix_true_peak(mp4: Path, mix_wav: Path, log=print) -> float:
+    """Crête vraie après encodage AAC trop haute : on réencode l'audio seul (jamais 3 h de rendu perdues pour ça).
+    Renvoie le gain total appliqué (dB, 0 si rien à faire)."""
+    gain = 0.0
+    for _ in range(3):
+        tp = qa.loudness(mp4).get("true_peak_dbfs")
+        if tp is None or tp <= -1.2:
+            break
+        gain = round(gain - (tp + 1.6), 2)
+        log(f"[audio] crête vraie {tp} dBFS : audio réencodé à {gain} dB")
+        tmp = mp4.with_name(mp4.stem + "_tp.mp4")
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(mp4), "-i", str(mix_wav),
+                        "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-af",
+                        f"volume={gain}dB,aresample=192000,alimiter=limit=0.7:attack=1:release=50:level=0,"
+                        "aresample=48000", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-shortest",
+                        "-movflags", "+faststart", str(tmp)], check=True)
+        tmp.replace(mp4)
+    return gain
+
+
 def sha256(p: Path) -> str:
     return hashlib.sha256(p.read_bytes()).hexdigest()
 
@@ -159,6 +179,9 @@ def produce(ep_path: Path, profile: str = "final", log=print) -> dict:
     report["steps"]["montage_s"] = round(time.time() - t, 1)
     log(f"[montage] {mp4.name}")
 
+    gain = fix_true_peak(mp4, out / "mix.wav", log)
+    if gain:
+        report["correction_crete_db"] = gain
     res = (1080, 1920) if profile != "preview" else (540, 960)
     q = qa.run(mp4, tl, subs, res)
     report["qa"] = q
