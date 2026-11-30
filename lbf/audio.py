@@ -69,6 +69,22 @@ def build_narration(ep: dict, out: Path) -> dict:
         except Exception as e:
             durs = {}
             print(f"[voix] ElevenLabs indisponible ({str(e)[:240]}) : secours {eng}", flush=True)
+    from . import tts_qwen
+    if not ext_files and eng != "elevenlabs_api" and tts_qwen.wanted():
+        # voix open source Qwen3-TTS (moteur de Voicebox), sans quota : tout l'épisode, sinon rien
+        try:
+            import shutil as _sh
+            ids = list(segs)
+            dd = tts_qwen.synthesize_all([segs[i]["text"] for i in ids], audio_dir / "qwen",
+                                         max_voice_s=74.0 if ep.get("format_v6") else None)
+            for i, sid in enumerate(ids):
+                _sh.copyfile(audio_dir / "qwen" / f"seg_{i}.wav", audio_dir / f"{sid}.wav")
+                durs[sid] = dd[i]
+            eng = "elevenlabs_api"          # même chemin : narration prête, on saute la boucle de synthèse
+            voice_info = tts_qwen.report()
+        except Exception as e:
+            durs = {}
+            print(f"[voix] Qwen3-TTS indisponible ({str(e)[:240]}) : secours suivant", flush=True)
     from . import tts_gemini
     if not ext_files and eng != "elevenlabs_api" and tts_gemini.wanted():
         # voix Google Gemini (clé gratuite) : une requête pour tout l'épisode, découpée phrase par phrase
