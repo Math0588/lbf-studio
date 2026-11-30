@@ -6,7 +6,7 @@ copiée), puis il est cloné pour chaque épisode depuis cette référence (cont
 même voix partout. Le modèle tourne dans son propre environnement (QWEN_PYTHON, installé par le workflow
 de fabrication) via tools/qwen_worker.py. Si quoi que ce soit échoue, l'épisode passe au moteur suivant ;
 jamais deux voix dans une vidéo.
-Réglages (variables du dépôt) : TTS_ENGINE (auto = Qwen d'abord), QWEN_MODEL, QWEN_TEMPO (défaut 1.0)."""
+Réglages (variables du dépôt) : TTS_ENGINE (auto = Qwen d'abord), QWEN_MODEL, QWEN_TEMPO (défaut 1.08)."""
 from __future__ import annotations
 
 import json
@@ -65,7 +65,7 @@ def synthesize_all(texts: list[str], out_dir: Path, max_voice_s: float | None = 
     jf = out_dir / "qwen_job.json"
     jf.write_text(json.dumps(job, ensure_ascii=False), encoding="utf-8")
     subprocess.run([PY, str(WORKER), str(jf)], check=True, timeout=5400)
-    base = float(config.get("QWEN_TEMPO") or 1.0)
+    base = float(config.get("QWEN_TEMPO") or 1.08)
     durs = [_finish(r, out_dir / f"seg_{i}.wav", base) for i, r in enumerate(raw)]
     if max_voice_s and sum(durs) > max_voice_s:
         tempo = round(base * min(1.25, sum(durs) / max_voice_s), 3)
