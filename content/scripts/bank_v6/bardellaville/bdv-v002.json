@@ -39,7 +39,7 @@
     },
     {
       "id": "n2",
-      "text": "Appeler les pompiers ? Un bonbon. Pendant que ça brûle.",
+      "text": "Appeler les pompiers ? Un bonbon. Pendant que ça crame.",
       "accent_words": [],
       "claim_type": "fiction_satirique"
     },
@@ -69,13 +69,13 @@
     },
     {
       "id": "n7",
-      "text": "Mamie a avalé dix kilos de nounours pour dire « je t'aime ».",
+      "text": "Mamie a bouffé dix kilos de nounours pour dire « je t'aime ».",
       "accent_words": [],
       "claim_type": "fiction_satirique"
     },
     {
       "id": "n8",
-      "text": "La vache voulait dire meuh. Bonbon trop cher. Elle s'est tue.",
+      "text": "Mon père voulait gueuler « j'en ai marre ». Bonbon trop cher. Il s'est tu.",
       "accent_words": [],
       "claim_type": "fiction_satirique"
     },
@@ -117,31 +117,31 @@
     },
     {
       "id": "n15",
-      "text": "Puis le boulanger. Puis mamie. Puis la vache.",
+      "text": "Puis le boulanger. Puis mamie. Puis les journalistes.",
       "accent_words": [],
       "claim_type": "fiction_satirique"
     },
     {
       "id": "n16",
-      "text": "Toute la ville a enfin parlé. En même temps.",
+      "text": "Les journalistes ont enfin posé leurs questions.",
       "accent_words": [],
       "claim_type": "fiction_satirique"
     },
     {
       "id": "n17",
-      "text": "Le maire, lui ? Plus un bonbon. Interdit de parler.",
+      "text": "Le maire ? Plus un bonbon. Interdit de répondre. Il a souri.",
       "accent_words": [],
       "claim_type": "fiction_satirique"
     },
     {
       "id": "n18",
-      "text": "Bonbons du maire : zéro. Mots : zéro.",
+      "text": "Bonbons du maire : zéro. Réponses : zéro.",
       "accent_words": [],
       "claim_type": "fiction_satirique"
     },
     {
       "id": "n19",
-      "text": "Trois heures de débat sans un mot. Personne n'a vu la différence.",
+      "text": "Trois heures sans un mot. Personne n'a vu la différence.",
       "accent_words": [],
       "claim_type": "fiction_satirique"
     },
@@ -224,7 +224,7 @@
         "car"
       ],
       "onscreen_text": "",
-      "comic_action": "Appeler les pompiers ? Un bonbon. Pendant que ça brûle.",
+      "comic_action": "Appeler les pompiers ? Un bonbon. Pendant que ça crame.",
       "expected_result": "",
       "actions": [
         {
@@ -348,7 +348,7 @@
         "shop"
       ],
       "onscreen_text": "",
-      "comic_action": "Mamie a avalé dix kilos de nounours pour dire « je t'aime ».",
+      "comic_action": "Mamie a bouffé dix kilos de nounours pour dire « je t'aime ».",
       "expected_result": "",
       "actions": [],
       "gags": [
@@ -367,20 +367,22 @@
       "narration_ids": [
         "n8"
       ],
-      "camera": "street_dolly",
+      "camera": "closeup",
       "set": [
-        "tree",
-        "road"
+        "table"
       ],
       "onscreen_text": "",
-      "comic_action": "La vache voulait dire meuh. Bonbon trop cher. Elle s'est tue.",
+      "comic_action": "Mon père voulait gueuler « j'en ai marre ». Bonbon trop cher. Il s'est tu.",
       "expected_result": "",
-      "actions": [],
-      "gags": [
+      "actions": [
         {
-          "type": "animal",
-          "espece": "vache"
-        },
+          "who": "perso",
+          "visage": "colere",
+          "quand": 0.35,
+          "geste": "facepalm"
+        }
+      ],
+      "gags": [
         {
           "type": "prix",
           "texte": "1 BONBON : 40 €"
@@ -554,7 +556,7 @@
         "road"
       ],
       "onscreen_text": "",
-      "comic_action": "Puis le boulanger. Puis mamie. Puis la vache.",
+      "comic_action": "Puis le boulanger. Puis mamie. Puis les journalistes.",
       "expected_result": "",
       "actions": [
         {
@@ -562,17 +564,13 @@
           "visage": "content",
           "quand": 0.35,
           "geste": "cheer",
-          "objet": "baguette"
+          "objet": "micro"
         }
       ],
       "gags": [
         {
           "type": "perso",
           "qui": "mamie"
-        },
-        {
-          "type": "animal",
-          "espece": "vache"
         }
       ]
     },
@@ -587,14 +585,15 @@
         "facade_row"
       ],
       "onscreen_text": "",
-      "comic_action": "Toute la ville a enfin parlé. En même temps.",
+      "comic_action": "Les journalistes ont enfin posé leurs questions.",
       "expected_result": "",
       "actions": [
         {
           "who": "foule",
           "visage": "content",
           "quand": 0.35,
-          "geste": "arms_up"
+          "geste": "arms_up",
+          "objet": "micro"
         }
       ],
       "gags": []
@@ -609,14 +608,14 @@
         "tribune"
       ],
       "onscreen_text": "",
-      "comic_action": "Le maire, lui ? Plus un bonbon. Interdit de parler.",
+      "comic_action": "Le maire ? Plus un bonbon. Interdit de répondre. Il a souri.",
       "expected_result": "",
       "actions": [
         {
           "who": "maire",
-          "visage": "choque",
+          "visage": "sourire_pro",
           "quand": 0.1,
-          "geste": "facepalm",
+          "geste": "shrug",
           "objet": "micro"
         }
       ],
@@ -632,13 +631,13 @@
         "screen"
       ],
       "onscreen_text": "BONBONS : 0",
-      "comic_action": "Bonbons du maire : zéro. Mots : zéro.",
+      "comic_action": "Bonbons du maire : zéro. Réponses : zéro.",
       "expected_result": "",
       "actions": [],
       "gags": [],
       "carte": {
         "type": "compteur",
-        "texte": "MOTS DU MAIRE : 0"
+        "texte": "RÉPONSES : 0"
       }
     },
     {
@@ -651,7 +650,7 @@
         "tribune"
       ],
       "onscreen_text": "",
-      "comic_action": "Trois heures de débat sans un mot. Personne n'a vu la différence.",
+      "comic_action": "Trois heures sans un mot. Personne n'a vu la différence.",
       "expected_result": "",
       "actions": [
         {
@@ -732,5 +731,5 @@
   "editorial_notes": "Écrit par Claude (format v6, recette 2 M) sur un moment viral réel et sourcé. ",
   "word_count": 225,
   "partage": "ton pote qui a toujours des bonbons",
-  "ecrit_le": "2026-11-30T16:36:43.03"
+  "ecrit_le": "2026-11-30T17:07:21.03"
 }

@@ -45,13 +45,13 @@
     },
     {
       "id": "n3",
-      "text": "Une augmentation ? Traverse la rue. En marche arrière.",
+      "text": "Augmentation ? Traverse la rue. En marche arrière.",
       "accent_words": [],
       "claim_type": "fiction_satirique"
     },
     {
       "id": "n4",
-      "text": "Ta retraite ? Traverse la rue. Jusqu'à soixante-dix ans.",
+      "text": "Ta retraite ? Traverse la rue. À soixante-dix ans. Et souris.",
       "accent_words": [],
       "claim_type": "fiction_satirique"
     },
@@ -81,19 +81,19 @@
     },
     {
       "id": "n9",
-      "text": "Mamie traverse depuis mardi. On l'a embauchée comme feu rouge.",
+      "text": "Mamie traverse depuis mardi, putain. On l'a embauchée comme feu rouge.",
       "accent_words": [],
       "claim_type": "fiction_satirique"
     },
     {
       "id": "n10",
-      "text": "La tortue a trouvé un CDI. Licenciée en arrivant.",
+      "text": "Mon père a trouvé un CDI. Viré sur le trottoir d'en face.",
       "accent_words": [],
       "claim_type": "fiction_satirique"
     },
     {
       "id": "n11",
-      "text": "Puis le maire annonce le pire : du travail pour tous. Ce soir.",
+      "text": "Puis le pire : du travail pour tous. Ce soir.",
       "accent_words": [],
       "claim_type": "fiction_satirique"
     },
@@ -123,13 +123,13 @@
     },
     {
       "id": "n16",
-      "text": "Puis le boulanger. Puis mamie. Puis la tortue.",
+      "text": "Puis le boulanger. Puis mamie. Puis les gilets jaunes.",
       "accent_words": [],
       "claim_type": "fiction_satirique"
     },
     {
       "id": "n17",
-      "text": "Le boulanger fait les lois. Mamie, le 49.3. La tortue, les réformes : plus vite.",
+      "text": "Le boulanger fait les lois. Mamie, le 49.3. Les gilets jaunes, les ronds-points.",
       "accent_words": [],
       "claim_type": "fiction_satirique"
     },
@@ -141,7 +141,7 @@
     },
     {
       "id": "n19",
-      "text": "Et le maire ? Plus de travail. On lui a dit : « Traverse la rue. »",
+      "text": "Le maire ? Plus de travail. On lui a dit : « Traverse la rue. »",
       "accent_words": [],
       "claim_type": "fiction_satirique"
     },
@@ -252,7 +252,7 @@
         "road"
       ],
       "onscreen_text": "",
-      "comic_action": "Une augmentation ? Traverse la rue. En marche arrière.",
+      "comic_action": "Augmentation ? Traverse la rue. En marche arrière.",
       "expected_result": "",
       "actions": [
         {
@@ -275,7 +275,7 @@
         "traffic_light"
       ],
       "onscreen_text": "",
-      "comic_action": "Ta retraite ? Traverse la rue. Jusqu'à soixante-dix ans.",
+      "comic_action": "Ta retraite ? Traverse la rue. À soixante-dix ans. Et souris.",
       "expected_result": "",
       "actions": [],
       "gags": [
@@ -397,7 +397,7 @@
         "traffic_light"
       ],
       "onscreen_text": "",
-      "comic_action": "Mamie traverse depuis mardi. On l'a embauchée comme feu rouge.",
+      "comic_action": "Mamie traverse depuis mardi, putain. On l'a embauchée comme feu rouge.",
       "expected_result": "",
       "actions": [],
       "gags": [
@@ -412,19 +412,23 @@
       "narration_ids": [
         "n10"
       ],
-      "camera": "closeup",
+      "camera": "street_dolly",
       "set": [
-        "road"
+        "road",
+        "shop"
       ],
       "onscreen_text": "",
-      "comic_action": "La tortue a trouvé un CDI. Licenciée en arrivant.",
+      "comic_action": "Mon père a trouvé un CDI. Viré sur le trottoir d'en face.",
       "expected_result": "",
-      "actions": [],
-      "gags": [
+      "actions": [
         {
-          "type": "animal",
-          "espece": "tortue"
-        },
+          "who": "perso",
+          "visage": "choque",
+          "quand": 0.35,
+          "geste": "facepalm"
+        }
+      ],
+      "gags": [
         {
           "type": "affiche",
           "texte": "CDI"
@@ -442,7 +446,7 @@
         "mairie"
       ],
       "onscreen_text": "",
-      "comic_action": "Puis le maire annonce le pire : du travail pour tous. Ce soir.",
+      "comic_action": "Puis le pire : du travail pour tous. Ce soir.",
       "expected_result": "",
       "actions": [
         {
@@ -572,7 +576,7 @@
         "mairie"
       ],
       "onscreen_text": "",
-      "comic_action": "Puis le boulanger. Puis mamie. Puis la tortue.",
+      "comic_action": "Puis le boulanger. Puis mamie. Puis les gilets jaunes.",
       "expected_result": "",
       "actions": [
         {
@@ -585,12 +589,7 @@
       ],
       "gags": [
         {
-          "type": "perso",
-          "qui": "mamie"
-        },
-        {
-          "type": "animal",
-          "espece": "tortue"
+          "type": "gilets_jaunes"
         }
       ]
     },
@@ -599,23 +598,19 @@
       "narration_ids": [
         "n17"
       ],
-      "camera": "closeup",
+      "camera": "orbit",
       "set": [
-        "table"
+        "roundabout",
+        "mairie"
       ],
       "onscreen_text": "",
-      "comic_action": "Le boulanger fait les lois. Mamie, le 49.3. La tortue, les réformes : plus vite.",
+      "comic_action": "Le boulanger fait les lois. Mamie, le 49.3. Les gilets jaunes, les ronds-points.",
       "expected_result": "",
-      "actions": [
-        {
-          "who": "foule",
-          "visage": "fier",
-          "quand": 0.35,
-          "geste": "clap",
-          "objet": "baguette"
-        }
-      ],
+      "actions": [],
       "gags": [
+        {
+          "type": "gilets_jaunes"
+        },
         {
           "type": "perso",
           "qui": "mamie"
@@ -651,7 +646,7 @@
         "mairie"
       ],
       "onscreen_text": "",
-      "comic_action": "Et le maire ? Plus de travail. On lui a dit : « Traverse la rue. »",
+      "comic_action": "Le maire ? Plus de travail. On lui a dit : « Traverse la rue. »",
       "expected_result": "",
       "actions": [
         {
@@ -754,7 +749,7 @@
   ],
   "disclosure": "Fiction satirique en animation 3D. Le moment cité est réel et sourcé ; le reste est inventé.",
   "editorial_notes": "Écrit par Claude (format v6, recette 2 M) sur un moment viral réel et sourcé. ",
-  "word_count": 224,
+  "word_count": 225,
   "partage": "ton pote qui a toujours un conseil boulot",
-  "ecrit_le": "2026-11-30T16:36:43.04"
+  "ecrit_le": "2026-11-30T17:07:21.04"
 }

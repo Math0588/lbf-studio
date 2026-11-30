@@ -361,9 +361,10 @@ def make_music(total: float, path: Path, bpm: float | None = None, seed: int = 1
     return style
 
 
-def hook_hit(path: Path) -> None:
-    """Impact à 0 s sur la piste d'effets : arrêt du pouce dès la première image."""
+def hook_hit(path: Path, at: float = 0.0) -> None:
+    """Impact sur la piste d'effets (0 s, ou quand le panneau de la loi s'écrase) : arrêt du pouce."""
     d = read_wav(path)
+    k0 = int(at * SR)
     hit = np.zeros(int(0.6 * SR), dtype=np.float32)
     k = _kick(0.5) * 0.9
     hit[: len(k)] += k
@@ -371,8 +372,8 @@ def hook_hit(path: Path) -> None:
     hit[: len(c)] += c * 0.8
     s = _sub(55.0, 0.5)
     hit[: len(s)] += s * 0.5
-    n = min(len(d), len(hit))
-    d[:n] += hit[:n] * 0.8
+    n = max(0, min(len(d) - k0, len(hit)))
+    d[k0:k0 + n] += hit[:n] * 0.8
     write_wav(path, d)
 
 

@@ -59,6 +59,9 @@ def grille(s: dict) -> list[str]:
         err.append("grille : pivot « Sauf moi. J'avais un plan. »")
     if not any(x.count("puis ") >= 3 for x in plain):
         err.append("grille : rafale « Puis … Puis … Puis … » (tout le monde suit)")
+    if re.search(r"\b(chats?|chatons?|chiens?|canards?|pigeons?|vaches?|tortues?|moutons?|lapins?|poules?|cochons?)\b",
+                 " ".join(plain)) or any(g.get("type") == "animal" for sc in s["scenes"] for g in sc.get("gags", [])):
+        err.append("grille : pas d'animaux (consigne du propriétaire : des humains, des situations, le maire)")
     if len(segs) < 2 or not plain[-2].startswith("partie 2"):
         err.append("grille : « Partie 2 : … » juste avant l'appel au partage")
     return err

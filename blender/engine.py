@@ -1616,6 +1616,20 @@ def apply_events(events, starts):
                 o.data.keyframe_insert("energy", frame=max(1, f - 1))
                 o.data.energy = ev["energy"]
                 o.data.keyframe_insert("energy", frame=f)
+        elif t == "drop":           # tombe du ciel et s'écrase (accroche : il se passe un truc énorme avant 1 s)
+            o = OBJ[ev["target"]]
+            end = o.location.copy()
+            d = max(2, int(ev.get("dur", 0.38) * FPS))
+            set_interp("LINEAR")
+            o.location = end + Vector((0, 0, ev.get("height", 9.0)))
+            o.keyframe_insert("location", frame=max(1, f))
+            o.location = end + Vector((0, 0, -0.35))
+            o.keyframe_insert("location", frame=f + d)
+            set_interp("BEZIER")
+            o.location = end + Vector((0, 0, 0.18))
+            o.keyframe_insert("location", frame=f + d + 3)
+            o.location = end
+            o.keyframe_insert("location", frame=f + d + 6)
         elif t == "move":
             o = OBJ[ev["target"]]
             set_interp("BEZIER")

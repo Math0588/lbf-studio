@@ -384,6 +384,9 @@ def plan(script: dict) -> dict:
             elif g.get("type") == "panneau" and g.get("texte"):    # la loi absurde, en grand derrière le héros
                 lines = _wrap2(g["texte"][:34])
                 # en hauteur : visible AU-DESSUS de la tête du héros en gros plan (jamais masqué)
+                if v6 and k == 0:
+                    events.append({"type": "drop", "target": f"{sc['id']}_loi{gi}", "shot": f"{sc['id']}a",
+                                   "at": 0.0, "height": 9.0, "dur": 0.38})
                 extra.append({"type": "sign", "id": f"{sc['id']}_loi{gi}", "at": [cx + 0.4, cy + 5.2], "w": 5.8,
                               "h": 1.1 + 0.7 * len(lines), "z": 4.7, "bg": "#D7263D",
                               "lines": [{"text": l, "size": 0.5, "color": "#FFFDF7", "emit": 0.6} for l in lines]})
