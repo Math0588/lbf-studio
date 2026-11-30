@@ -46,6 +46,9 @@ jobs:
       GEMINI_VOICE: ${{ vars.GEMINI_VOICE }}
       GEMINI_STYLE: ${{ vars.GEMINI_STYLE }}
       VOICE_MODEL: fr_FR-siwis-medium
+      QWEN_PYTHON: /opt/qwen/bin/python
+      QWEN_MODEL: ${{ vars.QWEN_MODEL }}
+      QWEN_TEMPO: ${{ vars.QWEN_TEMPO }}
       MIN_FREE_DISK_GB: "3"
       BLENDER_PATH: /usr/local/bin/blender
     steps:
@@ -89,6 +92,14 @@ jobs:
           b=https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR/siwis/medium
           for f in fr_FR-siwis-medium.onnx fr_FR-siwis-medium.onnx.json MODEL_CARD; do curl -fsSL "$b/$f" -o "$d/$f"; done
           python -m lbf.tts
+      - name: Voix Qwen3-TTS (moteur de Voicebox, gratuite, sur CPU ; seulement si le narrateur est choisi)
+        if: hashFiles('content/voix/narrateur.wav') != '' && vars.TTS_ENGINE != 'gemini'
+        continue-on-error: true
+        run: |
+          python -m venv /opt/qwen
+          /opt/qwen/bin/pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          /opt/qwen/bin/pip install -q qwen-tts soundfile
+          /opt/qwen/bin/python -c "import qwen_tts; print('Qwen3-TTS prêt')"
       - name: Fabriquer
         run: python -m lbf.cloud_studio
       - name: Rapport
