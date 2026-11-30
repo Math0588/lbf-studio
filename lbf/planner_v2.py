@@ -472,7 +472,8 @@ def plan(script: dict) -> dict:
             else:
                 keys = [{"t": 0, "loc": [cx + 0.6, cy - 3.6, 2.95], "look": [cx, cy, 2.65]},
                         {"t": 1, "loc": [cx + 0.4, cy - 2.9, 2.85], "look": [cx, cy, 2.65]}]
-            if any(a.get("who") == "foule" or a.get("geste") == "manif" for a in acts) and j == 0:
+            if any(a.get("who") == "foule" or a.get("geste") == "manif" for a in acts) and j == 0 \
+                    and not (v6 and k == 0):          # v6 : la 1re image reste un gros plan avec le panneau de la loi
                 # la foule / la manif doit se voir : plan large en plongée sur toute la scène
                 keys = cine(sc.get("camera", "") if sc.get("camera") in ("orbit", "descend", "crane", "whip") else "",
                             cx, cy - 3) or \

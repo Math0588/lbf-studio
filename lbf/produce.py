@@ -148,6 +148,12 @@ def produce(ep_path: Path, profile: str = "final", log=print) -> dict:
 
     t = time.time()
     job = build_job(ep, tl, out, profile)
+    if profile == "final" and config.get("CADRAGE_AUTO") != "false":
+        try:                                # plans bouchés (mur, façade, tête collée) repérés et recadrés avant le rendu
+            from . import cadrage_auto
+            report["cadrage"] = cadrage_auto.corriger(job, log)
+        except Exception as e:              # le cadrage ne doit jamais empêcher la fabrication
+            log(f"[cadrage] ignoré : {type(e).__name__} {str(e)[:200]}")
     rr = cached_render(job) or render(job, out / f"blender_{profile}.log")
     report["render"] = rr
     report["steps"]["rendu_s"] = round(time.time() - t, 1)
