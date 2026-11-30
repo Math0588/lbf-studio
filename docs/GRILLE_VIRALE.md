@@ -1,0 +1,45 @@
+# Grille virale : ce que chaque épisode « Dans cette ville » doit cocher
+
+Toujours le format v6 « Dans cette ville » (docs/RECETTE_2M.md, tiré des Reels à 2 M de vues). Par-dessus,
+on suit deux dépôts publics de référence, copiés dans `.claude/skills/` (licence MIT, sections publicitaires
+retirées) :
+
+- **vyralcontent/content-skills** : `viral-instagram-reels`, `viral-hooks`, `viral-short-form`,
+  `viral-captions-and-ctas` (signaux publics d'Instagram : temps de visionnage, **envois en message privé
+  par personne touchée**, puis likes ; falaise des 3 secondes ; originalité ; légende = référencement).
+- **rediumvex/viral-hooks-skill** : `viral-hooks-100` (100 formules d'accroche, 10 leviers psychologiques).
+
+Aucun dépôt ne garantit 100 % de viralité (ils le disent eux-mêmes : « pattern-matching, not prediction »).
+On empile les chances, puis on mesure (voir « Boucle de mesure »).
+
+## Contrôlé automatiquement (`tools/ecrire_v6.py` → `grille()` + `viral_lint._check_v6`)
+
+| Règle | Pourquoi (source) |
+|---|---|
+| Accroche ≤ 14 mots : la loi absurde + l'enjeu, dès la 1re phrase | falaise des 3 s, accroche verbale 5-10 mots (viral-hooks/three-layer-hook) |
+| 1re image : la loi en 3-7 mots à l'écran (`hook_overlay` = texte du panneau), lisible son coupé | couche texte de l'accroche, spectateurs sans son (reels-hook) |
+| Mot-gag dans les 3 premières phrases, puis ≥ 5 fois | refrain des Reels à 2 M |
+| Boucle ouverte « Pourquoi ? » avant la 8e phrase, fermée par le vrai moment | open loops (viral-short-form/retention) |
+| Relance au milieu : « Puis le maire annonce le pire » | re-hook the middle (retention) |
+| Pivot « Sauf moi. J'avais un plan. » + rafale « Puis… Puis… Puis… » | escalade → payoff (retention) |
+| Une image par phrase (changement de plan toutes les 2-3 s) | pattern resets (retention) |
+| Compteurs chiffrés dans le final, la loi se retourne contre le maire | payoff visible, chute citée en commentaire |
+| « Partie 2 : … » puis **un seul appel : « Envoie ça à ton pote qui … »** (voix + écran) | les envois privés pèsent 3 à 5 fois un like ; appel nominatif (sends-playbook) |
+| Légende : nom du politicien + la loi en 1re ligne, même appel au partage, 5 hashtags max | légende = référencement, hashtags plafonnés (caption-and-search) |
+| 130 à 225 mots, 16 à 34 phrases, voix ≤ 74 s | durée des Reels à 2 M (75-91 s), QA ≤ 90 s |
+
+## À juger par l'auteur (Claude) avant d'écrire
+
+1. Trois lois candidates par sujet ; garder celle qu'on comprend en 2 s et qui donne envie de voir la suite.
+2. Le partage : on doit pouvoir **nommer la personne** à qui l'envoyer (« ton pote qui répond for sure à tout »).
+   Le travers visé est celui du politicien, jamais un groupe de gens.
+3. Le plan d'Enzo est malin et logique ; le retournement est la phrase qu'on citera en commentaire.
+4. Tout le monde peut comprendre sans connaître l'actu (le fait réel tient en une phrase).
+
+## Boucle de mesure (à brancher)
+
+Le diffuseur relève déjà les statistiques Instagram de chaque Reel (vues, partages, enregistrements,
+temps de visionnage, taux de passage) dans `lbf-diffusion/state/metrics.json`, mais Meta refuse l'accès
+(« Application does not have permission »). Il faut régénérer le jeton avec la permission des statistiques
+(`instagram_business_manage_insights`). Dès que les chiffres arrivent, l'écriture quotidienne reprend les
+sujets, les maires et les lois qui ont fait le plus de partages par personne touchée, et abandonne le reste.

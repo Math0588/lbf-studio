@@ -109,13 +109,17 @@ def build(ep: dict) -> dict:
     first = _pick(FIRST_LINES, key, "l").format(**f)
     if topic:
         first = f"{who['full']} face à « {topic} » : on a fait la ville 😭"
+    if ep.get("format_v6") and ep.get("narration_segments"):
+        first = f"{who['full']} : {ep['narration_segments'][0]['text']} 😭"
     first = first[:125]
     from .provocation import RIVAL, FANS
     rival = RIVAL.get(city, autre_id)
     duel = (f"Les {FANS.get(city, who['nom'])}, défendez votre ville. Les {FANS.get(rival, '')}, rigolez pas trop : "
             f"{CITY.get(rival, rival)}, c'est la prochaine 👀")
-    lines = [first, "", _pick(DESCRIPTIONS, key, "d").format(**f), "", duel,
-             _pick(QUESTIONS, key, "q").format(**f), _pick(SHARES, key, "s").format(**f)]
+    desc = _pick(DESCRIPTIONS, key, "d").format(**f).replace("épisode  de", "un épisode de")
+    lines = [first, "", desc, "", duel,
+             _pick(QUESTIONS, key, "q").format(**f),
+             f"Envoie ça à {ep['partage']} 👀" if ep.get("partage") else _pick(SHARES, key, "s").format(**f)]
     shop = shop_line(city)
     if shop:
         lines += ["", shop]

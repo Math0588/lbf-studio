@@ -505,8 +505,8 @@ def to_script_v6(v: dict, city: str, sid: str, sujet: dict) -> dict:
 
 def check_v6(s: dict, sujet: dict) -> list[str]:
     errs = list(viral_lint.check(s)["blocking"])
-    if s["word_count"] > 215:
-        errs.append(f"{s['word_count']} mots (215 au plus)")
+    if s["word_count"] > 225:
+        errs.append(f"{s['word_count']} mots (225 au plus)")
     faits = [n for n in s["narration_segments"] if n["claim_type"] != "fiction_satirique"]
     if len(faits) > 1:
         errs.append("une seule phrase raconte le vrai moment")

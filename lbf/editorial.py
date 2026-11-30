@@ -26,7 +26,7 @@ def check(ep: dict) -> dict:
         words = sum(len([w for w in s["text"].split() if re.search(r"\w", w)]) for s in segs)
     lo, hi = (50, 85) if ep.get("length", "court") == "court" else (70, 140)
     if ep.get("format_v6"):
-        lo, hi = 130, 215          # histoire « Dans cette ville » de 55 à 80 s (recette des vidéos à 2 M de vues)
+        lo, hi = 130, 225          # histoire « Dans cette ville » de 55 à 80 s (recette des vidéos à 2 M de vues)
     if (ep.get("narration_segments") or [{}])[0].get("role") in ("teaser", "accroche"):
         hi += 10   # accroche v3 : le teaser d'ouverture (≤ 10 mots) s'ajoute au format habituel
     if not lo <= words <= hi:

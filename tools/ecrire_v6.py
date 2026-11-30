@@ -37,6 +37,33 @@ def L(texte, camera="closeup", decor=("fountain",), fait=False, carte=None, ecra
 _PRIS: set = set()
 
 
+def grille(s: dict) -> list[str]:
+    """Grille virale (docs/GRILLE_VIRALE.md : .claude/skills vyralcontent + viral-hooks-100, recette 2 M)."""
+    import re
+    segs = [n["text"] for n in s["narration_segments"]]
+    plain = [viral_lint._plain(x) for x in segs]
+    gag = viral_lint._plain(s.get("mot_gag") or "")
+    err = []
+    part = s.get("partage") or ""
+    if not re.match(r"(ton|ta|tes) ", part) or viral_lint.mots(part) > 12:
+        err.append("grille : partage nominatif absent ou trop long (« ton pote qui … », ≤ 12 mots)")
+    if viral_lint.mots(segs[0]) > 14:
+        err.append("grille : accroche > 14 mots (elle doit tomber avant 3 s)")
+    if gag and not any(gag in x for x in plain[:3]):
+        err.append("grille : le mot-gag doit arriver dans les 3 premières phrases")
+    if not any("pourquoi" in x for x in plain[:8]):
+        err.append("grille : boucle ouverte « Pourquoi ? » avant la 8e phrase")
+    if not any("le pire" in x for x in plain):
+        err.append("grille : relance au milieu (« Puis le maire annonce le pire »)")
+    if not any("sauf moi" in x for x in plain):
+        err.append("grille : pivot « Sauf moi. J'avais un plan. »")
+    if not any(x.count("puis ") >= 3 for x in plain):
+        err.append("grille : rafale « Puis … Puis … Puis … » (tout le monde suit)")
+    if len(segs) < 2 or not plain[-2].startswith("partie 2"):
+        err.append("grille : « Partie 2 : … » juste avant l'appel au partage")
+    return err
+
+
 def build(e: dict) -> tuple[dict, list]:
     city = e["city"]
     pre = auteur.PREFIX[city]
@@ -47,8 +74,12 @@ def build(e: dict) -> tuple[dict, list]:
     sid = e.get("id") or (meme[0].rsplit("/", 1)[1][:-5] if meme else f"{pre}-v{max(nums, default=0) + 1:03d}")
     _PRIS.add(sid)
     su = dict(e["sujet"], verifie=True)
+    lignes = list(e["lignes"])
+    if e.get("partage"):     # un seul appel final : le partage à une personne précise (grille virale)
+        lignes.append(L(f"Envoie ça à {e['partage']}.", "return", ["ground", "mairie"], foule=("point", "content")))
     s = auteur.to_script_v6({"titre": e["titre"], "situation": e["situation"], "mot_gag": e["mot_gag"],
-                             "lignes": e["lignes"]}, city, sid, su)
+                             "lignes": lignes}, city, sid, su)
+    s["partage"] = e.get("partage")
     s["auteur"] = "claude"
     import datetime as dt
     s["ecrit_le"] = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S") + f".{len(_PRIS):02d}"
@@ -56,7 +87,7 @@ def build(e: dict) -> tuple[dict, list]:
     s["editorial_notes"] = "Écrit par Claude (format v6, recette 2 M) sur un moment viral réel et sourcé. " + e.get("note", "")
     if s["claims"] and su.get("concordantes"):
         s["claims"][0]["sources_concordantes"] = su["concordantes"]
-    errs = auteur.check_v6(s, su)
+    errs = auteur.check_v6(s, su) + grille(s)
     ed = editorial.check(s)
     errs += [f"éditorial : {x}" for x in ed.get("blocking", [])]
     try:

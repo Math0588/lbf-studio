@@ -4,6 +4,7 @@
 EPISODES = [
     {
         "city": "macronville", "titre": "For sure", "mot_gag": "for sure",
+        "partage": "ton pote qui répond « for sure » à tout",
         "situation": "À Macronville, répondre « for sure » à tout est obligatoire depuis Davos ; le soir du grand "
                      "débat sur les impôts, Enzo répond « for sure… not » et toute la ville le suit.",
         "buzz": "« For sure » répété au Forum de Davos (20/01/2026), remixé partout (millions de vues).",
@@ -16,7 +17,7 @@ EPISODES = [
               perso=("shrug", "blase"), gags=["panneau:FOR SURE OBLIGATOIRE"]),
             L("Enzo, quatorze ans. Et je suis nul en anglais.", "closeup", ["bench"], carte=("nom", "ENZO, 14"),
               perso=("shrug", "blase")),
-            L("Le contrôle surprise de maths ? For sure.", "dolly_in", ["table", "screen"], ecran="CONTRÔLE SURPRISE",
+            L("Le contrôle surprise ? For sure.", "dolly_in", ["table", "screen"], ecran="CONTRÔLE SURPRISE",
               perso=("facepalm", "choque")),
             L("Le dentiste : « Je vous arrache tout ? » For sure.", "closeup", ["shop"],
               perso=("shake", "choque", "brosse_a_dents"), gags=["affiche:DENTISTE"]),
@@ -27,7 +28,7 @@ EPISODES = [
               ["tribune", "screen"], fait=True, ecran="DAVOS", maire=("point", "parle", "micro")),
             L("Depuis, c'est la loi. Dire « non », c'est trois cents euros.", "closeup", ["tribune"],
               carte=("loi", "DIRE NON : 300 €"), maire=("point", "colere")),
-            L("Une semaine plus tard, plus personne n'ose dire non.", "street_dolly", ["facade_row", "road"],
+            L("Une semaine plus tard, plus personne ne dit non.", "street_dolly", ["facade_row", "road"],
               carte=("temps", "1 SEMAINE PLUS TARD"), foule=("nod", "blase")),
             L("Le vendeur de voitures : « Je vous en mets dix ? » For sure.", "street_dolly", ["car", "shop"],
               perso=("facepalm", "choque"), gags=["prix:10 VOITURES"]),
@@ -53,7 +54,7 @@ EPISODES = [
               gags=["affiche:MACHINE À IMPÔTS"]),
             L("Impôts en plus : zéro. Amendes : zéro.", "closeup", ["screen"],
               carte=("compteur", "IMPÔTS EN PLUS : 0"), ecran="FOR SURE NOT : 100 %"),
-            L("Alors le maire demande : « Vous voulez que je reste ? »", "closeup", ["tribune"],
+            L("Alors le maire demande : « Vous m'aimez ? »", "closeup", ["tribune"],
               maire=("wave", "sourire_pro", "micro")),
             L("Toute la ville : « For sure… not. »", "orbit", ["fountain"], foule=("cheer", "content"),
               perso=("clap", "fier")),
@@ -62,6 +63,7 @@ EPISODES = [
     },
     {
         "city": "melenchonville", "titre": "Hologramme", "mot_gag": "hologramme",
+        "partage": "ton pote qui fait des discours de deux heures",
         "situation": "À Mélenchonville, un hologramme du maire est obligatoire dans chaque pièce ; Enzo découvre qu'un "
                      "hologramme qui bouge de son carré disparaît, et met la musique.",
         "buzz": "Meeting double du 5 février 2017 : Lyon en vrai, Aubervilliers en hologramme (mème durable).",
@@ -117,6 +119,7 @@ EPISODES = [
     },
     {
         "city": "marineville", "titre": "Le chat décide", "mot_gag": "miaou",
+        "partage": "ta pote qui a plus de chats que d'amis",
         "situation": "À Marineville, un chat est obligatoire et c'est lui qui décide (« miaou ») ; au concours du plus "
                      "beau chat, Enzo attire tous les chats-jurés avec du thon et c'est son canard qui gagne.",
         "buzz": "Marine Le Pen éleveuse de chats diplômée (2021), « campagne chaton », compte « les chats masqués ».",
@@ -168,6 +171,7 @@ EPISODES = [
     },
     {
         "city": "bardellaville", "titre": "Un bonbon pour parler", "mot_gag": "un bonbon",
+        "partage": "ton pote qui a toujours des bonbons dans la poche",
         "situation": "À Bardellaville, on n'a le droit de parler qu'après avoir mangé un bonbon ; le soir du grand "
                      "débat, Enzo trouve les cinquante mille bonbons cachés dans la loge du maire et les distribue.",
         "buzz": "Les vidéos TikTok de Jordan Bardella avec ses bonbons avant les débats (2024), très commentées.",
@@ -219,6 +223,7 @@ EPISODES = [
     },
     {
         "city": "macronville", "titre": "Traverse la rue", "mot_gag": "traverse la rue",
+        "partage": "ton pote qui a toujours un conseil pour trouver du boulot",
         "situation": "À Macronville, il faut traverser la rue pour trouver un travail ; la rue est bloquée, alors Enzo "
                      "la traverse jusqu'au bureau du maire et toute la ville prend un morceau de son travail.",
         "buzz": "« Je traverse la rue, je vous en trouve » (septembre 2018), détourné en masse sur les réseaux.",
@@ -256,7 +261,7 @@ EPISODES = [
               maire=("shake", "choque")),
             L("Puis le boulanger. Puis mamie. Puis la tortue.", "street_dolly", ["road", "mairie"],
               foule=("manif", "content"), gags=["perso:mamie", "animal:tortue"]),
-            L("Mille personnes ont traversé la rue. Toutes vers la mairie.", "orbit", ["mairie", "road"],
+            L("Mille personnes ont traversé. Direction la mairie.", "orbit", ["mairie", "road"],
               foule=("cheer", "content")),
             L("Chacun a pris un morceau de son travail.", "closeup", ["table"], foule=("clap", "fier")),
             L("Chômeurs : zéro. Bureau du maire : mille personnes.", "closeup", ["screen"],

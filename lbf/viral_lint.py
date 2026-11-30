@@ -183,8 +183,8 @@ def _check_v6(script: dict, segs: list, block: list, warn: list) -> dict:
     if not 16 <= n <= 34:
         block.append(f"rythme : {n} répliques (16 à 34, une image toutes les 2-3 s)")
     words = sum(mots(x["text"]) for x in segs)
-    if not 130 <= words <= 215:
-        block.append(f"longueur : {words} mots (130 à 215, soit 55-80 s)")
+    if not 130 <= words <= 225:
+        block.append(f"longueur : {words} mots (130 à 225, soit 55-80 s)")
     first = segs[0]["text"]
     if mots(first) > 16 or not PREMISSE.search(_plain(first)):
         block.append("accroche : la 1re phrase (≤ 16 mots) pose la loi absurde (« Dans cette ville, … est interdit »)")

@@ -77,8 +77,13 @@ def apply(ep: dict) -> dict:
     tag = _pick(HOOKS_CAMP, key, "t").format(fans=FANS.get(city, nom).upper(), rivaux=FANS.get(rival, "").upper())
     ep["hook_overlay"] = {"text": title, "tag": tag, "sub": ville.upper(), "until": 2.8}
     if ep.get("format_v6"):   # « Dans cette ville » : la loi absurde est déjà à l'image (panneau) ; titre court
-        ep["hook_overlay"] = {"text": title, "sub": ville.upper(), "until": 1.6}
-        ep["endcard"] = {"title": "Abonne-toi", "sub": "POUR LA PARTIE 2", "at": 0.3}
+        # grille virale (.claude/skills, docs/GRILLE_VIRALE.md) : 1re image = la loi en 3-7 mots, lisible son coupé ;
+        # fin = UN seul appel, le partage à une personne précise (« envoie ça à ton pote qui… »), pas « abonne-toi »
+        ep["hook_overlay"] = {"text": (ep.get("loi") or title), "sub": "DANS CETTE VILLE", "until": 2.4}
+        if ep.get("partage"):
+            ep["endcard"] = {"title": f"Envoie ça à {ep['partage']}", "sub": "PARTIE 2 BIENTÔT", "at": 0.3}
+        else:
+            ep["endcard"] = {"title": "Abonne-toi", "sub": "POUR LA PARTIE 2", "at": 0.3}
     elif ep.get("format_v5"):   # histoire de ville : on fait revenir pour la suite (modèle validé par le propriétaire)
         ep["endcard"] = {"title": "Abonne-toi", "sub": "POUR LA PROCHAINE HISTOIRE", "at": 0.3}
     else:
