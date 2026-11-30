@@ -50,7 +50,7 @@ def _stills(job: dict, shots: list[str], out: Path, log) -> dict:
     j["stills_only"] = True
     j["quality"] = "fast"
     j["res"] = [360, 640]
-    j["stills"] = [{"shot": s, "at": at, "name": f"{s}_{k}.png"} for s in shots for k, at in (("a", 0.15), ("b", 0.85))]
+    j["stills"] = [{"shot": s, "at": at, "name": f"{s}_{k}.png"} for s in shots for k, at in (("a", 0.12), ("b", 0.97))]
     jp = out.parent / (out.name + ".json")
     out.mkdir(parents=True, exist_ok=True)
     jp.write_text(json.dumps(j, ensure_ascii=False), encoding="utf-8")
