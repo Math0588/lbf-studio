@@ -34,6 +34,16 @@ les personnages ni les images. Le sujet reste en français et politique.
 - Jamais : handicap ou trouble de la parole (ex. bégaiement), santé, origine, religion, vie privée, justice,
   ni une personne visée en ce moment par une campagne de harcèlement (on ne rajoute pas d'huile).
 
+## Écriture (depuis le 30/11)
+
+- **Claude écrit lui-même 3 épisodes par jour** (tâche planifiée chaque matin, 9 h 37) : recherche des moments
+  qui ont buzzé, écriture au format compact dans `content/scripts/claude/lot_AAAA-MM-JJ.py`, contrôle et
+  rangement avec `python -m tools.ecrire_v6 <lot> --write` (lint v6, une seule phrase « fait », citation exacte,
+  ≤ 215 mots, contrôle éditorial, plan 3D). La fabrication les prend dans l'ordre d'écriture.
+- L'auteur IA (Gemini) est arrêté (variable `AUTEUR_IA=true` pour le relancer).
+- Voix : Qwen3-TTS (moteur de Voicebox, gratuit, sur CPU) dès que `content/voix/narrateur.wav` est choisi ;
+  sinon Gemini.
+
 ## Épisodes modèles
 
 - `bdv-v001` « Interdit de répondre » (Bardella, « nous verrons », RTL juin 2024).
@@ -42,6 +52,6 @@ les personnages ni les images. Le sujet reste en français et politique.
 
 ## Contrôle automatique
 
-`viral_lint._check_v6` : 20-34 phrases, 130-215 mots, la 1re pose la loi, mot-gag ≥ 5 fois, carte nom dans les
+`viral_lint._check_v6` : 16-34 phrases, 130-215 mots, la 1re pose la loi, mot-gag ≥ 5 fois, carte nom dans les
 4 premières scènes, une carte temps, un compteur dans le final, panneau de loi dans la 1re scène, et tout fait
 présenté comme réel doit être sourcé.
