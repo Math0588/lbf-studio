@@ -415,6 +415,27 @@ def plan(script: dict) -> dict:
                 elif kd == "flag":
                     d.update(height=round(r2.uniform(5.0, 7.0), 1))
                 extra.append(d)
+        acts_v6 = sc.get("action") or []
+        acts_v6 = [acts_v6] if isinstance(acts_v6, str) else list(acts_v6)
+        first_shot = f"{sc['id']}a"
+        if v6 and set(acts_v6) & {"fuite", "poursuite", "envol"}:
+            has_mayor = True                 # l'action a besoin du maire à l'image
+        for act in acts_v6 if v6 else []:   # de vraies actions à l'image (pas seulement des gestes)
+            if act == "explosion":
+                events.append({"type": "explosion", "pos": [cx + 0.5, cy + 4.5, 2.2], "shot": first_shot, "at": 0.3,
+                               "seed": k})
+            elif act in ("fuite", "poursuite") and has_mayor:
+                events.append({"type": "walk", "target": f"{sc['id']}_maire", "shot": first_shot, "at": 0.25,
+                               "dur": 1.4, "by": [10, -1], "swing": 45})
+                if act == "poursuite":
+                    events.append({"type": "walk", "target": f"{sc['id']}_foule", "shot": first_shot, "at": 0.4,
+                                   "dur": 1.8, "by": [10, 6], "swing": 40})
+            elif act == "envol" and has_mayor:
+                events.append({"type": "move", "target": f"{sc['id']}_maire", "shot": first_shot, "at": 0.3,
+                               "to": [cx, cy + 2.0, 16.0], "dur": 1.8})
+            elif act == "chute":
+                events.append({"type": "gesture", "target": f"{sc['id']}_maire" if has_mayor else f"{sc['id']}_hero",
+                               "kind": "fall", "shot": first_shot, "at": 0.3, "until": 0.95})
         if v6 and isinstance(sc.get("carte"), dict) and sc["carte"].get("type") == "compteur":
             events.append({"type": "confettis", "pos": [cx, cy], "shot": f"{sc['id']}a", "at": 0.0,
                            "n": 70, "seed": k})

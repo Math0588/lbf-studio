@@ -18,7 +18,7 @@ from lbf import auteur, editorial, planner_v2, viral_lint  # noqa: E402
 
 
 def L(texte, camera="closeup", decor=("fountain",), fait=False, carte=None, ecran="", maire=None, perso=None,
-      foule=None, gags=()):
+      foule=None, gags=(), action=None):
     def who(x):
         if not x:
             return None
@@ -31,7 +31,7 @@ def L(texte, camera="closeup", decor=("fountain",), fait=False, carte=None, ecra
                                                        else "texte"): v})
     return {"texte": texte, "fait": fait, "camera": camera, "decor": list(decor), "ecran": ecran,
             "carte": {"type": carte[0], "texte": carte[1]} if carte else None,
-            "maire": who(maire), "perso": who(perso), "foule": who(foule), "gags": gl}
+            "maire": who(maire), "perso": who(perso), "foule": who(foule), "gags": gl, "action": action}
 
 
 _PRIS: set = set()
@@ -83,6 +83,9 @@ def build(e: dict) -> tuple[dict, list]:
     s = auteur.to_script_v6({"titre": e["titre"], "situation": e["situation"], "mot_gag": e["mot_gag"],
                              "lignes": lignes}, city, sid, su)
     s["partage"] = e.get("partage")
+    for sc_, ln_ in zip(s["scenes"], lignes):       # vraies actions : explosion, fuite, poursuite, envol, chute
+        if ln_.get("action"):
+            sc_["action"] = ln_["action"]
     s["auteur"] = "claude"
     import datetime as dt
     s["ecrit_le"] = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S") + f".{len(_PRIS):02d}"

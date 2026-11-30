@@ -474,6 +474,13 @@ def _sfx(kind: str, rng) -> np.ndarray:
         f = 380 + 900 * (t / 0.16) ** 0.6
         x = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 18) + 0.25 * np.sin(4 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 30)
         return np.tanh(x * 1.6) * 0.42
+    if kind == "boom":          # explosion (action « explosion » du format v6)
+        n = int(1.2 * SR)
+        out = np.zeros(n, dtype=np.float32)
+        for sig, g in ((_kick(0.6), 1.0), (_crash(1.1, seed=7), 0.9), (_sub(42.0, 1.0), 0.8)):
+            sig = sig[:n].astype(np.float32)
+            out[: len(sig)] += sig * g
+        return np.tanh(out * 1.4) * 0.7
     if kind == "ding":
         t = t_(0.9)
         return (np.sin(2 * np.pi * 1760 * t) + 0.4 * np.sin(2 * np.pi * 2640 * t)) * np.exp(-t * 5) * 0.5
@@ -534,6 +541,13 @@ def meme_cues(ep: dict, timeline: dict) -> list:
     if mids and (h >> 5) % 3 == 0 and len(cues) < 2:
         cues.append((mids[0]["end"] + 0.02, pick("scandale", 6) or "airhorn"))
     return cues
+
+
+def boom_cues(ep: dict, timeline: dict) -> list:
+    """Format v6 : une explosion sonore à chaque action « explosion »."""
+    starts = {sh["id"]: (sh["start"], sh["dur"]) for sh in timeline.get("shots", [])}
+    return [(round(starts[e["shot"]][0] + e.get("at", 0.3) * starts[e["shot"]][1] + 0.15, 3), "boom")
+            for e in ep.get("events", []) if e.get("type") == "explosion" and e.get("shot") in starts]
 
 
 def gag_cues(ep: dict, timeline: dict) -> list:

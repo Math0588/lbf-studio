@@ -174,6 +174,7 @@ def produce(ep_path: Path, profile: str = "final", log=print) -> dict:
         report["sfx"] = [c for c in audio.meme_cues(ep, tl) if c[1] not in {q[1] for q in qc}] + qc
         if ep.get("mot_gag"):                       # format v6 : bruitage du mot-gag à chaque occurrence
             report["sfx"] += audio.gag_cues(ep, tl)
+            report["sfx"] += audio.boom_cues(ep, tl)
         audio.add_sfx(out / "whoosh.wav", report["sfx"])
     report["loudnorm_pass1"] = audio.mix(out, tl["total"])
     if ep.get("caption_style", "words") == "words":

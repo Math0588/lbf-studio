@@ -18,12 +18,21 @@ def chain(ep: dict, timeline: dict, fps: int = 30, size: str = "1080x1920") -> s
         if t - last >= 0.6 and len(gags) < 14 and t > IMPACT + 1.0:
             gags.append(round(t, 2))
             last = t
-    a, b = IMPACT, IMPACT + 0.45
-    terms = [f"0.08*between(in_time,{a},{b})*({b}-in_time)/{b - a:.2f}"]
+    # chocs : l'impact du panneau, puis chaque explosion (secousse + flash + coup de zoom)
+    starts = {sh["id"]: (sh["start"], sh["dur"]) for sh in timeline.get("shots", [])}
+    chocs = [IMPACT] + [round(starts[e["shot"]][0] + e.get("at", 0.3) * starts[e["shot"]][1] + 0.2, 2)
+                        for e in ep.get("events", []) if e.get("type") == "explosion" and e.get("shot") in starts]
+    terms, sx, sy, flashes = [], [], [], []
+    for a in chocs:
+        b = round(a + 0.45, 2)
+        dec = f"between(in_time,{a},{b})*({b}-in_time)/0.45"
+        terms.append(f"0.08*{dec}")
+        sx.append(f"16*sin(in_time*97)*{dec}")
+        sy.append(f"12*cos(in_time*83)*{dec}")
+        flashes.append(f"between(t,{a},{a + 0.07:.2f})")
     terms += [f"0.05*between(in_time,{g},{g + 0.16:.2f})" for g in gags]
     z = "1+" + "+".join(terms)
-    sx = f"16*sin(in_time*97)*between(in_time,{a},{b})*({b}-in_time)/{b - a:.2f}"
-    sy = f"12*cos(in_time*83)*between(in_time,{a},{b})*({b}-in_time)/{b - a:.2f}"
-    parts.append(f"zoompan=z='{z}':x='iw/2-(iw/zoom/2)+{sx}':y='ih/2-(ih/zoom/2)+{sy}':d=1:s={size}:fps={fps}")
-    parts.append(f"drawbox=x=0:y=0:w=iw:h=ih:color=white@0.55:t=fill:enable='between(t,{a},{a + 0.07:.2f})'")
+    parts.append(f"zoompan=z='{z}':x='iw/2-(iw/zoom/2)+{'+'.join(sx)}':y='ih/2-(ih/zoom/2)+{'+'.join(sy)}'"
+                 f":d=1:s={size}:fps={fps}")
+    parts.append(f"drawbox=x=0:y=0:w=iw:h=ih:color=white@0.55:t=fill:enable='{'+'.join(flashes)}'")
     return ",".join(parts)

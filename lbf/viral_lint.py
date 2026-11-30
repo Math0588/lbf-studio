@@ -199,8 +199,7 @@ def _check_v6(script: dict, segs: list, block: list, warn: list) -> dict:
         block.append(f"mot-gag « {gag} » répété {said.count(gag)} fois (au moins 5)")
     scenes = script.get("scenes", [])
     cartes = [(i, (sc.get("carte") or {}).get("type")) for i, sc in enumerate(scenes) if isinstance(sc.get("carte"), dict)]
-    if not any(t == "nom" and i <= 3 for i, t in cartes):
-        block.append("carte « nom » (prénom, âge du héros) dans les 4 premières scènes")
+    # carte « nom » du héros abandonnée (consigne du propriétaire, 30/11 : plus de prénom de héros)
     if not any(t == "temps" for _, t in cartes):
         block.append("au moins une carte « temps » (« 1 SEMAINE PLUS TARD », « 18 H 00 »…)")
     if not any(t == "compteur" and i >= len(scenes) * 0.55 for i, t in cartes):

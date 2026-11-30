@@ -1683,6 +1683,40 @@ def apply_events(events, starts):
             o.keyframe_insert("location", frame=f + d + 3)
             o.location = end
             o.keyframe_insert("location", frame=f + d + 6)
+        elif t == "explosion":      # BOUM : boule de feu qui gonfle puis disparaît, débris projetés
+            import random as _rnd
+            rr = _rnd.Random(ev.get("seed", 5))
+            px, py, pz = ev["pos"]
+            set_interp("BEZIER")
+            for k_, (col, emit, sz, d0) in enumerate((("#FFB703", 8.0, 3.6, 7), ("#FB5607", 5.0, 2.6, 9),
+                                                       ("#FFFFFF", 10.0, 1.6, 5))):
+                o = sphere(f"boom_{f}_{k_}", 1.0, (px, py, pz), mat(col, 0.4, emit))
+                o.scale = (0.001, 0.001, 0.001)
+                o.keyframe_insert("scale", frame=max(1, f - 1))
+                o.scale = (sz, sz, sz)
+                o.keyframe_insert("scale", frame=f + d0)
+                o.scale = (0.001, 0.001, 0.001)
+                o.keyframe_insert("scale", frame=f + d0 + 10)
+            set_interp("LINEAR")
+            for i in range(int(ev.get("n", 36))):
+                o = box(f"debris_{f}_{i}", (0.35, 0.25, 0.3), (0, 0, -40),
+                        mat(rr.choice(["#3B3F46", "#B98A5A", "#EF233C", "#FFFDF7", "#F2B134"]), 0.7))
+                o.keyframe_insert("location", frame=max(1, f - 1))
+                o.location = (px, py, pz)
+                o.keyframe_insert("location", frame=f)
+                a = rr.uniform(0, 2 * math.pi)
+                dist = rr.uniform(3, 9)
+                o.location = (px + dist * math.cos(a), py + dist * math.sin(a), rr.uniform(0.1, 6))
+                o.keyframe_insert("location", frame=f + rr.randint(10, 22))
+                o.location = (px + dist * 1.2 * math.cos(a), py + dist * 1.2 * math.sin(a), 0.15)
+                o.keyframe_insert("location", frame=f + 30)
+                o.location = (0, 0, -40)
+                o.keyframe_insert("location", frame=f + 90)
+                o.rotation_euler = (0, 0, 0)
+                o.keyframe_insert("rotation_euler", frame=f)
+                o.rotation_euler = (rr.uniform(3, 12), rr.uniform(3, 12), rr.uniform(0, 6))
+                o.keyframe_insert("rotation_euler", frame=f + 30)
+            set_interp("BEZIER")
         elif t == "confettis":      # final : pluie de confettis 3D sur la scène (la ville a gagné)
             import random as _rnd
             rr = _rnd.Random(ev.get("seed", 3))
