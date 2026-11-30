@@ -555,8 +555,12 @@ def sujet_pour(city: str, scripts: list[dict]) -> dict | None:
 
 
 def write_v6(city: str, sujet: dict, sid: str, avoid: list[str]) -> dict | None:
-    from . import science
+    from . import reels, science
     regles = science.skill_text()
+    meca = reels.mecaniques_text()
+    if meca:
+        regles = (regles + "\n\nMÉCANIQUES DE REELS À PLUS D'1 M DE VUES (analysées automatiquement, à reproduire "
+                  "sans copier le texte) :\n" + meca).strip()
     base = CONSIGNES_V6.format(
         cameras=", ".join(CAMERAS), decors=", ".join(DECORS), gestes=", ".join(sorted(planner_v2.GESTES)),
         visages=", ".join(sorted(planner_v2.VISAGES)), objets=", ".join(sorted(planner_v2.OBJETS)),

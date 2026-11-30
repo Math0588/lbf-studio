@@ -38,6 +38,8 @@ jobs:
         run: python -m lbf.buzz --max-age-h 24 || true
       - name: Veille scientifique (une fois par semaine)
         run: python -m lbf.science --max-age-j 7 || true
+      - name: Reels à plus d'1 M de vues, décortiqués (une fois par semaine)
+        run: python -m lbf.reels --max-age-j 7 || true
       - name: Écrire
         run: python -m lbf.auteur --n "${{ inputs.n || '3' }}" ${{ inputs.force && '--force' || '' }}
       - name: Enregistrer
