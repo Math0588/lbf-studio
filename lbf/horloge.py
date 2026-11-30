@@ -22,6 +22,7 @@ import datetime as dt
 import json
 import math
 import os
+import re
 import subprocess
 import sys
 import time
@@ -121,7 +122,8 @@ def reserve_left(assets: list[dict]) -> int | None:
         if p.get("status") == "failed":
             fails[p["episode_id"]] = fails.get(p["episode_id"], 0) + 1
     cutoff = (diff_file("state/control.json") or {}).get("min_video_date", "")   # seules les nouvelles versions comptent
-    ready = {a["name"][:-4] for a in assets if a["name"].endswith(".mp4")
+    # seules les vidéos « Dans cette ville » (identifiants -vNNN) comptent : les anciens formats ne servent que de secours
+    ready = {a["name"][:-4] for a in assets if a["name"].endswith(".mp4") and re.search(r"-v\d{3}\.mp4$", a["name"])
              and (a.get("updated_at") or a.get("created_at") or "") >= cutoff}
     return len([i for i in ready if i not in done and i not in SUPERSEDED and fails.get(i, 0) < 2])
 
