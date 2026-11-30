@@ -1374,10 +1374,7 @@ def fix_cameras(shots, starts) -> list:
                 break
         if best is None:
             continue
-        ad = cam.animation_data
-        if ad and ad.action:
-            for fc in [fc for fc in ad.action.fcurves if fc.data_path == "location"]:
-                ad.action.fcurves.remove(fc)
+        cam.animation_data_clear()      # Blender 5 (actions à calques) : la caméra n'a que des clés de position
         cam.location = best
         cam.keyframe_insert("location", frame=f0)
         cam.location = look + (best - look) * 0.9          # léger travelling avant
@@ -1669,6 +1666,9 @@ def main():
     profile = dict(PROFILES[job.get("profile", "final")])
     if job.get("quality") in PROFILES:
         profile = dict(PROFILES[job["quality"]])
+    if job.get("res"):                     # planche de cadrage : petite résolution, rendu rapide
+        profile["res"] = tuple(job["res"])
+        profile["samples"] = min(profile.get("samples", 16), 8)
     t0 = time.time()
 
     bpy.ops.wm.read_factory_settings(use_empty=True)

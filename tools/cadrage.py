@@ -27,6 +27,7 @@ def main() -> int:
     j["stills_only"] = True
     j["cadrage"] = "sans" not in sys.argv[3:]
     j["quality"] = "fast"
+    j["res"] = [360, 640]
     job.write_text(json.dumps(j, ensure_ascii=False), encoding="utf-8")
     log = out / "blender.log"
     with open(log, "w", encoding="utf-8") as lf:
