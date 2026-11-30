@@ -1299,8 +1299,9 @@ def build_cameras(shots, profile):
 def _occluder(o) -> bool:
     """Gros décor (bâtiment, mairie, colonne, bus, grand panneau) : il ne doit jamais masquer le sujet."""
     try:
-        d = o.dimensions
-        return max(d) > 3.0 and d.z > 0.5          # sol, routes et places (plats) exclus
+        pts = [o.matrix_world @ Vector(c) for c in o.bound_box]     # taille réelle dans la scène (échelle des parents)
+        size = [max(p[i] for p in pts) - min(p[i] for p in pts) for i in range(3)]
+        return max(size) > 3.0 and size[2] > 0.5          # sol, routes et places (plats) exclus
     except Exception:
         return False
 
