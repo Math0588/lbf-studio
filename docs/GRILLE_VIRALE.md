@@ -37,7 +37,7 @@ On empile les chances, puis on mesure (voir « Boucle de mesure »).
 1. Trois lois candidates par sujet ; garder celle qu'on comprend en 2 s et qui donne envie de voir la suite.
 2. Le partage : on doit pouvoir **nommer la personne** à qui l'envoyer (« ton pote qui répond for sure à tout »).
    Le travers visé est celui du politicien, jamais un groupe de gens.
-3. Le plan d'Enzo est malin et logique ; le retournement est la phrase qu'on citera en commentaire.
+3. Le plan du narrateur est malin et logique ; le retournement est la phrase qu'on citera en commentaire.
 4. Tout le monde peut comprendre sans connaître l'actu (le fait réel tient en une phrase).
 
 ## Humour : beaucoup plus drôle, décalé, absurde, provocateur (consigne du propriétaire, 30/11)
