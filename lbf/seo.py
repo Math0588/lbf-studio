@@ -133,6 +133,8 @@ def build(ep: dict) -> dict:
     yt_title = f"{who['full']} gère une ville entière 😭 {ville}"
     if topic:
         yt_title = f"{who['full']} : {topic} 😭 humour politique"
+    if ep.get("format_v6") and ep.get("narration_segments"):      # titre = la loi absurde (l'accroche)
+        yt_title = f"{who['nom']} : {ep['narration_segments'][0]['text']} 😭"
     yt_title = (yt_title[:90].rstrip() + " #Shorts")[:100]
     yt_desc = "\n".join([first, "", _pick(DESCRIPTIONS, key, "d").format(**f), "",
                          "Humour politique français en animation 3D : chaque ville est gérée par un politicien. "
