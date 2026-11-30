@@ -23,9 +23,12 @@ def main() -> int:
     ep["stills"] = [{"shot": sh["id"], "at": at, "name": f"{k:02d}_{sh['id']}_{tag}.png"}
                     for k, sh in enumerate(shots) for tag, at in (("a", 0.12), ("b", 0.88))]
     job = produce.build_job(ep, {"shots": shots}, out, "final")
+    if "auto" in sys.argv[3:]:            # essai du cadrage automatique de la fabrication (lbf/cadrage_auto.py)
+        from lbf import cadrage_auto
+        print("LBF_CADRAGE_AUTO", json.dumps(cadrage_auto.corriger(job), ensure_ascii=False))
     j = json.loads(job.read_text(encoding="utf-8"))
     j["stills_only"] = True
-    j["cadrage"] = "sans" not in sys.argv[3:]
+    j["cadrage"] = False                  # l'ancienne correction par rayons est abandonnée
     j["quality"] = "fast"
     j["res"] = [360, 640]
     job.write_text(json.dumps(j, ensure_ascii=False), encoding="utf-8")
@@ -46,11 +49,11 @@ def main() -> int:
     lst = out / "liste.txt"
     lst.write_text("".join(f"file '{p.resolve()}'\n" for p in imgs), encoding="utf-8")
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(lst), "-vf",
-                    "scale=180:320,tile=10x6", "-frames:v", "1", str(out / f"cadrage_{ep['id']}{'_sans' if 'sans' in sys.argv[3:] else ''}.jpg")], check=True)
+                    "scale=180:320,tile=10x6", "-frames:v", "1", str(out / f"cadrage_{ep['id']}{'_auto' if 'auto' in sys.argv[3:] else ''}.jpg")], check=True)
     if len(imgs) > 60:
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(lst), "-vf",
                         "select='gte(n,60)',scale=180:320,tile=10x6", "-frames:v", "1",
-                        str(out / f"cadrage_{ep['id']}{'_sans' if 'sans' in sys.argv[3:] else ''}_2.jpg")], check=True)
+                        str(out / f"cadrage_{ep['id']}{'_auto' if 'auto' in sys.argv[3:] else ''}_2.jpg")], check=True)
     return 0
 
 

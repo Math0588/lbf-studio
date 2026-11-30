@@ -56,9 +56,8 @@ jobs:
           mkdir -p planches
           for s in ${{ inputs.scripts }}; do
             id=$(basename $s .json)
-            python -m tools.cadrage "$s" "out_$id" || echo "::warning::$id en échec"
-            python -m tools.cadrage "$s" "sans_$id" sans || echo "::warning::$id (sans correction) en échec"
-            cp out_$id/cadrage_*.jpg sans_$id/cadrage_*.jpg planches/ 2>/dev/null || true
+            python -m tools.cadrage "$s" "out_$id" auto || echo "::warning::$id en échec"
+            cp out_$id/cadrage_*.jpg planches/ 2>/dev/null || true
           done
           ls -la planches
           gh release upload bench planches/*.jpg --clobber
