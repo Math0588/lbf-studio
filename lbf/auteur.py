@@ -194,12 +194,21 @@ def fact_pool(scripts: list[dict]) -> dict:
 
 
 def produced() -> set:
+    """Scripts déjà fabriqués : état du studio (les vidéos publiées sont supprimées de la réserve) + réserve."""
+    out = set()
+    try:
+        st = json.loads((config.ROOT / "state" / "studio.json").read_text(encoding="utf-8"))
+        out = {p["id"] for p in st.get("produced", []) if isinstance(p, dict)}
+    except Exception:
+        pass
+    from .cloud_studio import published_ids
+    out |= published_ids()
     try:
         rel = json.loads(urllib.request.urlopen(
             "https://api.github.com/repos/Math0588/lbf-studio/releases/tags/reserve", timeout=30).read())
-        return {a["name"][:-4] for a in rel.get("assets", []) if a["name"].endswith(".mp4")}
+        return out | {a["name"][:-4] for a in rel.get("assets", []) if a["name"].endswith(".mp4")}
     except Exception:
-        return set()
+        return out
 
 
 def stock(scripts: list[dict], done: set) -> dict:

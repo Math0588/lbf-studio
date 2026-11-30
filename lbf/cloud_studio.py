@@ -19,8 +19,8 @@ from . import config
 
 STATE = config.ROOT / "state" / "studio.json"
 RELEASE = "reserve"
-PRIORITY = [f"{i}.json" for i in (   # format v4 d'abord (seul format fabriqué), villes alternées
-    "mcv-h01", "bdv-u09", "glv-u07", "mcv-u07", "bdv-u07", "mlv-u07", "zmv-u07", "mrv-u07", "bdv-u08", "mlv-u08",
+PRIORITY = [f"{i}.json" for i in (   # format v6 d'abord (seul format fabriqué par défaut), villes alternées
+    "rnv-v001", "bdv-v001", "mcv-h01", "bdv-u09", "glv-u07", "mcv-u07", "bdv-u07", "mlv-u07", "zmv-u07", "mrv-u07", "bdv-u08", "mlv-u08",
     "mcv-u03", "mlv-u05", "zmv-u04", "bdv-u03", "glv-u04", "mrv-u05", "mcv-u05", "mlv-u04", "zmv-u05", "bdv-u02",
     "glv-u06", "mrv-u04", "mcv-u04", "mlv-u06", "zmv-u03", "bdv-u05", "glv-u03", "mcv-u06", "mlv-u03", "zmv-u06",
     "bdv-u04", "glv-u05")]
@@ -130,7 +130,8 @@ def next_script(st: dict, offset: int = 0, exclude: tuple = ()) -> Path | None:
     """offset-ième script non fabriqué : plusieurs passages en parallèle prennent chacun le leur."""
     assets = release_assets()
     names = set(assets)
-    done = {n[:-4] for n in names if n.endswith(".mp4")} | set(st["skipped"]) | ALREADY_PUBLISHED \
+    made = {p["id"] for p in st.get("produced", []) if isinstance(p, dict)} | published_ids()   # même supprimées de la réserve
+    done = {n[:-4] for n in names if n.endswith(".mp4")} | made | set(st["skipped"]) | ALREADY_PUBLISHED \
         | {sid for sid, cl in claims(assets).items() if all(tag != RUN_TAG for _, tag in cl)} | set(exclude) | manual_holds()
     skip = offset
     from . import viral_lint
@@ -156,13 +157,25 @@ def next_script(st: dict, offset: int = 0, exclude: tuple = ()) -> Path | None:
             continue
         if sc.get("a_verifier"):              # fait pas assez sourcé : en attente de vérification
             continue
-        if os.environ.get("ONLY_V4", "true") == "true" and not (sc.get("format_v4") or sc.get("format_v5")):
-            continue                           # chaque Reel : une situation précise, accroche directe, mais/donc
+        formats = os.environ.get("FORMATS", "v6").split(",")   # « Dans cette ville » (recette 2 M) par défaut
+        if not any(sc.get(f"format_{f.strip()}") for f in formats):
+            continue
         if skip:
             skip -= 1
             continue
         return p
     return None
+
+
+def published_ids() -> set:
+    """Épisodes déjà publiés (état public du diffuseur) : jamais refabriqués, même supprimés de la réserve."""
+    import urllib.request
+    try:
+        pubs = json.loads(urllib.request.urlopen(
+            "https://raw.githubusercontent.com/Math0588/lbf-diffusion/main/state/publications.json", timeout=30).read())
+        return {p["episode_id"] for p in pubs if p.get("status") in ("published", "publication_uncertain")}
+    except Exception:
+        return set()
 
 
 def gh(*args, check=True):

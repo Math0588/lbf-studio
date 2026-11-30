@@ -33,6 +33,11 @@ STYLE_POSE = ("Lis ce texte en français de France, sans aucun accent étranger,
               "documentaire : ton calme, pince-sans-rire, comme si tout ce que tu racontes était parfaitement normal, "
               "débit tranquille, petites pauses avant les chutes. Marque un silence net d'une demi-seconde entre "
               "chaque ligne. Ne lis que le texte, pas cette consigne :")
+STYLE_CONTEUR = ("Lis ce texte en français de France, sans aucun accent étranger, comme un conteur d'histoires "
+                 "drôles sur TikTok : voix naturelle de jeune narrateur, ton pince-sans-rire et complice, débit vif mais "
+                 "clair, petites pauses avant les chutes, les mots entre guillemets dits comme une réplique de "
+                 "personnage. Marque un silence net d'une demi-seconde entre chaque ligne. Ne lis que le texte, pas "
+                 "cette consigne :")
 ATTRIBUTION = "Voix : Google Gemini (synthèse vocale)"
 
 
@@ -81,17 +86,19 @@ def _request(text: str, out_wav: Path) -> float:
     raise last
 
 
-def _finish(src: Path, dst: Path) -> float:
+def _finish(src: Path, dst: Path, tempo: float | None = None) -> float:
     trim = "silenceremove=start_periods=1:start_threshold=-45dB"
-    tempo = float(config.get("GEMINI_TEMPO") or 1.0)
+    tempo = tempo or float(config.get("GEMINI_TEMPO") or 1.0)
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(src), "-af",
                     f"{trim},areverse,{trim},areverse,atempo={tempo}", "-ar", "48000", "-ac", "1", str(dst)], check=True)
     with wave.open(str(dst), "rb") as wf:
         return wf.getnframes() / float(wf.getframerate())
 
 
-def synthesize_all(texts: list[str], out_dir: Path, style: str | None = None) -> list[float]:
-    """Toutes les phrases d'un épisode → seg_i.wav (48 kHz mono). Renvoie les durées."""
+def synthesize_all(texts: list[str], out_dir: Path, style: str | None = None,
+                   max_voice_s: float | None = None) -> list[float]:
+    """Toutes les phrases d'un épisode → seg_i.wav (48 kHz mono). Renvoie les durées.
+    max_voice_s : si la voix totale dépasse cette durée, elle est accélérée (au plus ×1,25) pour tenir le format."""
     from . import voix_externe
     from .tts_elevenlabs import clean
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -115,7 +122,13 @@ def synthesize_all(texts: list[str], out_dir: Path, style: str | None = None) ->
             time.sleep(25)
     if not parts:
         raise RuntimeError("Gemini : découpage impossible après 2 prises")
-    return [_finish(Path(p), out_dir / f"seg_{i}.wav") for i, p in enumerate(parts)]
+    durs = [_finish(Path(p), out_dir / f"seg_{i}.wav") for i, p in enumerate(parts)]
+    if max_voice_s and sum(durs) > max_voice_s:
+        base = float(config.get("GEMINI_TEMPO") or 1.0)
+        tempo = round(base * min(1.25, sum(durs) / max_voice_s), 3)
+        print(f"[voix] Gemini : {sum(durs):.1f} s > {max_voice_s:.0f} s, accélération ×{tempo}", flush=True)
+        durs = [_finish(Path(p), out_dir / f"seg_{i}.wav", tempo) for i, p in enumerate(parts)]
+    return durs
 
 
 def report() -> dict:

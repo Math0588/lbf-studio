@@ -7,6 +7,8 @@ donc en continu dans GitHub Actions, sur ce dépôt public (minutes gratuites) :
   (créneaux, plafond du jour) : aucun risque de doublon ;
 - toutes les 30 min, elle compte la réserve (vidéos prêtes non publiées) et lance des fabrications si elle
   passe sous RESERVE_MIN, sauf si des fabrications tournent déjà ;
+- toutes les 30 min, elle supprime de la réserve les vidéos déjà publiées (mp4, couverture, métadonnées) :
+  le dépôt ne garde que ce qui reste à poster (state/studio.json garde la trace de ce qui a été fabriqué) ;
 - après ~5 h 40 (limite GitHub : 6 h par tâche), elle se relance elle-même (workflow_dispatch) et s'arrête.
   Un seul exemplaire à la fois (groupe de concurrence « horloge ») ; la fabrication la relance aussi si elle
   ne tourne plus (filet de sécurité), et le cron GitHub aussi, quand il veut bien partir.
@@ -124,10 +126,34 @@ def reserve_left(assets: list[dict]) -> int | None:
     return len([i for i in ready if i not in done and i not in SUPERSEDED and fails.get(i, 0) < 2])
 
 
+def cleanup(assets: list[dict]) -> list[dict]:
+    """Supprime de la réserve les vidéos publiées (statut « published » côté diffuseur). Renvoie les fichiers restants."""
+    pubs = diff_file("state/publications.json")
+    if not pubs:
+        return assets
+    done = {p["episode_id"] for p in pubs if p.get("status") == "published"}
+    keep, gone = [], []
+    for a in assets:
+        stem, ext = a["name"].rsplit(".", 1) if "." in a["name"] else (a["name"], "")
+        if ext in ("mp4", "jpg", "json") and stem in done:
+            r = gh("release", "delete-asset", "reserve", a["name"], "-R", REPO, "-y")
+            (gone if r.returncode == 0 else keep).append(a)
+        else:
+            keep.append(a)
+    if gone:
+        log(f"réserve : {len(gone)} fichier(s) de vidéos publiées supprimé(s) "
+            f"({', '.join(sorted({a['name'].rsplit('.', 1)[0] for a in gone}))})")
+    return keep
+
+
 def maybe_produce():
+    assets = release_assets()
+    try:
+        assets = cleanup(assets)
+    except Exception as e:
+        log(f"nettoyage impossible : {type(e).__name__} {e}")
     if runs_active("produce.yml"):
         return
-    assets = release_assets()
     left = reserve_left(assets)
     if left is None:   # sans l'état du diffuseur : garder ~6 vidéos fabriquées par 24 h
         lim = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=24)).strftime("%Y-%m-%dT%H:%M:%SZ")

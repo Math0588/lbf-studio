@@ -11,6 +11,29 @@ SHORT = {"le", "la", "les", "l'", "un", "une", "de", "du", "des", "d'", "à", "a
          "son", "ses", "ton", "ta", "tes", "mon", "ma", "mes", "lui", "qui", "que", "ou", "où"}
 YEL = "&H0000E6FF&"
 RED = "&H003C23EF&"
+GREEN = "&H0044E05A&"      # mot-gag du format v6 (répété toute la vidéo, avec son bruitage)
+
+
+def _plain(t: str) -> str:
+    import unicodedata
+    t = unicodedata.normalize("NFKD", t.lower())
+    return "".join(c for c in t if not unicodedata.combining(c))
+
+
+def gag_times(ep: dict, timeline: dict) -> list[float]:
+    """Instants où le mot-gag est prononcé (position dans la phrase, au prorata des caractères)."""
+    import re
+    gag = _plain(ep.get("mot_gag") or "").strip(" «»\"'")
+    if not gag:
+        return []
+    segs = {s["id"]: s for s in ep["narration_segments"]}
+    out = []
+    for seg in timeline["segments"]:
+        txt = _plain(segs[seg["id"]]["text"].replace("«", " ").replace("»", " "))
+        txt = re.sub(r"\s+", " ", txt)
+        for m in re.finditer(re.escape(gag), txt):
+            out.append(round(seg["start"] + (seg["end"] - seg["start"]) * m.start() / max(1, len(txt)), 3))
+    return out
 WORD_Y = 1340  # centre vertical des mots (1920 px de haut ; boutons et légende Instagram sous ~1500)
 
 
@@ -69,10 +92,13 @@ def build(ep: dict, timeline: dict, out_path: Path) -> dict:
             cards[a:b + 1] = [cards[a] + " " + cards[b]]
         tot = sum(_weight(c) for c in cards) or 1
         acc = [a.lower() for a in s.get("accent_words", []) if a]
+        gag_words = set(_plain(ep.get("mot_gag") or "").replace("«", "").replace("»", "").split())
         for c in cards:
             d = dur * _weight(c) / tot
             txt = c.upper().rstrip(",;")
             col = "{\\c" + RED + "}" if any(a in c.lower() for a in acc) else ""
+            if gag_words and set(_plain(c).strip(",.:;!?…").split()) & gag_words:
+                col = "{\\c" + GREEN + "}"
             k = min(100, int(100 * 940 / max(1, text_width(txt) * 92 / 60)))  # rétrécit un mot trop large
             # plus bas que le centre (le gag reste visible), au-dessus de la zone des boutons Instagram
             pop = "{\\an5\\pos(540,%d)\\fscx%d\\fscy%d\\t(0,90,\\fscx%d\\fscy%d)}" % (
@@ -136,6 +162,19 @@ def build(ep: dict, timeline: dict, out_path: Path) -> dict:
         if ho.get("sub"):
             y = 380 - (190 if "\\N" in txt else 130)
             ev.append((7, "PartSub", 0, ho.get("until", 2.4), "{\\an5\\pos(540,%d)}" % y + ho["sub"].upper()))
+    CARTE_Y = {"nom": 300, "temps": 330, "compteur": 290, "loi": 320}
+    for ca in ep.get("cartes") or []:      # format v6 : prénom + âge, « 1 SEMAINE PLUS TARD », compteurs, loi
+        try:
+            a = _shot_time(timeline, ca["shot"], ca.get("at", 0.0))
+            b = _shot_time(timeline, ca.get("until_shot", ca["shot"]), ca.get("until", 1.0))
+        except StopIteration:
+            continue
+        style = {"nom": "CarteNom", "temps": "CarteTemps", "compteur": "CarteCompteur", "loi": "CarteLoi"}[ca["style"]]
+        txt = ca["text"].upper()
+        size = {"CarteNom": 100, "CarteTemps": 64, "CarteCompteur": 84, "CarteLoi": 62}[style]
+        k = min(100, int(100 * 940 / max(1, text_width(txt) * size / 60)))
+        ev.append((9, style, a, b, "{\\an5\\pos(540,%d)\\fscx%d\\fscy%d\\t(0,100,\\fscx%d\\fscy%d)}%s" % (
+            CARTE_Y[ca["style"]], k * 70 // 100, k * 70 // 100, k, k, txt)))
     pt = ep.get("part_teaser")
     if pt:
         a = _shot_time(timeline, pt["shot"], pt.get("at", 0.0))
@@ -159,6 +198,10 @@ def build(ep: dict, timeline: dict, out_path: Path) -> dict:
         f"Style: EndSub,{FONT_NAME},40,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,5,2,5,0,0,0,1",
         f"Style: Part,{FONT_NAME},96,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,2,0,1,8,3,5,0,0,0,1",
         f"Style: PartSub,{FONT_NAME},54,{YEL},{YEL},&H00000000,&H00000000,0,0,0,0,100,100,1,0,1,6,2,5,0,0,0,1",
+        f"Style: CarteNom,{FONT_NAME},100,{YEL},{YEL},&H00000000,&H64000000,0,0,0,0,100,100,1,0,1,9,4,5,0,0,0,1",
+        f"Style: CarteTemps,{FONT_NAME},64,&H00FFFFFF,&H00FFFFFF,&H00111111,&H00000000,0,0,0,0,100,100,1,0,3,24,0,5,0,0,0,1",
+        f"Style: CarteCompteur,{FONT_NAME},84,{GREEN},{GREEN},&H00000000,&H64000000,0,0,0,0,100,100,1,0,1,9,4,5,0,0,0,1",
+        f"Style: CarteLoi,{FONT_NAME},62,&H00FFFFFF,&H00FFFFFF,&H003D26D7,&H00000000,0,0,0,0,100,100,1,0,3,22,0,5,0,0,0,1",
         "", "[Events]", "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
     ]
     for layer, style, a, b, txt in ev:

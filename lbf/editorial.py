@@ -22,7 +22,11 @@ def check(ep: dict) -> dict:
     issues, review, block = [], [], []
     segs = ep.get("narration_segments", [])
     words = sum(len(s["text"].split()) for s in segs)
+    if ep.get("format_v6"):    # vrais mots seulement (les « » de dialogue ne comptent pas)
+        words = sum(len([w for w in s["text"].split() if re.search(r"\w", w)]) for s in segs)
     lo, hi = (50, 85) if ep.get("length", "court") == "court" else (70, 140)
+    if ep.get("format_v6"):
+        lo, hi = 130, 215          # histoire « Dans cette ville » de 55 à 80 s (recette des vidéos à 2 M de vues)
     if (ep.get("narration_segments") or [{}])[0].get("role") in ("teaser", "accroche"):
         hi += 10   # accroche v3 : le teaser d'ouverture (≤ 10 mots) s'ajoute au format habituel
     if not lo <= words <= hi:
@@ -52,7 +56,7 @@ def check(ep: dict) -> dict:
         block.append("CTA principal absent")
     if not ep.get("cta_commercial"):
         issues.append("CTA commercial absent")
-    if re.search(r"\bdemain\b", text_all, re.IGNORECASE) and not ep.get("next_episode_ready"):
+    if re.search(r"\bdemain\b", text_all, re.IGNORECASE) and not ep.get("next_episode_ready") and not ep.get("format_v6"):
         review.append("« demain » promis alors que l'épisode suivant n'est pas prêt")
     decision = "rejected" if block else ("needs_review" if review else "pass")
     return {"decision": decision, "word_count": words, "blocking": block, "review": review, "notes": issues}

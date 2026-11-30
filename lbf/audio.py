@@ -75,8 +75,10 @@ def build_narration(ep: dict, out: Path) -> dict:
         try:
             import shutil as _sh
             ids = list(segs)
-            style = ep.get("style_voix") or (tts_gemini.STYLE_POSE if ep.get("format_v5") else None)
-            dd = tts_gemini.synthesize_all([segs[i]["text"] for i in ids], audio_dir / "gemini", style)
+            style = ep.get("style_voix") or (tts_gemini.STYLE_POSE if ep.get("format_v5") else
+                                             tts_gemini.STYLE_CONTEUR if ep.get("format_v6") else None)
+            dd = tts_gemini.synthesize_all([segs[i]["text"] for i in ids], audio_dir / "gemini", style,
+                                           max_voice_s=74.0 if ep.get("format_v6") else None)
             for i, sid in enumerate(ids):
                 _sh.copyfile(audio_dir / "gemini" / f"seg_{i}.wav", audio_dir / f"{sid}.wav")
                 durs[sid] = dd[i]
@@ -449,6 +451,11 @@ def _sfx(kind: str, rng) -> np.ndarray:
             x = (np.sin(ph) + 0.5 * np.sin(2 * ph) + 0.3 * np.sin(3 * ph)) / 1.8
             out.append(x * np.minimum(1, t / 0.03) * np.minimum(1, (d - t) / 0.08) * 0.7)
         return np.concatenate(out)
+    if kind == "pop":           # bruitage du mot-gag (format v6) : « bloup » court et montant, reconnaissable
+        t = t_(0.16)
+        f = 380 + 900 * (t / 0.16) ** 0.6
+        x = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 18) + 0.25 * np.sin(4 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 30)
+        return np.tanh(x * 1.6) * 0.55
     if kind == "ding":
         t = t_(0.9)
         return (np.sin(2 * np.pi * 1760 * t) + 0.4 * np.sin(2 * np.pi * 2640 * t)) * np.exp(-t * 5) * 0.5
@@ -509,6 +516,17 @@ def meme_cues(ep: dict, timeline: dict) -> list:
     if mids and (h >> 5) % 3 == 0 and len(cues) < 2:
         cues.append((mids[0]["end"] + 0.02, pick("scandale", 6) or "airhorn"))
     return cues
+
+
+def gag_cues(ep: dict, timeline: dict) -> list:
+    """Format v6 : un « pop » à chaque mot-gag (au plus 14 ; jamais deux à moins de 0,6 s)."""
+    from .captions_v2 import gag_times
+    out, last = [], -9.0
+    for t in gag_times(ep, timeline):
+        if t - last >= 0.6 and len(out) < 14:
+            out.append((max(0.0, t - 0.03), "pop"))
+            last = t
+    return out
 
 
 def _n(x: str) -> str:

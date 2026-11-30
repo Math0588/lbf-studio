@@ -10,7 +10,7 @@ on:
     paths: [".github/workflows/horloge.yml", "lbf/horloge.py"]
 permissions:
   actions: write
-  contents: read
+  contents: write   # suppression des vidéos publiées dans la release « reserve »
 concurrency:
   group: horloge
   # lancement à la main ou mise à jour : remplace tout de suite l'horloge en cours (nouveau secret pris en compte) ;

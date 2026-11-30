@@ -29,6 +29,8 @@ def check(script: dict, strict: bool | None = None) -> dict:
     if not segs:
         return {"ok": False, "blocking": ["aucune narration"], "warnings": []}
     first, last = segs[0]["text"], segs[-1]["text"]
+    if script.get("format_v6"):
+        return _check_v6(script, segs, block, warn)
     if script.get("format_v5"):
         return _check_v5(script, segs, block, warn)
     if script.get("format_v4"):
@@ -152,6 +154,65 @@ def _check_v5(script: dict, segs: list, block: list, warn: list) -> dict:
     if not [s for s in segs if s.get("claim_type") in ("fait_public", "citation_exacte")] or not script.get("claims"):
         block.append("ancrage : au moins un fait ou une citation réels et sourcés")
     said = " ".join(s["text"] for s in segs) + " " + script.get("title_cover", "")
+    if re.search(r"\bsuicid", said, re.I):
+        block.append("mot bridé par Instagram (suicide)")
+    return {"ok": not block, "blocking": block, "warnings": warn}
+
+
+def _plain(t: str) -> str:
+    import unicodedata
+    t = unicodedata.normalize("NFKD", t.lower())
+    return "".join(c for c in t if not unicodedata.combining(c))
+
+
+PREMISSE = re.compile(r"interdit|illegal|obligatoire|autorise|\bloi\b|tout le monde|personne ne|sauf moi|seul", re.I)
+
+
+def mots(t: str) -> int:
+    """Nombre de vrais mots (les guillemets et la ponctuation isolée ne comptent pas)."""
+    return len([w for w in t.split() if re.search(r"\w", w)])
+
+
+def _check_v6(script: dict, segs: list, block: list, warn: list) -> dict:
+    """Format v6 « Dans cette ville » (recette des vidéos à 2 M de vues, docs/RECETTE_2M.md) : une loi absurde du
+    maire posée dès la 1re phrase, un héros récurrent présenté par son prénom et son âge, un mot-gag répété avec
+    son bruitage, une escalade (« 1 semaine plus tard »), une crise, le plan du héros, un final énorme chiffré
+    (compteurs) et un retournement où la loi se retourne contre le maire. 55-80 s. Fait réel facultatif."""
+    n = len(segs)
+    if not 20 <= n <= 34:
+        block.append(f"rythme : {n} répliques (20 à 34, une image toutes les 2-3 s)")
+    words = sum(mots(x["text"]) for x in segs)
+    if not 130 <= words <= 215:
+        block.append(f"longueur : {words} mots (130 à 215, soit 55-80 s)")
+    first = segs[0]["text"]
+    if mots(first) > 16 or not PREMISSE.search(_plain(first)):
+        block.append("accroche : la 1re phrase (≤ 16 mots) pose la loi absurde (« Dans cette ville, … est interdit »)")
+    long = [x["id"] for x in segs if mots(x["text"]) > 18]
+    if long:
+        block.append(f"phrases trop longues (> 18 mots) : {long}")
+    gag = _plain(script.get("mot_gag") or "").strip(" «»\"'")
+    said = _plain(" ".join(x["text"] for x in segs))
+    if not gag:
+        block.append("mot_gag absent (le mot ou la réplique répétée toute la vidéo)")
+    elif said.count(gag) < 5:
+        block.append(f"mot-gag « {gag} » répété {said.count(gag)} fois (au moins 5)")
+    scenes = script.get("scenes", [])
+    cartes = [(i, (sc.get("carte") or {}).get("type")) for i, sc in enumerate(scenes) if isinstance(sc.get("carte"), dict)]
+    if not any(t == "nom" and i <= 3 for i, t in cartes):
+        block.append("carte « nom » (prénom, âge du héros) dans les 4 premières scènes")
+    if not any(t == "temps" for _, t in cartes):
+        block.append("au moins une carte « temps » (« 1 SEMAINE PLUS TARD », « 18 H 00 »…)")
+    if not any(t == "compteur" and i >= len(scenes) * 0.55 for i, t in cartes):
+        block.append("au moins une carte « compteur » dans le final (« NIDS-DE-POULE : 0 »)")
+    if not any(g.get("type") == "panneau" for g in (scenes[0].get("gags") or [])) if scenes else True:
+        block.append("la 1re scène montre la loi sur un panneau (gag « panneau »)")
+    # fait réel FACULTATIF (choix du propriétaire, 30/11) : l'histoire peut être 100 % fiction absurde ; mais un
+    # passage présenté comme réel doit être sourcé, et la fiction ne prête jamais de fausse citation « réelle ».
+    reels = [x for x in segs if x.get("claim_type") in ("fait_public", "citation_exacte")]
+    if reels and not (script.get("claims") and script.get("sources")):
+        block.append("fait présenté comme réel sans source")
+    if not any(a.get("who") == "maire" for sc in scenes for a in sc.get("actions", []) if isinstance(a, dict)):
+        warn.append("le maire n'agit dans aucune scène")
     if re.search(r"\bsuicid", said, re.I):
         block.append("mot bridé par Instagram (suicide)")
     return {"ok": not block, "blocking": block, "warnings": warn}

@@ -626,6 +626,9 @@ def p_tribune(p):
     box(pid + "_desk", (1.6, 1.0, 1.3), (0, 0, 0.65), mat(p.get("color", "#7A1E2C"), 0.6), parent=r, bevel=0.05)
     box(pid + "_top", (1.8, 1.1, 0.1), (0, 0, 1.35), mat(PAL["wood"], 0.6), parent=r)
     cyl(pid + "_mic", 0.03, 0.6, (0.62, -0.2, 1.65), mat("#22252C", 0.4), parent=r, rot=(20, 0, 0))
+    if p.get("label"):   # plaque « MAIRE » sur la face avant (format v6)
+        box(pid + "_plq", (1.3, 0.04, 0.42), (0, -0.52, 0.9), mat("#FFFDF7", 0.5), parent=r)
+        text(pid + "_lab", p["label"], 0.26, (0, -0.55, 0.9), mat("#111827", 0.5), parent=r)
 
 
 def p_traffic_light(p):
@@ -1482,6 +1485,28 @@ def apply_events(events, starts):
             for fr in range(f, f + n + 1, 4):
                 head.rotation_euler.x = math.sin((fr - f) / 4 * math.pi / 2) * math.radians(ev.get("deg", 8))
                 head.keyframe_insert("rotation_euler", index=0, frame=fr)
+        elif t == "scene_life":
+            # format v6 : les objets d'une scène n'existent que pendant ses plans (échelle ~0 en dehors). On
+            # n'utilise pas hide_render : il écraserait les variantes de visage des personnages.
+            import re as _re
+            tgt = ev["target"]
+            ids = [k for k in OBJ if k == tgt or _re.fullmatch(_re.escape(tgt) + r"_\d+", k)]
+            f_on = f
+            f_off = starts[ev["until_shot"]][0] if ev.get("until_shot") in starts else None
+            set_interp("CONSTANT")
+            for oid in ids:
+                o = OBJ[oid]
+                s0 = tuple(o.scale)
+                tiny = (1e-4, 1e-4, 1e-4)
+                keys = [(1, s0 if f_on <= 1 else tiny)]
+                if f_on > 1:
+                    keys += [(f_on - 1, tiny), (f_on, s0)]
+                if f_off and f_off > f_on:
+                    keys += [(f_off - 1, s0), (f_off, tiny)]
+                for fr, sc_ in keys:
+                    o.scale = sc_
+                    o.keyframe_insert("scale", frame=max(1, fr))
+                o.scale = s0 if f_on <= 1 else tiny
         elif t in ("hide", "show"):
             o = OBJ.get(ev["target"]) or SUB.get(ev["target"])
             objs = [o] + list(o.children_recursive)

@@ -119,6 +119,23 @@ def _char(cid, at, rot, rnd, faces, **kw):
 
 TEE_LINES = ["LE PAYS BUGUE.", "MOI AUSSI."]
 
+# Format v6 « Dans cette ville » (recette des vidéos à 2 M de vues, docs/RECETTE_2M.md) : un héros RÉCURRENT,
+# toujours le même d'un épisode à l'autre (attachement, série reconnaissable), en sweat jaune moutarde.
+HERO_V6 = {"prenom": "Enzo", "age": 14,
+           "look": {"shirt": "#F2B134", "pants": "#2B3A55", "skin": "#F1C9A5", "hair": "herisse",
+                    "hair_color": "#1C1C1C", "iris": "brun"}}
+CARTES = {"nom", "temps", "compteur", "loi"}
+
+
+def _wrap2(t: str, n: int = 16) -> list[str]:
+    """Texte de panneau sur 1 ou 2 lignes équilibrées."""
+    t = t.upper().strip()
+    if len(t) <= n or " " not in t:
+        return [t]
+    ws = t.split()
+    cut = min(range(1, len(ws)), key=lambda i: abs(len(" ".join(ws[:i])) - len(" ".join(ws[i:]))))
+    return [" ".join(ws[:cut]), " ".join(ws[cut:])]
+
 # Actions jouées par les personnages (champ « actions » de chaque scène du script) : le personnage fait ce que dit
 # la narration. who : maire (le politicien caricaturé) | perso (habitant au premier plan) | foule.
 GESTES = {"point", "wave", "cheer", "facepalm", "shrug", "jump", "fall", "spin", "bow", "nod", "shake", "clap",
@@ -304,6 +321,10 @@ def plan(script: dict) -> dict:
     PRODUCT = product_for(script)
     TEE_LINES = slogan_of(PRODUCT)
     mayor_spot = None
+    v6 = bool(script.get("format_v6"))
+    heros = {**HERO_V6, **(script.get("heros") or {})}
+    hero_look = {**HERO_V6["look"], **(heros.get("look") or {})} if v6 else {}
+    cartes = []
     n_sc = len(script["scenes"])
     first_close_done = False
     for k, sc in enumerate(script["scenes"]):
@@ -360,12 +381,20 @@ def plan(script: dict) -> dict:
                               "dx": 1.7, "dy": 1.7, "rot": 180, "shirt": "#F2D300", "hold": "pancarte",
                               "sign_texts": ["MACRON DÉMISSION", "RIC", "ON LÂCHE RIEN"],
                               "hold_ratio": 0.4, "faces": ["colere"], "seed": k + 21})
+            elif g.get("type") == "panneau" and g.get("texte"):    # la loi absurde, en grand derrière le héros
+                lines = _wrap2(g["texte"][:34])
+                extra.append({"type": "sign", "id": f"{sc['id']}_loi{gi}", "at": [cx + 0.4, cy + 5.2], "w": 5.4,
+                              "h": 1.1 + 0.7 * len(lines), "z": 3.1, "bg": "#D7263D",
+                              "lines": [{"text": l, "size": 0.5, "color": "#FFFDF7", "emit": 0.6} for l in lines]})
             elif g.get("type") == "prix" and g.get("texte"):
                 extra.append({"type": "sign", "id": f"{sc['id']}_prix{gi}", "at": [gx, gy - 1], "w": 3.4, "h": 1.3,
                               "z": 1.4, "bg": "#FFFDF7",
                               "lines": [{"text": g["texte"].upper()[:20], "size": 0.42, "color": "#C8102E", "emit": 0.4}]})
-        if not any(g.get("type") == "affiche" for g in gags):
+        if not any(g.get("type") in ("affiche", "panneau") for g in gags):
             extra.append(affiche(city, f"{sc['id']}_affbg", [cx + 3.8, cy + 4.6]))   # propagande en fond
+        ca = sc.get("carte")
+        if v6 and isinstance(ca, dict) and ca.get("type") in CARTES and ca.get("texte"):
+            cartes.append({"style": ca["type"], "text": str(ca["texte"]).upper()[:30], "scene": sc["id"]})
         # le politicien est à l'écran quand on parle de lui (moquerie de la personne) ou quand il doit agir
         if any(a.get("who") == "maire" for a in acts) or (k > 0 and not is_cta and
                                                          re.search(SURNAMES.get(city, "^$"), text_all)):
@@ -385,7 +414,7 @@ def plan(script: dict) -> dict:
         if has_mayor:
             mayor_spot = spot
             extra.append({"type": "tribune", "id": f"{sc['id']}_pupitre", "at": [cx, cy + 0.9], "scale": 1.25,
-                          "color": "#1649FF"})
+                          "color": "#1649FF", **({"label": "MAIRE"} if v6 else {})})
             md = dict(MAYORS[city])
             md.update(script.get("mayor_look") or {})   # apparence propre à l'histoire (ex. maire en sucre)
             md.update(sc.get("mayor_look") or {})       # … et propre à la scène (ex. il rapetisse en fondant)
@@ -398,12 +427,14 @@ def plan(script: dict) -> dict:
                           "faces": (faces_of["foule"][:1] or [rnd.choice(["colere", "choque", "blase"])]),
                           "hand_up_ratio": 0.5, "seed": k + 3})
             extra.append(_char(hero, [cx - 1.6, cy - 4.0], 182, rnd, list(dict.fromkeys([mood, "choque"] + faces_of["perso"])),
-                               hand_up=not hold_of.get("perso"), **({"hold": hold_of["perso"]} if hold_of.get("perso") else {})))
+                               hand_up=not hold_of.get("perso"), **({"hold": hold_of["perso"]} if hold_of.get("perso") else {}),
+                               **hero_look))
         else:
             extra.append(_char(hero, [cx, cy], 0, rnd,
                                list(dict.fromkeys([mood, "choque" if mood != "choque" else "blase"] + faces_of["perso"])),
-                               hold=hold_of.get("perso") or rnd.choice([None, None, "phone", "verre", "baguette"])))
-            wear = {} if k % 2 else {"shirt": "#111827", "tee": {"lines": TEE_LINES, "ink": "#FFFDF7", "size": 0.13}}
+                               hold=hold_of.get("perso") or (None if v6 else rnd.choice([None, None, "phone", "verre", "baguette"])),
+                               **hero_look))
+            wear = {} if (k % 2 or v6) else {"shirt": "#111827", "tee": {"lines": TEE_LINES, "ink": "#FFFDF7", "size": 0.13}}
             extra.append(_char(f"{sc['id']}_b", [cx - 2.4, cy + 1.6], 15, rnd, [rnd.choice(["blase", "content", "neutre"])],
                                **wear))
             extra.append(_char(f"{sc['id']}_c", [cx + 2.5, cy + 1.2], -20, rnd, [rnd.choice(["blase", "fier", "choque"])]))
@@ -476,22 +507,42 @@ def plan(script: dict) -> dict:
     if shots:
         first_id, last_id = shots[0]["id"], shots[-1]["id"]
         stickers = [st for st in stickers if st["shot"] not in (first_id, last_id)]
+    if v6:
+        first_of = {}
+        for sh in shots:
+            first_of.setdefault(sh["id"][:-1], sh["id"])
+        last_of = {sh["id"][:-1]: sh["id"] for sh in shots}
+        for c in cartes:
+            c.update(shot=first_of.get(c["scene"], shots[0]["id"]), at=0.0,
+                     until_shot=last_of.get(c["scene"], shots[0]["id"]), until=1.0)
+        # chaque scène n'est visible que pendant ses plans (les emplacements reviennent toutes les 6 scènes)
+        order = [sc["id"] for sc in script["scenes"]]
+        for k, sid_ in enumerate(order):
+            if sid_ not in first_of:
+                continue
+            nxt = order[k + 1] if k + 1 < len(order) and order[k + 1] in first_of else None
+            for x in extra:
+                if str(x.get("id", "")).startswith(sid_ + "_"):
+                    events.append({"type": "scene_life", "target": x["id"], "shot": first_of[sid_], "at": 0.0,
+                                   **({"until_shot": first_of[nxt]} if nxt else {})})
     for i, y in enumerate((-30, -62, -84)):
         extra.append(affiche(city, f"rue_aff{i}", [9.6 if i % 2 else -9.6, y], rot=0))
     # insert produit (muet) puis plan final aérien avec carte de fin
     slogan = TEE_LINES
     sx, sy = SHOP_SPOT
-    extra += [{"type": "mascot", "id": "coq", "at": [sx - 2.5, sy, 0.95], "rot": 10, "scale": 0.82,
+    extra += [] if v6 else [{"type": "mascot", "id": "coq", "at": [sx - 2.5, sy, 0.95], "rot": 10, "scale": 0.82,
                "shirt": {"color": "#111827", "lines": slogan}},
               {"type": "tshirt", "id": "tee", "at": [sx + 3, sy, 2.6], "rot": -8, "scale": 1.15, "color": "#FFFFFF",
                "lines": slogan, "text_color": "#EF233C"}]
     last_nid = shots[-1]["narration_ids"]
-    shots.insert(len(shots) - 1, {"id": "sprod", "narration_ids": [], "dur": 2.2, "lens": 34, "dof": False,
+    if not v6:
+        shots.insert(len(shots) - 1, {"id": "sprod", "narration_ids": [], "dur": 2.2, "lens": 34, "dof": False,
                                   # travelling avant sur le t-shirt (le produit remplit le cadre à la fin du plan)
                                   "keys": [{"t": 0, "loc": [sx + 1.6, sy - 10.0, 3.2], "look": [sx + 2.2, sy + 0.5, 2.5]},
                                            {"t": 1, "loc": [sx + 2.6, sy - 6.6, 2.8], "look": [sx + 2.9, sy + 0.5, 2.55]}]})
-    stickers.append({"text": "CE T-SHIRT EXISTE VRAIMENT", "shot": "sprod", "at": 0.05, "x": 540, "y": 430, "rot": -6})
-    stickers.append({"text": "LIEN EN BIO", "shot": "sprod", "at": 0.35, "x": 560, "y": 560, "rot": 5})
+    if not v6:
+        stickers.append({"text": "CE T-SHIRT EXISTE VRAIMENT", "shot": "sprod", "at": 0.05, "x": 540, "y": 430, "rot": -6})
+        stickers.append({"text": "LIEN EN BIO", "shot": "sprod", "at": 0.35, "x": 560, "y": 560, "rot": 5})
     shots[-1]["keys"] = [{"t": 0, "loc": [10, -40, 14], "look": [0, -10, 3]}, {"t": 1, "loc": [12, -62, 46], "look": [0, -5, 2]}]
     shots[-1]["lens"] = 24
     shots[-1]["tail"] = 1.0
@@ -504,9 +555,12 @@ def plan(script: dict) -> dict:
         "selected_hook": script.get("selected_hook", 0), "ending_variants": script.get("ending_variants", []),
         "selected_ending": script.get("selected_ending", 0), "narration_segments": script["narration_segments"],
         "scenes": shots, "events": events, "extra_set": extra, "stickers": stickers, "bubbles": bubbles,
-        "endcard": ({"title": "Abonne-toi", "sub": "pour la prochaine histoire", "at": 0.35} if script.get("format_v5")
+        "endcard": ({"title": "Abonne-toi", "sub": "pour la prochaine histoire", "at": 0.35}
+                    if script.get("format_v5") or v6
                     else {"title": "Abonne-toi", "sub": f"prochaine ville : {NEXT_CITY[city]} · t-shirt en bio", "at": 0.35}),
         "format_v5": bool(script.get("format_v5")), "style_voix": script.get("style_voix"),
+        "format_v6": v6, "mot_gag": script.get("mot_gag") if v6 else None, "cartes": cartes,
+        "heros": heros if v6 else None,
         "stills": [{"name": "still_cover", "shot": shots[0]["id"], "at": 0.6}], "cover_still": "still_cover",
         "cta_primary": script.get("cta_primary"), "cta_commercial": script.get("cta_commercial"),
         "sources": script.get("sources", []), "claims": script.get("claims", []), "product_ids": [PRODUCT],
