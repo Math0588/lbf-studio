@@ -1683,6 +1683,28 @@ def apply_events(events, starts):
             o.keyframe_insert("location", frame=f + d + 3)
             o.location = end
             o.keyframe_insert("location", frame=f + d + 6)
+        elif t == "confettis":      # final : pluie de confettis 3D sur la scène (la ville a gagné)
+            import random as _rnd
+            rr = _rnd.Random(ev.get("seed", 3))
+            cx, cy = ev["pos"][0], ev["pos"][1]
+            mats = [mat(c, 0.5, 0.4) for c in ("#EF233C", "#F2B134", "#2ECC71", "#1649FF", "#FF6FB5", "#FFFFFF")]
+            set_interp("LINEAR")
+            for i in range(int(ev.get("n", 70))):
+                o = box(f"conf_{f}_{i}", (0.18, 0.03, 0.12), (0, 0, -40), rr.choice(mats))
+                st = Vector((cx + rr.uniform(-4.5, 4.5), cy + rr.uniform(-5.0, 2.0), rr.uniform(6.0, 10.0)))
+                dur = int(rr.uniform(1.6, 2.8) * FPS)
+                o.keyframe_insert("location", frame=max(1, f - 1))
+                o.location = st
+                o.keyframe_insert("location", frame=f)
+                o.location = Vector((st.x + rr.uniform(-1.5, 1.5), st.y + rr.uniform(-1.0, 1.0), 0.06))
+                o.keyframe_insert("location", frame=f + dur)
+                o.location = Vector((0, 0, -40))                   # rangé sous le sol ensuite (décors réutilisés)
+                o.keyframe_insert("location", frame=f + dur + 75)
+                o.rotation_euler = (0, 0, 0)
+                o.keyframe_insert("rotation_euler", frame=f)
+                o.rotation_euler = (rr.uniform(4, 16), rr.uniform(4, 16), rr.uniform(0, 8))
+                o.keyframe_insert("rotation_euler", frame=f + dur)
+            set_interp("BEZIER")
         elif t == "move":
             o = OBJ[ev["target"]]
             set_interp("BEZIER")

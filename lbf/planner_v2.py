@@ -415,6 +415,9 @@ def plan(script: dict) -> dict:
                 elif kd == "flag":
                     d.update(height=round(r2.uniform(5.0, 7.0), 1))
                 extra.append(d)
+        if v6 and isinstance(sc.get("carte"), dict) and sc["carte"].get("type") == "compteur":
+            events.append({"type": "confettis", "pos": [cx, cy], "shot": f"{sc['id']}a", "at": 0.0,
+                           "n": 70, "seed": k})
         ca = sc.get("carte")
         if v6 and isinstance(ca, dict) and ca.get("type") in CARTES and ca.get("texte"):
             cartes.append({"style": ca["type"], "text": str(ca["texte"]).upper()[:30], "scene": sc["id"]})
