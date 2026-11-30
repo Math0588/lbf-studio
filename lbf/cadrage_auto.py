@@ -70,7 +70,8 @@ def corriger(job_path: Path, log=print) -> dict:
     base = job_path.parent / "cadrage"
     scores = _stills(job, list(shots), base / "t0", log)
     bad = [s for s, v in scores.items() if v > SEUIL]
-    rep = {"plans": len(shots), "bouches": {s: round(scores[s], 2) for s in bad}, "corriges": {}}
+    rep = {"plans": len(shots), "bouches": {s: round(scores[s], 2) for s in bad}, "corriges": {},
+           "max": sorted(((round(v, 2), s) for s, v in scores.items()), reverse=True)[:6]}
     for i in range(4):
         if not bad:
             break

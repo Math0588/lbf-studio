@@ -58,6 +58,8 @@ jobs:
             id=$(basename $s .json)
             python -m tools.cadrage "$s" "out_$id" auto || echo "::warning::$id en échec"
             cp out_$id/cadrage_*.jpg planches/ 2>/dev/null || true
+            ls out_$id/cadrage/t0 | head -5
+            ffmpeg -y -loglevel error -pattern_type glob -i "out_$id/cadrage/t0/*.png" -vf "scale=180:320,tile=10x6" -frames:v 1 planches/t0_$id.jpg || true
           done
           ls -la planches
           gh release upload bench planches/*.jpg --clobber
