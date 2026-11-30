@@ -1,4 +1,4 @@
-# Auteur automatique (format v6 « Dans cette ville », Gemini) + veille buzz et veille scientifique : écrit de nouveaux scripts quand le stock baisse. Voir lbf/auteur.py.
+# Auteur IA, arrêté le 30/11 (les scripts sont écrits par Claude) ; lancement manuel seulement. Auteur automatique (format v6 « Dans cette ville », Gemini) + veille buzz et veille scientifique : écrit de nouveaux scripts quand le stock baisse. Voir lbf/auteur.py.
 name: Auteur
 on:
   workflow_dispatch:
@@ -10,8 +10,6 @@ on:
         description: "Écrire même si le stock est suffisant"
         type: boolean
         default: false
-  schedule:
-    - cron: "11 */8 * * *"
 permissions:
   contents: write
 concurrency:

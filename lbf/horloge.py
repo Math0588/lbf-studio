@@ -197,7 +197,9 @@ def main() -> int:
                     fired.add(key)
                     log(f"créneau {s}" + (" (relance)" if k else ""))
                     dispatch_publish()
-        if time.time() - last_auteur > 6 * 3600:     # l'auteur écrit de nouveaux scripts si le stock baisse
+        # scripts écrits par Claude (consigne du propriétaire, 30/11) : l'auteur IA (Gemini) ne tourne plus,
+        # sauf si la variable AUTEUR_IA vaut « true »
+        if os.environ.get("AUTEUR_IA") == "true" and time.time() - last_auteur > 6 * 3600:
             last_auteur = time.time()
             r = gh("workflow", "run", "auteur.yml", "-R", REPO, "--ref", "main")
             log("auteur sollicité" if r.returncode == 0 else f"auteur : {r.stderr.strip()[:160]}")
