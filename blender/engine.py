@@ -1317,7 +1317,7 @@ def _inside(sc, dg, p) -> str | None:
     return None
 
 
-def _clear(sc, dg, cam, look):
+def _clear(sc, dg, cam, look, lens=30.0):
     """None si le plan est propre, sinon la raison (décor entre la caméra et le sujet, caméra dans un mur, tête
     collée à l'objectif)."""
     v = Vector(cam) - Vector(look)
@@ -1358,6 +1358,20 @@ def _clear(sc, dg, cam, look):
     hit, loc, _n, _i, obj, _m = sc.ray_cast(dg, Vector(cam), -d, distance=min(1.1, L - 0.3))   # rien collé à l'objectif
     if hit:
         return f"collé à {obj.name}"
+    # ce que voit l'objectif : 9 rayons répartis dans l'image ; un mur ou un gros décor devant le sujet sur une
+    # bonne partie de l'image = plan raté (mur collé sur le côté, façade plein cadre)
+    fwd = -d
+    tv = math.tan(math.atan(18.0 / max(10.0, lens)) * 0.75)
+    th = tv * 9 / 16
+    near = []
+    for u in (-1, 0, 1):
+        for w_ in (-1, 0, 1):
+            dr = (fwd + right * (th * u) + up * (tv * w_)).normalized()
+            hit, loc, _n, _i, obj, _m = sc.ray_cast(dg, Vector(cam), dr, distance=max(0.8, L * 0.6))
+            if hit and (_occluder(obj) or (loc - Vector(cam)).length < 0.8):
+                near.append(obj.name)
+    if len(near) >= 3:
+        return f"image bouchée par {near[0]} ({len(near)}/9)"
     return None
 
 
@@ -1385,7 +1399,7 @@ def fix_cameras(shots, starts) -> list:
         for f, c, t in samples:
             sc.frame_set(f)
             dg = bpy.context.evaluated_depsgraph_get()
-            why = _clear(sc, dg, c, t)
+            why = _clear(sc, dg, c, t, cam.data.lens)
             if why:
                 bad.append(f"{f}:{why}")
         if not bad:
@@ -1406,7 +1420,7 @@ def fix_cameras(shots, starts) -> list:
             ok = True
             for f, _c, t in samples:
                 sc.frame_set(f)
-                if _clear(sc, bpy.context.evaluated_depsgraph_get(), cand, t):
+                if _clear(sc, bpy.context.evaluated_depsgraph_get(), cand, t, cam.data.lens):
                     ok = False
                     break
             if ok:
