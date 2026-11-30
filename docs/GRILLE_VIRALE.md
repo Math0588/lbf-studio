@@ -57,6 +57,14 @@ On empile les chances, puis on mesure (voir « Boucle de mesure »).
   crie, il s'énerve contre les médias, quatrième candidature ; Bardella : TikTok, gendre idéal, réponses vides ;
   Marine : le nom Le Pen, la flamme, le relookage) et la vie de tous les jours (Netflix, Uber Eats, McDo, loyer,
   plein d'essence, Parcoursup, bac, PSG, TikTok, groupe WhatsApp de la famille). Pas de détail d'initié.
+- **Plus de héros nommé** (consigne du 30/11) : pas d'« Enzo », pas de carte prénom ; le narrateur dit « moi ».
+- **Méthode Carlin** (`.claude/skills/style-george-carlin`, MIT) : la liste qui va beaucoup trop loin, la logique
+  poussée jusqu'à l'absurde, phrases courtes et sèches, collision de registres (« start-up nation » tatoué sur le
+  front de mamie), gros mot en chute, réplique sèche après la grosse escalade, on tape toujours vers le haut.
+  Insultes visant le politicien dans son rôle public (bouffon, tocard, mégaphone sur pattes), jamais un groupe.
+- **De vraies actions à l'image** : `action="explosion|fuite|poursuite|envol|chute"` dans `L(...)` ; au moins une
+  explosion (boule de feu, débris, secousse, flash, son) et une humiliation physique du maire (fuite, poursuite,
+  chute) par épisode.
 - **Pas d'animaux** (consigne du propriétaire, 30/11) : des humains, des situations, le maire. Refusé
   automatiquement par `grille()`.
 - **Osé, vulgaire par moments** : gros mots ponctuels (« putain », « chiottes », « gueuler », « ça crame »),

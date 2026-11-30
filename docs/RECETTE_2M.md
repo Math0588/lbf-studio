@@ -25,6 +25,11 @@ les personnages ni les images. Le sujet reste en français et politique.
 | 14 | Rythme | 48 plans en 91 s (≈ 1,9 s par plan), mot à mot jaune au centre | une image par phrase, 20 à 34 phrases, 55-80 s |
 | 15 | Voix | jeune narrateur, rapide, pince-sans-rire | Gemini Charon, style « conteur TikTok » |
 
+## Mise à jour du 30/11
+
+Plus de héros nommé (Enzo supprimé), plus d'animaux, humour Carlin bien plus provocateur, vraies actions
+(explosion, fuite, poursuite, envol, chute). Voir docs/GRILLE_VIRALE.md.
+
 ## Choix du sujet (consigne du propriétaire, 30/11)
 
 - **À chaque fois, le sujet qui a buzzé à mort** (millions de vues, partages) sur le politicien ou le parti :
