@@ -396,6 +396,25 @@ def plan(script: dict) -> dict:
                               "lines": [{"text": g["texte"].upper()[:20], "size": 0.42, "color": "#C8102E", "emit": 0.4}]})
         if not any(g.get("type") in ("affiche", "panneau") for g in gags):
             extra.append(affiche(city, f"{sc['id']}_affbg", [cx + 3.8, cy + 4.6]))   # propagande en fond
+        if v6:   # habillage : du décor vivant derrière chaque scène (jamais entre la caméra et le sujet)
+            r2 = random.Random(f"{script['id']}-{sc['id']}")
+            for n_, side in enumerate((-1, 1, -1, 1, -1, 1)[: r2.randint(4, 6)]):
+                kd = r2.choice(["tree", "lamp", "bench", "bin", "flag", "car", "tree", "lamp"])
+                d = {"type": kd, "id": f"{sc['id']}_deco{n_}",
+                     "at": [round(cx + side * r2.uniform(3.8, 9.0), 2), round(cy + r2.uniform(5.5, 11.0), 2)]}
+                if kd == "tree":
+                    d.update(height=round(r2.uniform(3.5, 6.0), 1),
+                             color=r2.choice(["#4FA35A", "#6BBF59", "#3E8E4F", "#8BC34A"]))
+                elif kd == "bench":
+                    d.update(rot=180)
+                elif kd == "bin":
+                    d.update(color=r2.choice(["#2E7D4F", "#1649FF", "#EF233C"]))
+                elif kd == "car":
+                    d.update(rot=r2.choice([0, 180]),
+                             color=r2.choice(["#EF233C", "#1649FF", "#F2B134", "#FFFFFF", "#2ECC71", "#FF6FB5"]))
+                elif kd == "flag":
+                    d.update(height=round(r2.uniform(5.0, 7.0), 1))
+                extra.append(d)
         ca = sc.get("carte")
         if v6 and isinstance(ca, dict) and ca.get("type") in CARTES and ca.get("texte"):
             cartes.append({"style": ca["type"], "text": str(ca["texte"]).upper()[:30], "scene": sc["id"]})

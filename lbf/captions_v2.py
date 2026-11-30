@@ -34,6 +34,28 @@ def gag_times(ep: dict, timeline: dict) -> list[float]:
         for m in re.finditer(re.escape(gag), txt):
             out.append(round(seg["start"] + (seg["end"] - seg["start"]) * m.start() / max(1, len(txt)), 3))
     return out
+ONOMATO = [(r"explos", "BOUM !"), (r"\bpouf\b", "POUF !"), (r"\bcram", "ÇA CRAME !"), (r"\bvir[ée]", "VIRÉ !"),
+           (r"\bpète|\bpéter", "PAF !"), (r"\bcrash|\bécras", "CRASH !")]
+
+
+def bursts(ep: dict, timeline: dict, limit: int = 5) -> list[tuple[float, str]]:
+    """Onomatopées au moment où le mot est dit (au plus 5, jamais deux à moins de 2 s)."""
+    import re
+    segs = {s["id"]: s for s in ep["narration_segments"]}
+    out, last = [], -9.0
+    for seg in timeline["segments"]:
+        txt = _plain(segs[seg["id"]]["text"])
+        for pat, word in ONOMATO:
+            m = re.search(pat, txt)
+            if m:
+                t = round(seg["start"] + (seg["end"] - seg["start"]) * m.start() / max(1, len(txt)), 3)
+                if t - last >= 2.0 and len(out) < limit:
+                    out.append((t, word))
+                    last = t
+                break
+    return out
+
+
 WORD_Y = 1340  # centre vertical des mots (1920 px de haut ; boutons et légende Instagram sous ~1500)
 
 
@@ -129,6 +151,10 @@ def build(ep: dict, timeline: dict, out_path: Path) -> dict:
             else:
                 lines_b[-1] = (lines_b[-1] + " " + w_).strip()
         ev.append((5, "Bubble", a, b, "{\\an5\\pos(%d,%d)\\fad(80,0)}%s" % (x, y, "\\N".join(lines_b[:3]))))
+    for t_b, txt_b in bursts(ep, timeline):    # onomatopées de BD (BOUM !, POUF !…) : rien n'est jamais figé
+        ev.append((10, "Burst", t_b, t_b + 0.75,
+                   "{\\an5\\pos(540,640)\\frz-9\\fscx30\\fscy30\\t(0,110,\\fscx118\\fscy118)"
+                   "\\t(110,200,\\fscx100\\fscy100)\\fad(0,120)}" + txt_b))
     ec = ep.get("endcard")
     if ec:
         last = timeline["shots"][-1]
@@ -207,6 +233,7 @@ def build(ep: dict, timeline: dict, out_path: Path) -> dict:
         f"Style: CarteNom,{FONT_NAME},100,{YEL},{YEL},&H00000000,&H64000000,0,0,0,0,100,100,1,0,1,9,4,5,0,0,0,1",
         f"Style: CarteTemps,{FONT_NAME},64,&H00FFFFFF,&H00FFFFFF,&H00111111,&H00000000,0,0,0,0,100,100,1,0,3,24,0,5,0,0,0,1",
         f"Style: CarteCompteur,{FONT_NAME},84,{GREEN},{GREEN},&H00000000,&H64000000,0,0,0,0,100,100,1,0,1,9,4,5,0,0,0,1",
+        f"Style: Burst,{FONT_NAME},132,{YEL},{YEL},{RED},&H64000000,0,0,0,0,100,100,2,0,1,12,6,5,0,0,0,1",
         f"Style: CarteLoi,{FONT_NAME},62,&H00FFFFFF,&H00FFFFFF,&H003D26D7,&H00000000,0,0,0,0,100,100,1,0,3,22,0,5,0,0,0,1",
         "", "[Events]", "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
     ]

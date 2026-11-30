@@ -91,11 +91,12 @@ def fill_frames(frames_dir: Path) -> None:
                 have.add(n)
 
 
-def assemble(out: Path, frames_dir: Path, mp4_name: str, fps: int = 30) -> Path:
+def assemble(out: Path, frames_dir: Path, mp4_name: str, fps: int = 30, pre: str = "") -> Path:
     fill_frames(frames_dir)
     fonts_rel = os.path.relpath(config.FONTS, out).replace("\\", "/")
     frames_rel = os.path.relpath(frames_dir, out).replace("\\", "/")
-    vf = f"scale=1080:1920:flags=lanczos,ass=subs.ass:fontsdir={fonts_rel},format=yuv420p"
+    pre = pre + "," if pre else ""       # étalonnage + effets (lbf/vfx.py), avant les sous-titres
+    vf = f"scale=1080:1920:flags=lanczos,{pre}ass=subs.ass:fontsdir={fonts_rel},format=yuv420p"
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(fps), "-i", f"{frames_rel}/f_%04d.png",
                     "-i", "mix.wav", "-vf", vf, "-c:v", "libx264", "-preset", "slow", "-crf", "18",
                     "-profile:v", "high", "-level", "4.1", "-r", str(fps), "-c:a", "aac", "-b:a", "192k",
@@ -181,7 +182,20 @@ def produce(ep_path: Path, profile: str = "final", log=print) -> dict:
         subs = subtitles.build_ass(ep, tl, out / "subs.ass")
     frames = Path(json.loads(job.read_text(encoding="utf-8"))["out_dir"]) / "frames"
     name = f"{ep['id']}{'' if profile == 'final' else '_' + profile}.mp4"
-    mp4 = assemble(out, frames, name)
+    pre = ""
+    if config.get("VFX") != "false":
+        try:
+            from . import vfx
+            pre = vfx.chain(ep, tl)
+        except Exception as e:
+            log(f"[vfx] ignorés : {type(e).__name__} {e}")
+    try:
+        mp4 = assemble(out, frames, name, pre=pre)
+    except subprocess.CalledProcessError:
+        if not pre:
+            raise
+        log("[vfx] montage avec effets impossible : montage simple")
+        mp4 = assemble(out, frames, name)
     report["steps"]["montage_s"] = round(time.time() - t, 1)
     log(f"[montage] {mp4.name}")
 
