@@ -34,14 +34,14 @@ jobs:
           cache-dependency-path: requirements-cloud.txt
       - name: Dépendances
         run: pip install -q -r requirements-cloud.txt
-      - name: Veille « sujets qui ont buzzé » (une fois par jour)
-        run: python -m lbf.buzz --max-age-h 24 || true
-      - name: Veille scientifique (une fois par semaine)
-        run: python -m lbf.science --max-age-j 7 || true
+      # quota Gemini gratuit très limité : l'écriture passe d'abord (avec la veille « buzz » de la ville écrite),
+      # les veilles lourdes ensuite, quand elles sont périmées
+      - name: Écrire (veille « buzz » de chaque ville juste avant)
+        run: python -m lbf.auteur --n "${{ inputs.n || '3' }}" ${{ inputs.force && '--force' || '' }}
+      - name: Veille scientifique (toutes les 2 semaines)
+        run: python -m lbf.science --max-age-j 14 || true
       - name: Reels à plus d'1 M de vues, décortiqués (une fois par semaine)
         run: python -m lbf.reels --max-age-j 7 || true
-      - name: Écrire
-        run: python -m lbf.auteur --n "${{ inputs.n || '3' }}" ${{ inputs.force && '--force' || '' }}
       - name: Enregistrer
         run: |
           git config user.name "LBF"; git config user.email "lbf-studio@users.noreply.github.com"

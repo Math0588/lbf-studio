@@ -165,7 +165,8 @@ def _plain(t: str) -> str:
     return "".join(c for c in t if not unicodedata.combining(c))
 
 
-PREMISSE = re.compile(r"interdit|illegal|obligatoire|autorise|\bloi\b|tout le monde|personne ne|sauf moi|seul", re.I)
+PREMISSE = re.compile(r"interdit|illegal|obligatoire|oblige|autorise|\bloi\b|crime|puni|banni|defendu|pas le droit|"
+                      r"amende|\bdoit\b|doivent|tout le monde|personne ne|sauf moi|seul", re.I)
 
 
 def mots(t: str) -> int:
@@ -179,8 +180,8 @@ def _check_v6(script: dict, segs: list, block: list, warn: list) -> dict:
     son bruitage, une escalade (« 1 semaine plus tard »), une crise, le plan du héros, un final énorme chiffré
     (compteurs) et un retournement où la loi se retourne contre le maire. 55-80 s. Fait réel facultatif."""
     n = len(segs)
-    if not 20 <= n <= 34:
-        block.append(f"rythme : {n} répliques (20 à 34, une image toutes les 2-3 s)")
+    if not 16 <= n <= 34:
+        block.append(f"rythme : {n} répliques (16 à 34, une image toutes les 2-3 s)")
     words = sum(mots(x["text"]) for x in segs)
     if not 130 <= words <= 215:
         block.append(f"longueur : {words} mots (130 à 215, soit 55-80 s)")

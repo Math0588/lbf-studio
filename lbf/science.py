@@ -28,6 +28,13 @@ from . import config
 
 DIR = config.CONTENT / "science"
 OPENALEX = "https://api.openalex.org/works"
+# Études fondatrices (lues en premier, par DOI) : viralité et émotions, partage, fossé de curiosité, humour
+# « violation bénigne », transport narratif, viralité utile.
+CLASSIQUES = ["10.1509/jmr.10.0353", "10.1177/0022242919841034", "10.1037/0033-2909.116.1.75",
+              "10.1177/0956797610376073", "10.1037/0022-3514.79.5.701", "10.1509/jmr.13.0350",
+              "10.1016/j.jcps.2014.05.002", "10.1177/0956797611413294"]
+PERTINENT = re.compile(r"video|viral|shar|word[- ]of[- ]mouth|humou?r|joke|comed|tiktok|youtube|instagram|"
+                       r"engagement|attention|retention|curiosity|narrative|story|satir|meme|social media", re.I)
 THEMES = [
     "short-form video virality engagement", "TikTok video engagement predictors", "what makes online content viral",
     "emotional arousal content sharing", "humor sharing social media", "curiosity gap information seeking",
@@ -66,20 +73,34 @@ def _abstract(inv: dict | None) -> str:
     return " ".join(w for _, w in pos)[:1800]
 
 
+def _openalex(q: dict) -> list[dict]:
+    q = {**q, "mailto": "lbf-studio@users.noreply.github.com"}      # « polite pool » d'OpenAlex (adresse du projet)
+    for attempt in range(3):
+        try:
+            return json.loads(urllib.request.urlopen(urllib.request.Request(
+                OPENALEX + "?" + urllib.parse.urlencode(q), headers={"User-Agent": "LBF-science/1.0"}),
+                timeout=40).read()).get("results", [])
+        except urllib.error.HTTPError as e:
+            log(f"OpenAlex {e.code} ({q.get('search') or q.get('filter', '')[:40]})")
+            time.sleep(3 * (attempt + 1))
+        except Exception as e:
+            log(f"OpenAlex {type(e).__name__}")
+            time.sleep(3)
+    return []
+
+
 def etudes(theme: str, n: int = 6) -> list[dict]:
     out = []
-    for sort in ("cited_by_count:desc", "publication_date:desc"):
-        q = {"search": theme, "filter": "from_publication_date:2012-01-01,has_abstract:true,type:article",
-             "sort": sort, "per-page": str(n)}
-        try:
-            data = json.loads(urllib.request.urlopen(urllib.request.Request(
-                OPENALEX + "?" + urllib.parse.urlencode(q), headers={"User-Agent": "LBF-science/1.0"}), timeout=40).read())
-        except Exception as e:
-            log(f"OpenAlex « {theme} » : {type(e).__name__}")
-            continue
-        for w in data.get("results", []):
+    reqs = [{"filter": "doi:" + "|".join(CLASSIQUES), "per-page": "25"}] if theme == "classiques" else [
+        {"search": theme, "filter": "from_publication_date:2008-01-01,has_abstract:true,cited_by_count:>15",
+         "sort": "relevance_score:desc", "per-page": str(n * 2)},
+        {"search": theme, "filter": "from_publication_date:2023-01-01,has_abstract:true",
+         "sort": "relevance_score:desc", "per-page": str(n)}]
+    for q in reqs:
+        for w in _openalex(q):
             ab = _abstract(w.get("abstract_inverted_index"))
-            if len(ab) < 300:
+            titre = w.get("title") or ""
+            if len(ab) < 300 or (theme != "classiques" and not PERTINENT.search(titre + " " + ab[:600])):
                 continue
             out.append({"id": w.get("id", ""), "doi": w.get("doi") or "", "titre": w.get("title") or "",
                         "annee": w.get("publication_year"), "citations": w.get("cited_by_count", 0),
@@ -87,6 +108,14 @@ def etudes(theme: str, n: int = 6) -> list[dict]:
                         "resume": ab, "theme": theme})
         time.sleep(1)
     return out
+
+
+def niveau(refs: list[dict], propose: str) -> str:
+    """Niveau de preuve borné par les faits : citations de l'étude (une étude jamais citée n'est pas « forte »)."""
+    c = max((e.get("citations") or 0) for e in refs)
+    plafond = "fort" if c >= 150 else "moyen" if c >= 25 else "faible"
+    rang = {"faible": 0, "moyen": 1, "fort": 2}
+    return min(propose if propose in rang else "faible", plafond, key=lambda x: rang[x])
 
 
 def gemini(prompt: str) -> dict:
@@ -122,15 +151,22 @@ def mise_a_jour() -> dict:
     DIR.mkdir(parents=True, exist_ok=True)
     f = DIR / "regles.json"
     base = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {"etudes": {}, "regles": []}
-    for theme in THEMES:
-        found = [e for e in etudes(theme) if e["id"] not in base["etudes"]]
+    lots = [["classiques"]] + [THEMES[i:i + 3] for i in range(0, len(THEMES), 3)]   # 6 appels Gemini en tout
+    for lot in lots:
+        theme = " + ".join(lot)
+        found, vus = [], set()
+        for th in lot:
+            for e in etudes(th):
+                if e["id"] not in base["etudes"] and e["id"] not in vus:
+                    vus.add(e["id"])
+                    found.append(e)
         if not found:
             continue
-        found = sorted(found, key=lambda e: -e["citations"])[:6]
+        found = sorted(found, key=lambda e: -e["citations"])[:9]
         txt = "\n\n".join(f"[{i}] {e['titre']} ({e['annee']}, {e['revue']}, {e['citations']} citations)\n{e['resume']}"
                           for i, e in enumerate(found))
         try:
-            rep = gemini(LECTURE.format(n=4, etudes=txt))
+            rep = gemini(LECTURE.format(n=6, etudes=txt))
         except RuntimeError as e:
             log(f"arrêt : {e}")
             break
@@ -144,7 +180,7 @@ def mise_a_jour() -> dict:
             if not refs or _key(r["regle"]) in known:
                 continue
             base["regles"].append({"regle": r["regle"][:300], "pourquoi": str(r.get("pourquoi", ""))[:300],
-                                   "preuve": r.get("preuve", "faible"), "domaine": r.get("domaine", ""),
+                                   "preuve": niveau(refs, r.get("preuve", "faible")), "domaine": r.get("domaine", ""),
                                    "etudes": [{"titre": x["titre"], "annee": x["annee"], "doi": x["doi"],
                                                "citations": x["citations"]} for x in refs],
                                    "ajoute_le": dt.date.today().isoformat()})
@@ -160,6 +196,7 @@ def mise_a_jour() -> dict:
 
 
 def ecrire_skill(base: dict, n: int = 18) -> None:
+    base["regles"] = [r for r in base["regles"] if max((e.get("citations") or 0) for e in r["etudes"]) >= 5]
     """Compétence lue par l'auteur : les règles les plus solides, avec leur étude."""
     top = base["regles"][:n]
     lignes = [f"- {r['regle']} ({r['preuve']} ; {r['etudes'][0]['titre'][:80]}, {r['etudes'][0]['annee']})" for r in top]

@@ -248,8 +248,10 @@ def main() -> int:
             maj[city] = now.isoformat(timespec="seconds")
             log(f"{city} : {len([b for b in items if b.get('verifie')])} sujet(s) vérifié(s) en stock")
         except RuntimeError as e:
-            log(f"arrêt : {e}")
-            break
+            log(f"{city} : {str(e)[:200]}")
+            if "429" in str(e):
+                break                 # quota épuisé : on reprendra au prochain passage
+            continue
         DIR.mkdir(parents=True, exist_ok=True)
         stamp.write_text(json.dumps(maj, indent=1), encoding="utf-8")
     return 0

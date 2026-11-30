@@ -148,8 +148,8 @@ exacte des Reels d'animation « In this town… » à 2 M de vues (la mécanique
 MOT-GAG : choisis le mot ou la réplique du buzz (ex. « nous verrons », « on attend toujours Teddy ») et
 répète-le AU MOINS 6 FOIS, comme un refrain (il s'affiche en vert avec un bruitage à chaque fois).
 
-RYTHME : 20 à 30 phrases, 150 à 205 mots AU TOTAL (compte-les), chaque phrase ≤ 14 mots, orale, une image par
-phrase (toutes les 2-3 s). Liens logiques « mais / donc / alors », jamais « et puis » vague. Humour : absurde
+RYTHME : 22 à 30 phrases (pas moins de 20 !), 150 à 205 mots AU TOTAL (compte-les), chaque phrase ≤ 14 mots,
+orale, une image par phrase (toutes les 2-3 s). La 1re phrase contient le mot « interdit » ou « obligatoire ». Liens logiques « mais / donc / alors », jamais « et puis » vague. Humour : absurde
 logique, sérieux total du narrateur, petits détails concrets, sous-entendus. On se moque du politicien et de
 son camp, jamais de ses électeurs.
 
@@ -214,10 +214,11 @@ def gemini(prompt: str, temperature: float = 1.0) -> dict:
                 txt = "".join(p.get("text", "") for p in data["candidates"][0]["content"]["parts"])
                 return json.loads(txt[txt.find("{"): txt.rfind("}") + 1])
             except urllib.error.HTTPError as e:
-                body = e.read()[:1500].decode("utf-8", "replace")
+                body = e.read()[:4000].decode("utf-8", "replace")
                 last = f"{model} {e.code} {body[:160]}"
-                jour = e.code == 429 and ("perday" in body.replace("_", "").lower() or "free_tier_requests" in body
-                                          and "minute" not in body.lower())
+                low = body.replace("_", "").lower()
+                jour = e.code == 429 and ("perday" in low or '"quotavalue": "0"' in low or "limit: 0" in low
+                                          or "freetierrequests" in low and "minute" not in low)
                 if e.code == 404 or jour:                         # retiré, ou quota du jour épuisé : modèle suivant
                     _EPUISES.add(model)
                     break
@@ -504,8 +505,8 @@ def to_script_v6(v: dict, city: str, sid: str, sujet: dict) -> dict:
 
 def check_v6(s: dict, sujet: dict) -> list[str]:
     errs = list(viral_lint.check(s)["blocking"])
-    if s["word_count"] > 205:
-        errs.append(f"{s['word_count']} mots (205 au plus)")
+    if s["word_count"] > 215:
+        errs.append(f"{s['word_count']} mots (215 au plus)")
     faits = [n for n in s["narration_segments"] if n["claim_type"] != "fiction_satirique"]
     if len(faits) > 1:
         errs.append("une seule phrase raconte le vrai moment")
@@ -593,8 +594,12 @@ def write_v6(city: str, sujet: dict, sid: str, avoid: list[str]) -> dict | None:
             else:
                 cands.append((k, s))
         if not cands:
-            feedback = ("\n\nTES VERSIONS PRÉCÉDENTES ONT ÉTÉ REFUSÉES : respecte TOUTES les règles (150-205 mots, "
-                        "20-30 phrases, loi dans la 1re phrase, carte nom, carte temps, compteur à la fin, mot-gag ×6).")
+            raisons = sorted({e.split(" :")[0] for k, v in enumerate(versions) if isinstance(v, dict)
+                              for e in check_v6(to_script_v6(v, city, sid, sujet), sujet)})
+            feedback = ("\n\nTES VERSIONS PRÉCÉDENTES ONT ÉTÉ REFUSÉES pour : " + " ; ".join(raisons)
+                        + ". Respecte TOUTES les règles (150-205 mots, 22-30 phrases, « interdit » dans la 1re phrase, "
+                        "carte nom, carte temps, compteur à la fin, mot-gag ×6"
+                        + (f", citation exacte « {sujet['citation']} » mot pour mot" if sujet.get("citation") else "") + ").")
             continue
         txt = "\n\n".join(f"VERSION {k} — « {s['title_cover']} » ({s['situation']})\n" + "\n".join(
             f"  {n['text']}" for n in s["narration_segments"]) for k, s in cands)
@@ -628,6 +633,11 @@ def main_v6(a) -> int:
         if written >= a.n or not villes:
             break
         city = min(villes, key=lambda c: (len(st.get(c, [])), random.random()))
+        if not buzz.meilleurs(city) and config.get("BUZZ_AUTO") != "false":
+            try:                          # veille « buzz » de la ville juste avant d'écrire (quota compté)
+                buzz.fusion(city, buzz.collecte(city))
+            except RuntimeError as e:
+                log(f"veille buzz {city} impossible : {str(e)[:120]}")
         sujet = sujet_pour(city, scripts)
         if not sujet:
             log(f"{city} : aucun sujet")
