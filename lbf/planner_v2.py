@@ -383,8 +383,9 @@ def plan(script: dict) -> dict:
                               "hold_ratio": 0.4, "faces": ["colere"], "seed": k + 21})
             elif g.get("type") == "panneau" and g.get("texte"):    # la loi absurde, en grand derrière le héros
                 lines = _wrap2(g["texte"][:34])
-                extra.append({"type": "sign", "id": f"{sc['id']}_loi{gi}", "at": [cx + 0.4, cy + 5.2], "w": 5.4,
-                              "h": 1.1 + 0.7 * len(lines), "z": 3.1, "bg": "#D7263D",
+                # en hauteur : visible AU-DESSUS de la tête du héros en gros plan (jamais masqué)
+                extra.append({"type": "sign", "id": f"{sc['id']}_loi{gi}", "at": [cx + 0.4, cy + 5.2], "w": 5.8,
+                              "h": 1.1 + 0.7 * len(lines), "z": 4.7, "bg": "#D7263D",
                               "lines": [{"text": l, "size": 0.5, "color": "#FFFDF7", "emit": 0.6} for l in lines]})
             elif g.get("type") == "prix" and g.get("texte"):
                 extra.append({"type": "sign", "id": f"{sc['id']}_prix{gi}", "at": [gx, gy - 1], "w": 3.4, "h": 1.3,

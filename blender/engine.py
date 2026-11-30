@@ -1293,6 +1293,99 @@ def build_cameras(shots, profile):
     return starts
 
 
+
+# ---------------------------------------------------------------- cadrage : caméra jamais dans un mur ni collée à une tête
+
+def _occluder(o) -> bool:
+    """Gros décor (bâtiment, mairie, colonne, bus, grand panneau) : il ne doit jamais masquer le sujet."""
+    try:
+        return max(o.dimensions) > 3.0
+    except Exception:
+        return False
+
+
+def _clear(sc, dg, cam, look) -> bool:
+    v = Vector(cam) - Vector(look)
+    L = v.length
+    if L < 0.6:
+        return False
+    d = v / L
+    o, rem = Vector(look) + d * 1.2, L - 1.2          # on part au-delà du sujet lui-même
+    for _ in range(12):
+        if rem <= 0.3:
+            break
+        hit, loc, _n, _i, obj, _m = sc.ray_cast(dg, o, d, distance=rem)
+        if not hit:
+            break
+        if _occluder(obj):
+            return False
+        step = (loc - o).length + 0.05
+        o, rem = loc + d * 0.05, rem - step
+    hit = sc.ray_cast(dg, Vector(cam), -d, distance=min(0.9, L - 0.3))[0]   # rien collé à l'objectif
+    return not hit
+
+
+def fix_cameras(shots, starts) -> list:
+    """Vérifie chaque plan à plusieurs instants (lancers de rayons) ; un plan qui traverse un décor ou colle une
+    tête est remplacé par la position sûre la plus proche (autour du même point visé, puis plongée)."""
+    sc = bpy.context.scene
+    fixed = []
+    for s in shots:
+        if s.get("parent") or s["id"] not in starts:
+            continue
+        cam, tgt = bpy.data.objects.get("cam_" + s["id"]), bpy.data.objects.get("tgt_" + s["id"])
+        if not cam or not tgt:
+            continue
+        f0, n = starts[s["id"]]
+        frames = sorted({f0 + int(round(i * (n - 1) / 5)) for i in range(6)})
+        samples = []
+        for f in frames:
+            sc.frame_set(f)
+            samples.append((f, cam.matrix_world.translation.copy(), tgt.matrix_world.translation.copy()))
+        dg = bpy.context.evaluated_depsgraph_get()
+        bad = []
+        for f, c, t in samples:
+            sc.frame_set(f)
+            dg = bpy.context.evaluated_depsgraph_get()
+            if not _clear(sc, dg, c, t):
+                bad.append(f)
+        if not bad:
+            continue
+        look = samples[len(samples) // 2][2]
+        c0 = samples[0][1]
+        base = math.atan2(c0.x - look.x, -(c0.y - look.y))
+        dist0 = max(3.0, min(14.0, (c0 - look).length))
+        cands = []
+        for r in (dist0, dist0 * 0.75, 8.0, 6.0, 4.5):
+            for da in (0, 25, -25, 50, -50, 80, -80):
+                a = base + math.radians(da)
+                cands.append(Vector((look.x + r * math.sin(a), look.y - r * math.cos(a), look.z + max(0.4, r * 0.35))))
+        cands.append(Vector((look.x + 0.5, look.y - 3.0, look.z + 15.0)))       # plongée, dernier recours
+        best = None
+        for cand in cands:
+            ok = True
+            for f, _c, t in samples:
+                sc.frame_set(f)
+                if not _clear(sc, bpy.context.evaluated_depsgraph_get(), cand, t):
+                    ok = False
+                    break
+            if ok:
+                best = cand
+                break
+        if best is None:
+            continue
+        ad = cam.animation_data
+        if ad and ad.action:
+            for fc in [fc for fc in ad.action.fcurves if fc.data_path == "location"]:
+                ad.action.fcurves.remove(fc)
+        cam.location = best
+        cam.keyframe_insert("location", frame=f0)
+        cam.location = look + (best - look) * 0.9          # léger travelling avant
+        cam.keyframe_insert("location", frame=f0 + n - 1)
+        fixed.append(s["id"])
+    sc.frame_set(1)
+    return fixed
+
 def shot_frame(starts, ev):
     f0, n = starts[ev["shot"]]
     return f0 + int(round(ev.get("at", 0.0) * (n - 1)))
@@ -1576,6 +1669,12 @@ def main():
     apply_orbits(total)
     fix_swap_initial(job.get("events", []))
     apply_events(job.get("events", []), starts)
+    if job.get("cadrage", False):       # activé en production après validation (tools/cadrage.py)
+        try:
+            fixed = fix_cameras(job["shots"], starts)
+            print("LBF_CADRAGE", json.dumps({"plans_corriges": fixed}), flush=True)
+        except Exception as e:      # le cadrage ne doit jamais empêcher le rendu
+            print("LBF_CADRAGE_ERREUR", repr(e), flush=True)
 
     sc = bpy.context.scene
     sc.render.image_settings.file_format = "PNG"

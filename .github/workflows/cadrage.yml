@@ -1,0 +1,64 @@
+# Planche de cadrage : une image au début et à la fin de chaque plan (moteur 3D réel, caméras corrigées), en
+# quelques minutes au lieu de 3 h de rendu. Planches dans la release « bench ».
+name: Cadrage
+on:
+  workflow_dispatch:
+    inputs:
+      scripts:
+        description: "Scripts (séparés par des espaces)"
+        default: "content/scripts/bank_v6/macronville/mcv-v001.json"
+permissions:
+  contents: write
+jobs:
+  cadrage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BLENDER_PATH: /usr/local/bin/blender
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-cloud.txt
+      - name: Paquets système (ffmpeg, Mesa, xvfb)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg xvfb libgl1 libegl1 libgl1-mesa-dri libglu1-mesa libxi6 libxxf86vm1 \
+            libxfixes3 libxrender1 libxkbcommon0 libsm6 libice6 libxrandr2 libxinerama1 libxcursor1 > /dev/null
+      - name: Blender en cache
+        id: bl
+        uses: actions/cache@v4
+        with:
+          path: /opt/blender
+          key: blender-5.3-linux-x64-v1
+      - name: Télécharger Blender
+        if: steps.bl.outputs.cache-hit != 'true'
+        run: |
+          for v in 5.3 5.2 5.1 5.0; do
+            f=$(curl -fsSL "https://download.blender.org/release/Blender$v/" | grep -o "blender-$v\.[0-9]*-linux-x64\.tar\.xz" | sort -V | tail -1)
+            if [ -n "$f" ]; then url="https://download.blender.org/release/Blender$v/$f"; break; fi
+          done
+          echo "Blender : $url"
+          curl -fsSL "$url" -o /tmp/blender.tar.xz
+          sudo mkdir -p /opt/blender && sudo tar -xf /tmp/blender.tar.xz -C /opt/blender --strip-components=1
+      - name: Lanceur Blender (écran virtuel, rendu logiciel Mesa)
+        run: |
+          printf '#!/bin/sh\nexport LIBGL_ALWAYS_SOFTWARE=1\nexec xvfb-run -a -s "-screen 0 1920x1080x24" /opt/blender/blender "$@"\n' | sudo tee /usr/local/bin/blender > /dev/null
+          sudo chmod +x /usr/local/bin/blender
+          blender -b --factory-startup --version | head -1
+      - name: Dépendances Python
+        run: pip install -q -r requirements-cloud.txt
+      - name: Planches
+        run: |
+          mkdir -p planches
+          for s in ${{ inputs.scripts }}; do
+            id=$(basename $s .json)
+            python -m tools.cadrage "$s" "out_$id" || echo "::warning::$id en échec"
+            python -m tools.cadrage "$s" "sans_$id" sans || echo "::warning::$id (sans correction) en échec"
+            cp out_$id/cadrage_*.jpg sans_$id/cadrage_*.jpg planches/ 2>/dev/null || true
+          done
+          ls -la planches
+          gh release upload bench planches/*.jpg --clobber

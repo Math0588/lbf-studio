@@ -122,7 +122,13 @@ def build(ep: dict, timeline: dict, out_path: Path) -> dict:
         tx, ty = bu.get("tail", [x - 40, y + 95])
         ev.append((4, "Draw", a, b, "{\\an7\\pos(0,0)\\p1\\c&HFFFFFF&\\fad(80,0)}m %d %d l %d %d %d %d" %
                    (tx - 26, y + 30, tx + 30, y + 30, tx - 12, ty)))
-        ev.append((5, "Bubble", a, b, "{\\an5\\pos(%d,%d)\\fad(80,0)}%s" % (x, y, bu["text"].upper())))
+        words, lines_b = bu["text"].upper().split(), [""]
+        for w_ in words:                       # bulle sur plusieurs lignes : jamais coupée au bord de l'image
+            if lines_b[-1] and len(lines_b[-1]) + 1 + len(w_) > 18:
+                lines_b.append(w_)
+            else:
+                lines_b[-1] = (lines_b[-1] + " " + w_).strip()
+        ev.append((5, "Bubble", a, b, "{\\an5\\pos(%d,%d)\\fad(80,0)}%s" % (x, y, "\\N".join(lines_b[:3]))))
     ec = ep.get("endcard")
     if ec:
         last = timeline["shots"][-1]
