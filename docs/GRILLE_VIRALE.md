@@ -36,6 +36,22 @@ On empile les chances, puis on mesure (voir « Boucle de mesure »).
 3. Le plan d'Enzo est malin et logique ; le retournement est la phrase qu'on citera en commentaire.
 4. Tout le monde peut comprendre sans connaître l'actu (le fait réel tient en une phrase).
 
+## Humour : beaucoup plus drôle, décalé, absurde, provocateur (consigne du propriétaire, 30/11)
+
+- **Une vanne par phrase.** Une phrase qui ne fait pas rire sert à préparer la suivante, sinon on la coupe.
+- **Escalade absurde.** Chaque élément de la liste va plus loin que le précédent, le dernier est surréaliste
+  (« Ta retraite ? Traverse la rue. Jusqu'à soixante-dix ans. » ; « On l'a embauchée comme feu rouge. »).
+- **Décalé, pince-sans-rire.** Le narrateur raconte l'énorme comme une évidence ; détails précis et chiffrés
+  (« cinquante mille bonbons », « six cents pouf »), objets du quotidien détournés.
+- **Provocateur à mort, mais sur la bonne cible.** On tape fort sur le politicien et son parti : leurs travers
+  publics, leurs slogans, leurs promesses, leur ego, leurs méthodes (49.3, exclusions, programme vide,
+  ravalement d'image, discours fleuves, quatrième candidature…). Chute humiliante pour le maire, prise à son
+  propre piège. Jamais sur les électeurs ni un groupe de gens.
+- **Rappels** : une vanne du début revient à la fin (l'amende du trottoir que le maire finit par payer).
+- **Toujours interdit**, même pour provoquer : handicap ou trouble de la parole, santé, physique, origine,
+  religion, sexualité, vie privée, justice et affaires, fausse citation présentée comme réelle, appel à voter,
+  violence. La provocation vient de l'idée, pas de l'insulte.
+
 ## Boucle de mesure (à brancher)
 
 Le diffuseur relève déjà les statistiques Instagram de chaque Reel (vues, partages, enregistrements,
