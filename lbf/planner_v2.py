@@ -372,8 +372,6 @@ AMBIANCES = {   # lumière : midi, fin d'après-midi, coucher de soleil, ciel co
     "midi": {"sun_rot": [35, 6, 30], "sun_color": "#FFF6E8", "sun_energy": 3.8, "hdri": "jour", "sky": "#8CCBFF"},
     "golden": {"sun_rot": [62, 8, 40], "sun_color": "#FFD9A8", "sun_energy": 3.6, "hdri": "jour", "sky": "#9CCBF5"},
     "couchant": {"sun_rot": [74, 6, 210], "sun_color": "#FFB27A", "sun_energy": 3.2, "hdri": "couchant", "sky": "#F2A97E"},
-    "couvert": {"sun_rot": [45, 8, 38], "sun_color": "#EEF2F7", "sun_energy": 2.2, "hdri": "couvert", "sky": "#B8C4D0",
-                "sun_soft": 25},
 }
 
 
@@ -447,6 +445,8 @@ def city_set_v3(city: str, seed: str, script: dict) -> dict:
     mood = dict(base["mood"])
     mood.update(AMBIANCES[amb])
     mood["ambiance"] = amb
+    # rendu « film » : AgX contrasté, ciel HDRI dosé, exposition légèrement baissée (pas d'image délavée)
+    mood.update(view="AgX", exposure=-0.35, hdri_strength=0.7)
     return {"city": city, "version": 3, "generated": True, "mood": mood, "set": out}
 
 
