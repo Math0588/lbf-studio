@@ -497,7 +497,10 @@ def plan(script: dict) -> dict:
             if has_mayor and j == 0 and k % 2 == 1 and k > 0 and cin:
                 keys, wide = cin, True     # une scène sur deux : plan cinématique large, le maire dans le décor
             elif has_mayor:
-                if j % 2 == 0:
+                if j % 2 == 0 and v6:          # contre-plongée sur le maire (le pouvoir… avant la chute)
+                    keys = [{"t": 0, "loc": [cx + 0.9, cy - 4.2, 1.7], "look": [cx, cy + 2.0, 3.0]},
+                            {"t": 1, "loc": [cx + 0.6, cy - 3.4, 1.8], "look": [cx, cy + 2.0, 3.0]}]
+                elif j % 2 == 0:
                     keys = [{"t": 0, "loc": [cx + 0.5, cy - 3.4, 3.3], "look": [cx, cy + 2.0, 2.85]},
                             {"t": 1, "loc": [cx + 0.4, cy - 2.8, 3.2], "look": [cx, cy + 2.0, 2.85]}]
                 else:
@@ -523,8 +526,9 @@ def plan(script: dict) -> dict:
                     [{"t": 0, "loc": [cx + 6, cy - 19, 9], "look": [cx, cy - 3, 1.6]},
                      {"t": 1, "loc": [cx + 4, cy - 15, 7], "look": [cx, cy - 3, 1.8]}]
                 wide = True
-            shots.append({"id": sid, "narration_ids": [nid], "keys": keys, "lens": 26 if wide else 33,
-                          "lead_in": 0.08 if shots else 0.05, "tail": 0.12, "dof": False,
+            shots.append({"id": sid, "narration_ids": [nid], "keys": keys,
+                          "lens": ((24 if wide else 42) if not (k == 0 and j == 0) else 30) if v6 else (26 if wide else 33),
+                          "lead_in": 0.08 if shots else 0.05, "tail": 0.12, "dof": bool(v6 and not wide), "fstop": 2.8,
                           "comic_action": sc.get("comic_action", "")})
             if j == len(sc["narration_ids"]) - 1 and not has_mayor:
                 events.append({"type": "face", "target": hero, "expr": "choque" if mood != "choque" else "blase",

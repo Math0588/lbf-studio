@@ -100,6 +100,12 @@ jobs:
           /opt/qwen/bin/pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
           /opt/qwen/bin/pip install -q qwen-tts soundfile
           /opt/qwen/bin/python -c "import qwen_tts; print('Qwen3-TTS prêt')"
+      - name: Vrai ciel (HDRI Poly Haven, CC0)
+        continue-on-error: true
+        run: |
+          mkdir -p assets/hdri
+          curl -fsSL -o assets/hdri/ciel.hdr "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/kloofendal_48d_partly_cloudy_puresky_2k.hdr" \
+            && echo "LBF_HDRI=$PWD/assets/hdri/ciel.hdr" >> "$GITHUB_ENV" && ls -la assets/hdri
       - name: Fabriquer
         run: python -m lbf.cloud_studio
       - name: Rapport

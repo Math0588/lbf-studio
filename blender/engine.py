@@ -1242,13 +1242,31 @@ def setup_world(mood, profile):
     bg = w.node_tree.nodes.get("Background")
     bg.inputs[0].default_value = (*rgb(mood.get("sky", "#BFD9F2")), 1)
     bg.inputs[1].default_value = mood.get("sky_strength", 1.0)
+    hdri = os.environ.get("LBF_HDRI", "")
+    if hdri and os.path.exists(hdri):      # vrai ciel (Poly Haven, CC0) : éclairage et fond de cinéma
+        try:
+            env = w.node_tree.nodes.new("ShaderNodeTexEnvironment")
+            env.image = bpy.data.images.load(hdri)
+            w.node_tree.links.new(env.outputs["Color"], bg.inputs[0])
+            bg.inputs[1].default_value = mood.get("hdri_strength", 1.1)
+        except Exception as e:
+            print("HDRI ignoré :", e)
+    cine = mood.get("cinema", True)
     sd = bpy.data.lights.new("sun", "SUN")
-    sd.energy = mood.get("sun_energy", 4.0)
-    sd.color = rgb(mood.get("sun_color", "#FFF1DE"))
+    sd.energy = mood.get("sun_energy", 4.0) * (1.1 if cine else 1.0)
+    sd.color = rgb(mood.get("sun_color", "#FFE2B8" if cine else "#FFF1DE"))     # soleil de fin d'après-midi
     sd.angle = math.radians(mood.get("sun_soft", 6))
     sun = bpy.data.objects.new("sun", sd)
     link(sun)
-    sun.rotation_euler = tuple(math.radians(a) for a in mood.get("sun_rot", [48, 8, 35]))
+    sun.rotation_euler = tuple(math.radians(a) for a in mood.get("sun_rot", [58, 8, 35] if cine else [48, 8, 35]))
+    if cine:                                   # contre-jour froid : découpe les silhouettes (look film)
+        rd = bpy.data.lights.new("rim", "SUN")
+        rd.energy = 1.6
+        rd.color = rgb("#A9CCFF")
+        rd.angle = math.radians(10)
+        rim = bpy.data.objects.new("rim", rd)
+        link(rim)
+        rim.rotation_euler = (math.radians(65), 0, math.radians(200))
 
 
 def build_cameras(shots, profile):
@@ -1766,8 +1784,22 @@ PROFILES = {
     # GitHub Actions (CPU, Mesa llvmpipe) : même cadre 1080×1920, moins d'échantillons
     "cloud": {"res": (1080, 1920), "samples": 10, "dof": False, "raytracing": False},
     # secours si le CPU est trop lent : 720×1280 agrandi au montage, une image sur deux (dupliquée)
-    "fast": {"res": (720, 1280), "samples": 5, "dof": False, "raytracing": False, "step": 2},
+    "fast": {"res": (720, 1280), "samples": 5, "dof": True, "raytracing": False, "step": 2},
 }
+
+
+def _fcurves(obj) -> list:
+    """Courbes d'animation d'un objet (Blender 4 classique ou Blender 5 à calques)."""
+    ad = obj.animation_data
+    if not ad or not ad.action:
+        return []
+    act = ad.action
+    out = list(getattr(act, "fcurves", []) or [])
+    for layer in getattr(act, "layers", []):
+        for strip in layer.strips:
+            for cb in getattr(strip, "channelbags", []):
+                out.extend(cb.fcurves)
+    return out
 
 
 def main():
@@ -1795,6 +1827,20 @@ def main():
     apply_orbits(total)
     fix_swap_initial(job.get("events", []))
     apply_events(job.get("events", []), starts)
+    try:                                       # personnages jamais figés
+        for oid, o in list(OBJ.items()):
+            if f"{oid}.legs" not in SUB:
+                continue
+            o.keyframe_insert("location", index=2, frame=1)
+            o.keyframe_insert("rotation_euler", index=2, frame=1)
+            for fc in _fcurves(o):
+                if (fc.data_path, fc.array_index) in (("location", 2), ("rotation_euler", 2)):
+                    m = fc.modifiers.new("NOISE")
+                    m.scale = 14 + (hash(oid) % 9)
+                    m.strength = 0.05 if fc.data_path == "location" else 0.06
+                    m.phase = hash(oid) % 97
+    except Exception as e:
+        print("mouvement permanent ignoré :", e)
     if job.get("cadrage", False):       # activé en production après validation (tools/cadrage.py)
         try:
             fixed = fix_cameras(job["shots"], starts)

@@ -51,6 +51,12 @@ jobs:
           blender -b --factory-startup --version | head -1
       - name: Dépendances Python
         run: pip install -q -r requirements-cloud.txt
+      - name: Vrai ciel (HDRI Poly Haven, CC0)
+        continue-on-error: true
+        run: |
+          mkdir -p assets/hdri
+          curl -fsSL -o assets/hdri/ciel.hdr "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/kloofendal_48d_partly_cloudy_puresky_2k.hdr" \
+            && echo "LBF_HDRI=$PWD/assets/hdri/ciel.hdr" >> "$GITHUB_ENV" && ls -la assets/hdri
       - name: Planches
         run: |
           mkdir -p planches

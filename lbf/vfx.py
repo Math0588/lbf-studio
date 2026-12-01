@@ -4,7 +4,10 @@ mot-gag. Principes Ootto : l'image 0 bouge déjà, il se passe un truc énorme a
 from __future__ import annotations
 
 IMPACT = 0.40          # le panneau de la loi touche le sol (événement « drop » du moteur, impact sonore calé)
-GRADE = "eq=saturation=1.24:contrast=1.07:brightness=0.012:gamma=0.98,vignette=angle=PI/7"
+# étalonnage « film » : ombres froides, hautes lumières chaudes, halo lumineux (bloom), grain léger, vignette
+GRADE = ("eq=saturation=1.16:contrast=1.08:gamma=0.97,colorbalance=rs=-0.04:bs=0.05:rh=0.05:gh=0.01:bh=-0.05,"
+         "split[fa][fb];[fb]gblur=sigma=18,curves=all='0/0 0.6/0.08 1/0.75'[fg];"
+         "[fa][fg]blend=all_mode=screen:all_opacity=0.22,noise=alls=4:allf=t,vignette=angle=PI/7")
 
 
 def chain(ep: dict, timeline: dict, fps: int = 30, size: str = "1080x1920") -> str:
