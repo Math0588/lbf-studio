@@ -311,6 +311,43 @@ def _sans_accents(t: str) -> str:
     return "".join(c for c in unicodedata.normalize("NFD", t) if unicodedata.category(c) != "Mn")
 
 
+def cine_v6(kind: str, lk: list) -> list:
+    """Mouvements de caméra de cinéma autour d'un point visé (format v6) : travelling avant, travelling arrière
+    qui révèle, travelling latéral, arc, grue, effet Vertigo (recul + zoom), contre-plongée héroïque."""
+    import math
+    x, y, z = lk
+    if kind == "push_in":
+        return [{"t": 0, "loc": [x + 0.7, y - 5.2, z + 0.5], "look": lk, "lens": 34},
+                {"t": 1, "loc": [x + 0.3, y - 3.0, z + 0.2], "look": lk, "lens": 42}]
+    if kind == "pull_out":
+        return [{"t": 0, "loc": [x + 0.2, y - 2.7, z + 0.1], "look": lk, "lens": 45},
+                {"t": 1, "loc": [x + 1.8, y - 8.0, z + 1.8], "look": lk, "lens": 26}]
+    if kind in ("truck_l", "truck_r"):
+        sgn = -1 if kind == "truck_l" else 1
+        return [{"t": 0, "loc": [x - 2.6 * sgn, y - 4.2, z + 0.3], "look": [x - 0.6 * sgn, y, z], "lens": 36},
+                {"t": 1, "loc": [x + 2.6 * sgn, y - 4.2, z + 0.3], "look": [x + 0.6 * sgn, y, z], "lens": 36}]
+    if kind == "arc":
+        keys = []
+        for i, a in enumerate((-38, -10, 18)):
+            r = math.radians(a)
+            keys.append({"t": i / 2, "loc": [x + 4.6 * math.sin(r), y - 4.6 * math.cos(r), z + 0.7], "look": lk,
+                         "lens": 36})
+        return keys
+    if kind == "crane_up":
+        return [{"t": 0, "loc": [x + 0.6, y - 4.6, max(0.6, z - 1.3)], "look": lk, "lens": 30},
+                {"t": 1, "loc": [x + 0.6, y - 6.0, z + 4.2], "look": lk, "lens": 30}]
+    if kind == "vertigo":            # recul + zoom avant : le décor se déforme, le sujet reste à la même taille
+        return [{"t": 0, "loc": [x, y - 2.9, z + 0.15], "look": lk, "lens": 24},
+                {"t": 1, "loc": [x, y - 7.5, z + 0.35], "look": lk, "lens": 60}]
+    if kind == "hero_low":
+        return [{"t": 0, "loc": [x + 0.9, y - 3.9, max(0.5, z - 1.5)], "look": [x, y, z + 0.3], "lens": 30},
+                {"t": 1, "loc": [x + 0.5, y - 3.1, max(0.5, z - 1.2)], "look": [x, y, z + 0.3], "lens": 32}]
+    return []
+
+
+CINE_CYCLE = ["push_in", "truck_r", "arc", "pull_out", "truck_l", "push_in", "crane_up"]
+
+
 def plan(script: dict) -> dict:
     city = script["city"]
     ensure_set_v2(city)
@@ -526,6 +563,23 @@ def plan(script: dict) -> dict:
                     [{"t": 0, "loc": [cx + 6, cy - 19, 9], "look": [cx, cy - 3, 1.6]},
                      {"t": 1, "loc": [cx + 4, cy - 15, 7], "look": [cx, cy - 3, 1.8]}]
                 wide = True
+            if v6 and not (k == 0 and j == 0):      # caméra de cinéma, choisie selon ce qui se passe
+                low = _plain(t) if "_plain" in globals() else t.lower()
+                tgt = keys[-1]["look"] if keys else [cx, cy, 2.65]
+                mv = None
+                if "sauf moi" in low or "j'avais un plan" in low:
+                    mv = "hero_low"
+                elif "le pire" in low or "explos" in low:
+                    mv = "vertigo" if "le pire" in low else "pull_out"
+                elif sc.get("carte", {}).get("type") == "compteur" if isinstance(sc.get("carte"), dict) else False:
+                    mv = "pull_out"
+                elif not has_mayor and not wide:
+                    mv = CINE_CYCLE[(k + j) % len(CINE_CYCLE)]
+                elif has_mayor and j % 2 == 1:
+                    mv = "arc" if k % 2 else "push_in"
+                if mv:
+                    keys = cine_v6(mv, tgt) or keys
+                    wide = mv in ("pull_out", "crane_up")
             shots.append({"id": sid, "narration_ids": [nid], "keys": keys,
                           "lens": ((24 if wide else 42) if not (k == 0 and j == 0) else 30) if v6 else (26 if wide else 33),
                           "lead_in": 0.08 if shots else 0.05, "tail": 0.12, "dof": bool(v6 and not wide), "fstop": 2.8,
