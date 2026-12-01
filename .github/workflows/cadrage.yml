@@ -51,12 +51,17 @@ jobs:
           blender -b --factory-startup --version | head -1
       - name: Dépendances Python
         run: pip install -q -r requirements-cloud.txt
-      - name: Vrai ciel (HDRI Poly Haven, CC0)
+      - name: Vrai ciel (HDRI Poly Haven, CC0, jour, couchant, couvert)
         continue-on-error: true
         run: |
           mkdir -p assets/hdri
-          curl -fsSL -o assets/hdri/ciel.hdr "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/kloofendal_48d_partly_cloudy_puresky_2k.hdr" \
-            && echo "LBF_HDRI=$PWD/assets/hdri/ciel.hdr" >> "$GITHUB_ENV" && ls -la assets/hdri
+          get() { for id in "${@:2}"; do curl -fsSL -o "assets/hdri/$1.hdr" "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/${id}_2k.hdr" && { echo "$1 = $id"; return 0; }; done; rm -f "assets/hdri/$1.hdr"; return 0; }
+          get jour kloofendal_48d_partly_cloudy_puresky kloofendal_43d_clear_puresky
+          get couchant belfast_sunset_puresky qwantani_sunset_puresky kiara_1_dawn
+          get couvert kloofendal_overcast_puresky overcast_soil_puresky
+          ls -la assets/hdri
+          [ -f assets/hdri/jour.hdr ] && echo "LBF_HDRI=$PWD/assets/hdri/jour.hdr" >> "$GITHUB_ENV"
+          echo "LBF_HDRI_DIR=$PWD/assets/hdri" >> "$GITHUB_ENV"
       - name: Planches
         run: |
           mkdir -p planches

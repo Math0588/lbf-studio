@@ -24,7 +24,7 @@ def load_episode(path: Path) -> dict:
 
 
 def build_job(ep: dict, timeline: dict, out: Path, profile: str) -> Path:
-    city = json.loads((config.CONTENT / "sets" / f"{ep['city_id']}.json").read_text(encoding="utf-8"))
+    city = ep.get("city_set") or json.loads((config.CONTENT / "sets" / f"{ep['city_id']}.json").read_text(encoding="utf-8"))
     dur = {s["id"]: s["dur"] for s in timeline["shots"]}
     shots = []
     for sc in ep["scenes"]:

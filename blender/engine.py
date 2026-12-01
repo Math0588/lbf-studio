@@ -1243,6 +1243,9 @@ def setup_world(mood, profile):
     bg.inputs[0].default_value = (*rgb(mood.get("sky", "#BFD9F2")), 1)
     bg.inputs[1].default_value = mood.get("sky_strength", 1.0)
     hdri = os.environ.get("LBF_HDRI", "")
+    hd = os.environ.get("LBF_HDRI_DIR", "")
+    if hd and mood.get("hdri") and os.path.exists(os.path.join(hd, mood["hdri"] + ".hdr")):
+        hdri = os.path.join(hd, mood["hdri"] + ".hdr")       # ciel de l'ambiance (jour, couchant, couvert)
     if hdri and os.path.exists(hdri):      # vrai ciel (Poly Haven, CC0) : éclairage et fond de cinéma
         try:
             env = w.node_tree.nodes.new("ShaderNodeTexEnvironment")

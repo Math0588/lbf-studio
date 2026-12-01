@@ -348,6 +348,108 @@ def cine_v6(kind: str, lk: list) -> list:
 CINE_CYCLE = ["push_in", "truck_r", "arc", "pull_out", "truck_l", "push_in", "crane_up"]
 
 
+# ------------------------------------------------------------------ ville différente à chaque épisode (v6)
+THEMES = [   # mots du script → commerces et accessoires liés au contenu
+    (r"pain|boulang|baguette|croissant|farine", ["BOULANGERIE", "PÂTISSERIE", "FOURNIL"], ["table"]),
+    (r"impôt|pognon|argent|euro|banque|crédit|loyer|amende|salaire", ["BANQUE", "IMPÔTS", "CRÉDIT FACILE"], ["screen"]),
+    (r"école|collège|bac|prof|maths|élève|parcoursup", ["COLLÈGE", "LIBRAIRIE", "AUTO-ÉCOLE"], ["table"]),
+    (r"tiktok|téléphone|iphone|vidéo|like|insta|x\b|youtube|filmer|caméra", ["TÉLÉPHONIE", "FIBRE 5G"], ["ring_light", "screen"]),
+    (r"hôpital|urgence|dentiste|médecin|pharmac", ["PHARMACIE", "URGENCES", "DENTISTE"], []),
+    (r"minitel|1960|avant|2cv|accordéon|encrier", ["DISQUAIRE", "TÉLÉCOM 1960", "MERCERIE"], ["car"]),
+    (r"rue|traverse|bus|route|voiture|feu rouge|rond-point", ["AUTO-ÉCOLE", "GARAGE"], ["car", "bus", "traffic_light"]),
+    (r"livre|lecture|lire", ["LIBRAIRIE", "BIBLIOTHÈQUE"], ["table"]),
+    (r"hologramme|discours|meeting|micro", ["SALLE DES FÊTES", "ÉLECTRICITÉ"], ["screen", "banner"]),
+    (r"nom|recensement|mariage|état civil", ["ÉTAT CIVIL", "SALLE DES MARIAGES"], ["banner"]),
+    (r"bonbon|sucre|nounours|fraise", ["CONFISERIE", "BONBONS"], ["table"]),
+    (r"chômage|emploi|travail|cdi|job|retraite", ["PÔLE EMPLOI", "AGENCE INTÉRIM"], []),
+]
+GENERIQUES = ["TABAC", "PMU", "KEBAB", "PHARMACIE", "COIFFEUR", "SUPÉRETTE", "BAR DU COIN", "LAVERIE"]
+PALETTES = [["#F7D6BF", "#F9E79F", "#AED6F1", "#D7BDE2", "#A9DFBF", "#F5B7B1"],   # pastel
+            ["#E74C3C", "#F1C40F", "#3498DB", "#2ECC71", "#E67E22", "#9B59B6"],   # vif
+            ["#F6E7D2", "#E9C46A", "#F4A261", "#E76F51", "#FFFFFF", "#2A9D8F"],   # méditerranée
+            ["#ECEFF4", "#88C0D0", "#81A1C1", "#D8DEE9", "#BF616A", "#A3BE8C"]]   # nordique
+AMBIANCES = {   # lumière : midi, fin d'après-midi, coucher de soleil, ciel couvert
+    "midi": {"sun_rot": [35, 6, 30], "sun_color": "#FFF6E8", "sun_energy": 3.8, "hdri": "jour", "sky": "#8CCBFF"},
+    "golden": {"sun_rot": [62, 8, 40], "sun_color": "#FFD9A8", "sun_energy": 3.6, "hdri": "jour", "sky": "#9CCBF5"},
+    "couchant": {"sun_rot": [74, 6, 210], "sun_color": "#FFB27A", "sun_energy": 3.2, "hdri": "couchant", "sky": "#F2A97E"},
+    "couvert": {"sun_rot": [45, 8, 38], "sun_color": "#EEF2F7", "sun_energy": 2.2, "hdri": "couvert", "sky": "#B8C4D0",
+                "sun_soft": 25},
+}
+
+
+def theme_of(script: dict) -> tuple[list, list]:
+    """Commerces et accessoires liés au contenu de l'épisode (d'après les mots du script)."""
+    txt = " ".join(n["text"] for n in script.get("narration_segments", [])).lower()
+    shops, props = [], []
+    hits = sorted(((len(re.findall(pat, txt)), i) for i, (pat, _, _) in enumerate(THEMES)), reverse=True)
+    for n, i in hits:                                # le sujet principal (le plus cité) d'abord
+        if n:
+            shops += [x for x in THEMES[i][1] if x not in shops]
+            props += [x for x in THEMES[i][2] if x not in props]
+    return shops, props
+
+
+def city_set_v3(city: str, seed: str, script: dict) -> dict:
+    """Une ville différente à chaque épisode : ambiance, palette, hauteurs, densité, commerces liés au sujet,
+    grand nom de la ville en lettres 3D. Même plan général (les scènes gardent leurs emplacements)."""
+    base = city_set_v2(city)
+    r = random.Random("ville-" + seed)
+    pal = r.choice(PALETTES)
+    shops, props = theme_of(script)
+    noms = shops + [g for g in r.sample(GENERIQUES, len(GENERIQUES))]
+    out = []
+    for el in base["set"]:
+        el = dict(el)
+        if el["type"] == "house":
+            if r.random() < 0.7 and noms:           # la plupart des maisons deviennent des commerces (sujet d'abord)
+                el = {"type": "shop", "id": f"commerce_{len(out)}", "at": el["at"], "rot": el.get("rot", 0),
+                      "size": [9, 7, round(r.uniform(5.5, 7.5), 1)], "name": noms.pop(0), "color": r.choice(pal)}
+            else:
+                el["color"] = r.choice(pal)
+                el["roof"] = r.choice(["#D9483B", "#8E5B45", "#3B4A5A", "#C0392B"])
+        elif el["type"] == "building":
+            el["color"] = r.choice(pal)
+            sz = list(el.get("size", [12, 10, 12]))
+            sz[2] = round(r.uniform(9, 20), 1)
+            el["size"] = sz
+        elif el["type"] == "tree":
+            el["height"] = round(r.uniform(4, 6.5), 1)
+            el["color"] = r.choice(["#3FA34D", "#6BBF59", "#2E8B57", "#8BC34A"])
+        out.append(el)
+    for y in range(-26, -112, -11):                  # avenue vivante : voitures garées, lampadaires, bancs
+        for side in (-1, 1):
+            if abs(y + 50) < 8 or abs(y + 92) < 8:
+                continue
+            roll = r.random()
+            if roll < 0.35:
+                out.append({"type": "car", "at": [side * 7.6, y + r.uniform(-2, 2)], "rot": 90 if side > 0 else -90,
+                            "color": r.choice(["#EF233C", "#1649FF", "#F2B134", "#FFFFFF", "#2ECC71", "#FF6FB5", "#222831"])})
+            elif roll < 0.65:
+                out.append({"type": "lamp", "at": [side * 9.6, y]})
+            elif roll < 0.8:
+                out.append({"type": "bench", "at": [side * 9.8, y], "rot": 90 * side})
+    for x in list(range(-110, -20, 12)) + list(range(22, 112, 12)):   # rues transversales animées aussi
+        for side in (-1, 1):
+            roll = r.random()
+            if roll < 0.3:
+                out.append({"type": "car", "at": [x + r.uniform(-2, 2), side * 7.6], "rot": 0 if side > 0 else 180,
+                            "color": r.choice(["#EF233C", "#1649FF", "#F2B134", "#FFFFFF", "#2ECC71", "#222831"])})
+            elif roll < 0.6:
+                out.append({"type": "lamp", "at": [x, side * 9.6]})
+            elif roll < 0.75:
+                out.append({"type": "tree", "at": [x, side * 11.5], "height": round(r.uniform(4, 6), 1),
+                            "color": r.choice(["#3FA34D", "#6BBF59", "#2E8B57"])})
+    for i, pr in enumerate(props[:3]):              # accessoires du sujet sur la place
+        out.append({"type": pr, "id": f"theme_{i}", "at": [(-1) ** i * (16 + 3 * i), 34 + 2 * i], "rot": 180})
+    out.append({"type": "text3d", "id": "nom_ville", "text": city.upper(), "size": 4.2, "at": [-20, 96, 6],
+                "color": "#FFFDF7", "emit": 0.4, "extrude": 0.35, "trot": [90, 0, 0]})
+    amb = r.choice(list(AMBIANCES))
+    mood = dict(base["mood"])
+    mood.update(AMBIANCES[amb])
+    mood["ambiance"] = amb
+    return {"city": city, "version": 3, "generated": True, "mood": mood, "set": out}
+
+
 def plan(script: dict) -> dict:
     city = script["city"]
     ensure_set_v2(city)
@@ -654,6 +756,7 @@ def plan(script: dict) -> dict:
     shots[-1]["tail"] = 1.0
     num = re.search(r"e(\d+)$", script["id"])
     ep = {
+        "city_set": city_set_v3(city, script["id"], script) if script.get("format_v6") else None,
         "id": script["id"], "version": 2, "city_id": city, "season": 1,
         "episode_number": int(num.group(1)) if num else 0, "format": script.get("format", "A"),
         "length": "court", "caption_style": "words", "voice_length_scale": script.get("voice_length_scale", 0.88),
