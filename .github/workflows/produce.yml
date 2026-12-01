@@ -27,7 +27,7 @@ concurrency:
 jobs:
   produce:
     runs-on: ubuntu-latest
-    timeout-minutes: 340
+    timeout-minutes: 355
     env:
       MAX_VIDEOS: ${{ inputs.max_videos || '1' }}
       SLOT: ${{ inputs.slot || '0' }}

@@ -51,7 +51,7 @@ def _stills(job: dict, shots: list[str], out: Path, log) -> dict:
     j["quality"] = "fast"
     j["res"] = [360, 640]
     j["stills"] = [{"shot": s, "at": at, "name": f"{s}_{k}.png"} for s in shots
-                   for k, at in (("a", 0.1), ("b", 0.4), ("c", 0.7), ("d", 0.9))]   # la caméra peut traverser un décor en route
+                   for k, at in (("a", 0.35), ("b", 0.65), ("c", 0.9))]   # la caméra peut traverser un décor en route
     jp = out.parent / (out.name + ".json")
     out.mkdir(parents=True, exist_ok=True)
     jp.write_text(json.dumps(j, ensure_ascii=False), encoding="utf-8")
@@ -61,7 +61,7 @@ def _stills(job: dict, shots: list[str], out: Path, log) -> dict:
                            timeout=1800)
     if r.returncode:
         raise RuntimeError(f"Blender (cadrage) code {r.returncode}")
-    return {s: max(bouche(out / f"{s}_{k}.png") for k in "abcd") for s in shots}
+    return {s: max(bouche(out / f"{s}_{k}.png") for k in "abc") for s in shots}
 
 
 def corriger(job_path: Path, log=print) -> dict:
