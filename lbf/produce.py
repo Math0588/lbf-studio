@@ -215,7 +215,17 @@ def produce(ep_path: Path, profile: str = "final", log=print) -> dict:
         pub.mkdir(exist_ok=True)
         cover.make_cover(still, ep["title_cover"], f"{ep['city_name']} · ép. {ep['episode_number']}",
                          pub / "cover.jpg", variant=ep.get("cover_variant", 0))
-        shutil.copy(mp4, pub / "video.mp4")
+        pub_mp4, co_s = mp4, 0.0
+        if config.get("COLD_OPEN") != "false":      # ouverture sur l'explosion (lbf/coldopen.py)
+            try:
+                from . import coldopen
+                co = coldopen.build(ep, tl, out, frames, mp4)
+                if co and co.exists():
+                    pub_mp4, co_s = co, coldopen.DUREE
+                    report["cold_open"] = {"from_s": round(coldopen.moment(ep, tl), 2), "dur_s": co_s}
+            except Exception as e:
+                log(f"[cold open] ignoré : {type(e).__name__} {e}")
+        shutil.copy(pub_mp4, pub / "video.mp4")
         cap = ep["caption"]
         if tl.get("voice", {}).get("engine") == "elevenlabs" and "elevenlabs" not in cap.lower():
             cap = cap.rstrip() + "\n\n" + tl["voice"]["attribution"]   # mention exigée par l'offre gratuite
@@ -239,10 +249,10 @@ def produce(ep_path: Path, profile: str = "final", log=print) -> dict:
         manifest = {"episode_id": ep["id"], "status": "qa_passed" if q["passed"] and ed["decision"] == "pass"
                     else ("needs_review" if q["passed"] else "failed"),
                     "published": False, "video_sha256": sha256(pub / "video.mp4"),
-                    "duration_s": q["duration"], "size_mb": q["size_mb"], "cover": "cover.jpg",
+                    "duration_s": round(q["duration"] + co_s, 2), "size_mb": q["size_mb"], "cover": "cover.jpg",
                     "caption_file": "caption.txt", "disclosure": ep.get("disclosure", ""),
                     "platform_flags": {"ai_label": False, "paid_partnership": False},
-                    "youtube_shorts_compatible": q["duration"] <= 60,
+                    "youtube_shorts_compatible": q["duration"] + co_s <= 180,
                     "created_at": time.strftime("%Y-%m-%dT%H:%M:%S%z")}
         (pub / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
         report["status"] = manifest["status"]
