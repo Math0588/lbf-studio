@@ -387,12 +387,24 @@ def theme_of(script: dict) -> tuple[list, list]:
     return shops, props
 
 
+def villes_brique() -> dict:
+    """Identité des villes en style briques (données de blender/monde.py, lisibles hors de Blender)."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("lbf_monde", Path(__file__).resolve().parents[1] / "blender" / "monde.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.VILLES
+
+
 def city_set_v3(city: str, seed: str, script: dict) -> dict:
     """Une ville différente à chaque épisode : ambiance, palette, hauteurs, densité, commerces liés au sujet,
-    grand nom de la ville en lettres 3D. Même plan général (les scènes gardent leurs emplacements)."""
+    grand nom de la ville en lettres 3D. Même plan général (les scènes gardent leurs emplacements).
+    Style « briques » (STYLE_VILLE=brique, pas encore activé en production : rendu 2× plus lent) : la ville du candidat — la France sous lui, exagérée —
+    avec son monument, ses drapeaux, ses couleurs ; la graine de l'épisode choisit le quartier montré."""
     base = city_set_v2(city)
     r = random.Random("ville-" + seed)
-    pal = r.choice(PALETTES)
+    th = villes_brique().get(city) if config.get("STYLE_VILLE") == "brique" else None
+    pal = th["couleurs"] if th else r.choice(PALETTES)
     shops, props = theme_of(script)
     noms = shops + [g for g in r.sample(GENERIQUES, len(GENERIQUES))]
     out = []
@@ -413,6 +425,9 @@ def city_set_v3(city: str, seed: str, script: dict) -> dict:
         elif el["type"] == "tree":
             el["height"] = round(r.uniform(4, 6.5), 1)
             el["color"] = r.choice(["#3FA34D", "#6BBF59", "#2E8B57", "#8BC34A"])
+        elif el["type"] == "flag" and th:
+            el["img"] = th["drapeaux"][len(out) % len(th["drapeaux"])]
+            el["w"] = 2.4
         out.append(el)
     for y in range(-26, -112, -11):                  # avenue vivante : voitures garées, lampadaires, bancs
         for side in (-1, 1):
@@ -447,6 +462,13 @@ def city_set_v3(city: str, seed: str, script: dict) -> dict:
     mood["ambiance"] = amb
     # rendu « film » : AgX contrasté, ciel HDRI dosé, exposition légèrement baissée (pas d'image délavée)
     mood.update(view="AgX", exposure=-0.35, hdri_strength=0.7)
+    if th:
+        out.append({"type": "monde", "id": "monde", "ville": city, "seed": seed, "maire": MAYORS.get(city)})
+        mood.update(style="brique", ville=city)
+        if th.get("sepia"):        # Zemmourville : la France de 1965, ciel et soleil sépia
+            mood.update(hdri="", sky="#D9C08A", sky_strength=1.0, sun_color="#FFD08A")
+        if th.get("cosmos"):       # Durifville : ciel violet cosmique
+            mood.update(hdri="", sky="#8E6BFF", sky_strength=0.9, sun_color="#FFE7FF")
     return {"city": city, "version": 3, "generated": True, "mood": mood, "set": out}
 
 
@@ -802,6 +824,11 @@ def plan(script: dict) -> dict:
         "planner": "v2", "planner_warnings": warnings, "synopsis_id": script.get("synopsis_id"),
         "editorial_notes": script.get("editorial_notes", ""),
     }
+    cs = ep.get("city_set") or {}
+    if cs.get("mood", {}).get("style") == "brique":     # décor des scènes : drapeaux de la ville aussi
+        drap = villes_brique()[city]["drapeaux"]
+        for i, d in enumerate(d for d in extra if d.get("type") == "flag" and not d.get("img")):
+            d["img"] = drap[i % len(drap)]
     from . import provocation
     return provocation.apply(ep)
 

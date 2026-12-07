@@ -4,7 +4,8 @@ Exécuté DANS Blender :  blender -b --factory-startup -P blender/engine.py -- <
 
 Sécurité : ce script n'exécute jamais de code fourni par un modèle ou une page. Il lit un JSON validé
 et ne peut appeler que les constructeurs listés dans PROPS / EVENTS. Les seuls fichiers lus sont les
-fontes du dossier assets/fonts ; les seules écritures vont dans le dossier de sortie du job.
+fontes (assets/fonts), les visages (assets/faces) et les drapeaux dessinés (assets/drapeaux) ; les seules
+écritures vont dans le dossier de sortie du job. Style « briques » et villes des candidats : blender/monde.py.
 """
 import json
 import math
@@ -12,9 +13,14 @@ import os
 import sys
 import time
 
+import types
+
 import bmesh
 import bpy
 from mathutils import Vector
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import monde  # noqa: E402  (villes des candidats, style briques)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FONT_DIR = os.path.join(ROOT, "assets", "fonts")
@@ -24,6 +30,7 @@ FPS = 30
 
 _MATS = {}
 _FONTS = {}
+STYLE = {"brique": False}   # style jouet en plastique (mood.style == "brique")
 OBJ = {}          # id -> objet racine
 SUB = {}          # id.partie -> objet (lumières, textes changeants…)
 
@@ -38,6 +45,8 @@ def rgb(hexstr):
 
 
 def mat(color="#cccccc", rough=0.55, emit=0.0, metal=0.0, alpha=1.0, emit_color=None):
+    if STYLE["brique"] and emit < 1.0 and alpha >= 1.0 and metal < 0.5:
+        rough = min(rough, 0.32)        # plastique brillant
     key = (color, round(rough, 2), round(emit, 2), metal, alpha, emit_color)
     if key in _MATS:
         return _MATS[key]
@@ -61,6 +70,12 @@ def mat(color="#cccccc", rough=0.55, emit=0.0, metal=0.0, alpha=1.0, emit_color=
             m.surface_render_method = "BLENDED"
         except Exception:
             pass
+    if STYLE["brique"] and emit < 1.0 and metal < 0.5 and "nocoat" not in os.environ.get("LBF_MONDE_TEST", ""):
+        for k, v in (("Coat Weight", 0.25), ("Coat Roughness", 0.08)):
+            try:
+                bsdf.inputs[k].default_value = v
+            except Exception:
+                pass
     m.diffuse_color = (*c, 1.0)
     _MATS[key] = m
     return m
@@ -178,6 +193,7 @@ def text(name, body, size=1.0, loc=(0, 0, 0), material=None, parent=None, rot=(9
     cu.align_x = align
     cu.align_y = "CENTER"
     cu.extrude = extrude
+    cu.resolution_u = 4        # courbes des lettres : 4 suffit en 1080p (12 par défaut = 3× plus de triangles)
     cu.space_line = 0.85
     if max_width > 0:
         cu.text_boxes[0].width = max_width
@@ -1007,6 +1023,8 @@ def p_house(p):
 
 
 def p_flag(p):
+    if p.get("img"):                       # drapeau à motif (ville du candidat)
+        return monde.drapeau(p, E)
     pid, r = root(p, "flag")
     h = p.get("height", 6)
     cyl(pid + "_pole", 0.07, h, (0, 0, h / 2), mat("#D8D8D8", 0.3, metal=0.7), r)
@@ -1187,8 +1205,9 @@ PROPS = {
     "fountain": p_fountain, "screen": p_screen, "banner": p_banner, "lift_tribune": p_lift_tribune,
     "bus": p_bus, "router_lectern": p_router_lectern, "gps": p_gps, "table": p_table, "scroll": p_scroll,
     "arch": p_arch, "char": p_char, "crowd": p_crowd, "house": p_house, "flag": p_flag, "poster": p_poster,
-    "counter": p_counter, "wall": p_wall,
+    "counter": p_counter, "wall": p_wall, "monde": lambda p: monde.construire(p, E),
 }
+E = types.SimpleNamespace()     # utilitaires du moteur passés à blender/monde.py (rempli dans main)
 
 # --------------------------------------------------------------------------- scène, caméras, événements
 
@@ -1246,6 +1265,8 @@ def setup_world(mood, profile):
     hd = os.environ.get("LBF_HDRI_DIR", "")
     if hd and mood.get("hdri") and os.path.exists(os.path.join(hd, mood["hdri"] + ".hdr")):
         hdri = os.path.join(hd, mood["hdri"] + ".hdr")       # ciel de l'ambiance (jour, couchant, couvert)
+    if "hdri" in mood and not mood["hdri"]:                  # ciel uni voulu (sépia, cosmique)
+        hdri = ""
     if hdri and os.path.exists(hdri):      # vrai ciel (Poly Haven, CC0) : éclairage et fond de cinéma
         try:
             env = w.node_tree.nodes.new("ShaderNodeTexEnvironment")
@@ -1819,12 +1840,16 @@ def main():
     t0 = time.time()
 
     bpy.ops.wm.read_factory_settings(use_empty=True)
+    STYLE["brique"] = job.get("mood", {}).get("style") == "brique"
+    E.__dict__.update({k: v for k, v in globals().items() if not k.startswith("__")})
     setup_world(job.get("mood", {}), profile)
     for p in job["set"]:
         fn = PROPS.get(p["type"])
         if fn is None:
             raise ValueError(f"Prop inconnu (refusé) : {p['type']}")
         fn(p)
+    if STYLE["brique"]:
+        monde.finition(E, job.get("mood", {}).get("ville", ""))
     starts = build_cameras(job["shots"], profile)
     total = bpy.context.scene.frame_end
     apply_orbits(total)
