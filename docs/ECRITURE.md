@@ -17,3 +17,12 @@ Modèle à imiter : `content/scripts/claude/lot_2026-12-01.py`. Contrôle : `pyt
   personne réelle, vie privée, justice et affaires, fausse citation présentée comme réelle, appel à voter, violence
   réelle, moquerie des électeurs.
 - 130 à 225 mots, 16 à 34 phrases, ≤ 18 mots par phrase.
+- Passe « punch-up » avant `--write` (skills style-bill-hicks, style-bill-maher, style-colin-quinn, salle des auteurs) :
+  1. Prendre sa phrase au mot et la pousser jusqu'au bout : elle devient la loi, la ville l'applique à la lettre, et
+     c'est elle qui l'humilie. Chaque « 1 semaine plus tard » est pire et plus visuel que le précédent.
+  2. Collision de registres : un mot de ministre, puis la chute crue (« réforme structurelle… il se chie dessus »).
+  3. Précis, jamais vague : objets, marques, chiffres (« douze mille caddies », « quatre centimes »).
+  4. Le mot qui fait rire en dernier, punch court après un setup long ; une 2e petite vanne (tag) sur les 3 meilleures.
+  5. Liste de 3 : deux exemples normaux, le 3e qui part en vrille.
+  6. Test des 3 publics (10 s chacun, dans ta tête) : l'ado qui scrolle (à quelle phrase il swipe ?), le blasé (« vu
+     venir »), le fan du politicien (« c'est faux ou hors limite ? »). Réécrire chaque phrase qui fait swiper.
