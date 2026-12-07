@@ -64,7 +64,29 @@ def grille(s: dict) -> list[str]:
         err.append("grille : pas d'animaux (consigne du propriétaire : des humains, des situations, le maire)")
     if len(segs) < 2 or not plain[-2].startswith("partie 2"):
         err.append("grille : « Partie 2 : … » juste avant l'appel au partage")
+    ouv = s.get("ouvertures") or []
+    if len(ouv) != 3 or any(viral_lint.mots(o) > 8 for o in ouv):
+        err.append("grille : 3 « ouvertures » (≤ 7 mots : question, chiffre/enjeu, contradiction) — skill story-loop")
     return err
+
+
+OUVRE = r"\?|\b(mais|sauf|puis|pire|alors|jusqu|plus tard|resultat|probleme|pourquoi|soudain|d'abord|encore|du coup|" \
+        r"plan|attend|partie 2|parce|jamais|personne|depuis|demain|compteur)\b|:\s*$"
+
+
+def boucles(s: dict) -> list[str]:
+    """Story loop (avertissement) : suites de phrases qui ferment sans rouvrir de question."""
+    import re
+    segs = [n["text"] for n in s["narration_segments"]][:-2]
+    out, run = [], []
+    for i, t in enumerate(segs, 1):
+        if re.search(OUVRE, viral_lint._plain(t)):
+            run = []
+            continue
+        run.append(i)
+        if len(run) == 3:
+            out.append(f"boucles : phrases {run[0]}-{run[-1]} ferment sans rouvrir (relance : conséquence, chiffre, objet planté)")
+    return out
 
 
 def build(e: dict) -> tuple[dict, list]:
@@ -83,6 +105,7 @@ def build(e: dict) -> tuple[dict, list]:
     s = auteur.to_script_v6({"titre": e["titre"], "situation": e["situation"], "mot_gag": e["mot_gag"],
                              "lignes": lignes}, city, sid, su)
     s["partage"] = e.get("partage")
+    s["ouvertures"] = [str(x).strip() for x in (e.get("ouvertures") or []) if str(x).strip()][:3]
     for sc_, ln_ in zip(s["scenes"], lignes):       # vraies actions : explosion, fuite, poursuite, envol, chute
         if ln_.get("action"):
             sc_["action"] = ln_["action"]
@@ -109,6 +132,8 @@ def main() -> int:
     for e in eps:
         s, errs = build(e)
         lint = viral_lint.check(s)
+        lint.setdefault("warnings", [])
+        lint["warnings"] = boucles(s) + lint["warnings"]
         print(f"{s['id']} « {s['title_cover']} » : {len(s['narration_segments'])} phrases, {s['word_count']} mots, "
               f"mot-gag ×{viral_lint._plain(' '.join(n['text'] for n in s['narration_segments'])).count(viral_lint._plain(s['mot_gag']))}"
               + (f" — REFUS : {errs}" if errs else " — OK") + (f" (avert. {lint['warnings'][:3]})" if lint.get("warnings") else ""))

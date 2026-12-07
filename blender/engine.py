@@ -906,67 +906,71 @@ def p_char(p, parent=None):
     OBJ[pid] = r
     s = p.get("scale", 1.0)
     r.scale = (s, s, s)
-    skin = mat(p.get("skin", "#E8B98F"), 0.7)
-    shirt = mat(p.get("shirt", "#5B8DEF"), 0.75)
-    pants = mat(p.get("pants", "#2F3A4F"), 0.8)
-    shoes = mat("#1F1F24", 0.6)
+    # Style « blocs » (avatar de jeu en briques, dessin original) : jambes et bras de même section que le torse,
+    # tête arrondie sans cou, plastique brillant. Pivots inchangés (gestes, marche, objets tenus).
+    skin = mat(p.get("skin", "#E8B98F"), 0.42)
+    shirt = mat(p.get("shirt", "#5B8DEF"), 0.4)
+    pants = mat(p.get("pants", "#2F3A4F"), 0.42)
+    shoes = mat("#1F1F24", 0.4)
     seated = p.get("seated", False)
     legs = []
     for side in (-1, 1):
         hip = empty(f"{pid}_hip{side}", (side * 0.25, 0, 1.0), 0, r)
-        box(f"{pid}_leg{side}", (0.42, 0.45, 1.0), (0, 0, -0.5), pants, hip)
-        box(f"{pid}_shoe{side}", (0.44, 0.6, 0.18), (0, -0.07, -0.95), shoes, hip)
+        box(f"{pid}_leg{side}", (0.5, 0.5, 1.0), (0, 0, -0.5), pants, hip, bevel=0.02)
+        box(f"{pid}_shoe{side}", (0.51, 0.52, 0.14), (0, 0, -0.93), shoes, hip)
         if seated:
             hip.rotation_euler.x = math.radians(-80)
         legs.append(hip)
-    box(f"{pid}_torso", (1.05, 0.55, 1.15), (0, 0, 1.58), shirt, r)
+    box(f"{pid}_torso", (1.0, 0.5, 1.0), (0, 0, 1.5), shirt, r, bevel=0.02)
     if p.get("tee"):  # t-shirt de la boutique porté par le personnage (placement produit)
         lines = p["tee"].get("lines", [])
         ink = p["tee"].get("ink", "#FFFDF7")
         for i, ln in enumerate(lines):
-            text(f"{pid}_tee{i}", ln, p["tee"].get("size", 0.15), (0, -0.285, 1.86 - i * 0.2),
+            text(f"{pid}_tee{i}", ln, p["tee"].get("size", 0.15), (0, -0.26, 1.8 - i * 0.2),
                  mat(PAL["red"] if i == len(lines) - 1 else ink, 0.6), r, extrude=0.0, fontname="Anton-Regular.ttf")
     arms = []
     for side in (-1, 1):
-        sh = empty(f"{pid}_sh{side}", (side * 0.7, 0, 2.08), 0, r)
-        box(f"{pid}_arm{side}", (0.34, 0.4, 0.95), (0, 0, -0.45), shirt, sh)
-        hand = empty(f"{pid}_hand{side}", (0, 0, -0.95), 0, sh)
-        box(f"{pid}_handb{side}", (0.3, 0.32, 0.22), (0, 0, 0), skin, hand)
+        sh = empty(f"{pid}_sh{side}", (side * 0.75, 0, 1.95), 0, r)
+        box(f"{pid}_arm{side}", (0.48, 0.5, 0.85), (0, 0, -0.375), shirt, sh, bevel=0.02)
+        hand = empty(f"{pid}_hand{side}", (0, 0, -0.9), 0, sh)
+        box(f"{pid}_handb{side}", (0.47, 0.49, 0.2), (0, 0, 0), skin, hand)
         arms.append((sh, hand))
     if p.get("suit") and p.get("col_mao"):      # veste à col Mao (sans cravate), col montant
-        box(f"{pid}_mao", (0.62, 0.6, 0.16), (0, 0, 2.2), shirt, r)
+        box(f"{pid}_mao", (0.6, 0.52, 0.1), (0, 0, 2.0), shirt, r)
         for i in range(3):
-            box(f"{pid}_btn{i}", (0.06, 0.02, 0.06), (0, -0.29, 1.95 - i * 0.22), mat("#111827", 0.4), r)
+            box(f"{pid}_btn{i}", (0.06, 0.02, 0.06), (0, -0.26, 1.85 - i * 0.2), mat("#111827", 0.4), r)
     elif p.get("suit") and p.get("open_collar"):  # chemise ouverte, pas de cravate
-        box(f"{pid}_shirtv", (0.3, 0.02, 0.4), (0, -0.285, 1.95), mat("#FFFFFF", 0.6), r)
+        box(f"{pid}_shirtv", (0.3, 0.02, 0.36), (0, -0.255, 1.82), mat("#FFFFFF", 0.5), r)
     elif p.get("suit"):
-        box(f"{pid}_shirtv", (0.36, 0.02, 0.6), (0, -0.285, 1.86), mat("#FFFFFF", 0.6), r)
-        box(f"{pid}_tie", (0.14, 0.03, 0.55), (0, -0.3, 1.78), mat(p.get("tie", "#B01E2F"), 0.5), r)
+        box(f"{pid}_shirtv", (0.34, 0.02, 0.5), (0, -0.255, 1.75), mat("#FFFFFF", 0.5), r)
+        box(f"{pid}_tie", (0.14, 0.03, 0.48), (0, -0.27, 1.7), mat(p.get("tie", "#B01E2F"), 0.4), r)
     if p.get("sash"):
         for i, c in enumerate([PAL["blue"], PAL["white"], PAL["red"]]):
-            b = box(f"{pid}_sash{i}", (0.14, 0.04, 1.45), (0.0, -0.3, 1.6), mat(c, 0.6), r, rot=(0, 38, 0))
-            b.location.x = -0.12 + i * 0.13
-            b.location.z = 1.6 - i * 0.1
-    head = empty(f"{pid}_head", (0, 0, 2.62), 0, r)
-    box(f"{pid}_headb", (0.98, 0.98, 0.98), (0, 0, 0), skin, head)
+            b = box(f"{pid}_sash{i}", (0.13, 0.04, 1.2), (0.0, -0.27, 1.5), mat(c, 0.5), r, rot=(0, 38, 0))
+            b.location.x = -0.12 + i * 0.12
+            b.location.z = 1.52 - i * 0.09
+    k = 0.92                                     # tête 0.9 (coiffures, barbe, lunettes mises à l'échelle)
+    head = empty(f"{pid}_head", (0, 0, 2.49), 0, r)
+    box(f"{pid}_headb", (0.9, 0.9, 0.9), (0, 0, 0), skin, head, bevel=0.1)
     exprs = p.get("faces") or [p.get("face", "neutre")]
     iris = p.get("iris", "brun")
-    for k, e in enumerate(exprs):
-        fq = quad(f"{pid}_face{k}", 0.96, 0.96, (0, -0.495, 0), face_mat(e, iris), head)
-        SUB[f"{pid}.face.v{k}"] = fq
-        if k > 0:
+    for j, e in enumerate(exprs):
+        fq = quad(f"{pid}_face{j}", 0.84, 0.84, (0, -0.456, 0), face_mat(e, iris), head)
+        SUB[f"{pid}.face.v{j}"] = fq
+        if j > 0:
             fq.hide_render = True
     r["face_names"] = ",".join(exprs)
-    hc = mat(p.get("hair_color", "#3A2A1F"), 0.85)
+    hc = mat(p.get("hair_color", "#3A2A1F"), 0.5)
     for i, (sz, loc) in enumerate(HAIR.get(p.get("hair", "court"), [])):
-        box(f"{pid}_hair{i}", sz, loc, hc, head)
+        box(f"{pid}_hair{i}", tuple(v * k for v in sz), tuple(v * k for v in loc), hc, head, bevel=0.02)
     if p.get("hair") == "chignon":
-        sphere(f"{pid}_bun", 0.24, (0, 0.38, 0.6), hc, head)
+        sphere(f"{pid}_bun", 0.24 * k, (0, 0.38 * k, 0.6 * k), hc, head)
     if p.get("beard"):   # barbe (ex. Durif)
-        box(f"{pid}_beard", (0.92, 0.14, 0.5), (0, -0.48, -0.32), mat(p.get("beard_color", p.get("hair_color", "#3A2A1F")), 0.9), head)
+        box(f"{pid}_beard", (0.86, 0.12, 0.4), (0, -0.46, -0.33),
+            mat(p.get("beard_color", p.get("hair_color", "#3A2A1F")), 0.6), head)
     if p.get("glasses"):
-        for x in (-0.2, 0.2):
-            torus(f"{pid}_gl{x}", 0.13, 0.025, (x, -0.51, 0.06), mat("#111827", 0.3), head, rot=(90, 0, 0), seg=24, ring=6)
+        for x in (-0.19, 0.19):
+            torus(f"{pid}_gl{x}", 0.12, 0.025, (x, -0.47, 0.05), mat("#111827", 0.3), head, rot=(90, 0, 0), seg=24, ring=6)
     if p.get("hold"):
         sh, hand = arms[1]
         sh.rotation_euler.x = math.radians(-80 if p["hold"] != "pancarte" else 170)

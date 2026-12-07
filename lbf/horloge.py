@@ -134,10 +134,14 @@ def cleanup(assets: list[dict]) -> list[dict]:
     if not pubs:
         return assets
     done = {p["episode_id"] for p in pubs if p.get("status") == "published"}
+    vieux = {p["episode_id"] for p in pubs if p.get("status") == "published" and p.get("published_at")
+             and dt.datetime.now(dt.timezone.utc) - dt.datetime.fromisoformat(p["published_at"].replace("Z", "+00:00"))
+             > dt.timedelta(hours=6)}
     keep, gone = [], []
     for a in assets:
         stem, ext = a["name"].rsplit(".", 1) if "." in a["name"] else (a["name"], "")
-        if ext in ("mp4", "jpg", "json") and stem in done:
+        base = re.sub(r"_o\d$", "", stem)        # ouvertures testées : gardées 6 h (le diffuseur les poste juste après)
+        if (ext in ("mp4", "jpg", "json") and stem in done) or (base != stem and ext == "mp4" and base in vieux):
             r = gh("release", "delete-asset", "reserve", a["name"], "-R", REPO, "-y")
             (gone if r.returncode == 0 else keep).append(a)
         else:

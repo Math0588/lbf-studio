@@ -28,3 +28,8 @@ Modèle à imiter : `content/scripts/claude/lot_2026-12-01.py`. Contrôle : `pyt
   5. Liste de 3 : deux exemples normaux, le 3e qui part en vrille.
   6. Test des 3 publics (10 s chacun, dans ta tête) : l'ado qui scrolle (à quelle phrase il swipe ?), le blasé (« vu
      venir »), le fan du politicien (« c'est faux ou hors limite ? »). Réécrire chaque phrase qui fait swiper.
+  7. Passe « boucles » (skill story-loop) : chaque phrase ouvre une question ou répond en en rouvrant une ; jamais une
+     phrase qui ferme sans rouvrir (sauf la chute finale). Réécrire chaque phrase « fermée » (conséquence pire,
+     chiffre qui grimpe, objet planté, réaction annoncée).
+- Champ `ouvertures` : 3 textes d'ouverture (≤ 7 mots, écran du tout début) — une question, un chiffre/enjeu, une
+  contradiction. La 1re est publiée ; les 2 autres partent en trial reels pour comparer (vues, partages, enregistrements).

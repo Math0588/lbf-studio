@@ -234,7 +234,12 @@ def produce_one(st: dict, script: Path) -> dict:
     (tmp / f"{sid}.mp4").write_bytes((pub / "video.mp4").read_bytes())
     (tmp / f"{sid}.jpg").write_bytes((pub / "cover.jpg").read_bytes())
     (tmp / f"{sid}.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
-    upload([tmp / f"{sid}.mp4", tmp / f"{sid}.jpg", tmp / f"{sid}.json"])
+    extra = []
+    for v in manifest.get("variantes") or []:          # ouvertures testées en trial reels : <id>_o2.mp4, <id>_o3.mp4
+        f = tmp / f"{sid}_o{v['rang']}.mp4"
+        f.write_bytes((pub / v["fichier"]).read_bytes())
+        extra.append(f)
+    upload([tmp / f"{sid}.mp4", tmp / f"{sid}.jpg", tmp / f"{sid}.json"] + extra)
     st["produced"].append({"id": sid, "city": ep["city_id"], "title": ep["title_cover"],
                            "at": meta["produced_at"], "wall_s": round(time.time() - t0)})
     save_state(st)

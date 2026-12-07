@@ -814,6 +814,7 @@ def plan(script: dict) -> dict:
         "format_v6": v6, "mot_gag": script.get("mot_gag") if v6 else None, "cartes": cartes,
         "heros": heros if v6 else None,
         "partage": script.get("partage") if v6 else None,
+        "ouvertures": [str(x).strip()[:60] for x in (script.get("ouvertures") or []) if str(x).strip()][:3] if v6 else [],
         "loi": next((g.get("texte") for g in (script["scenes"][0].get("gags") or []) if g.get("type") == "panneau"), None)
         if v6 and script.get("scenes") else None,
         "stills": [_cover_still(script, shots, events) if v6 else {"name": "still_cover", "shot": shots[0]["id"], "at": 0.6}],

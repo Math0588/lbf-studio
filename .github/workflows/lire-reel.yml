@@ -1,0 +1,39 @@
+# Lire un reel Instagram public (légende + voix transcrite + texte à l'écran) : Instagram est bloqué dans la
+# session Claude, GitHub non. Résultat commité dans content/veille/reels/<code>.md.
+name: Lire un reel
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: "Lien du reel"
+        required: true
+permissions:
+  contents: write
+concurrency:
+  group: lire-reel
+  cancel-in-progress: false
+jobs:
+  lire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Outils (ffmpeg, OCR, yt-dlp, Whisper)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg tesseract-ocr tesseract-ocr-fra > /dev/null
+          pip install -q -U yt-dlp faster-whisper
+      - name: Lire
+        env:
+          URL: ${{ inputs.url }}
+        run: python -m tools.lire_reel "$URL"
+      - name: Ranger le résultat
+        run: |
+          git config user.name "LBF"
+          git config user.email "lbf-studio@users.noreply.github.com"
+          git add content/veille/reels
+          git commit -q -m "Veille : reel lu" || exit 0
+          for i in 1 2 3 4; do git pull -q --rebase origin main && git push -q origin HEAD:main && break; sleep $((i*5)); done

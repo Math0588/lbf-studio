@@ -225,6 +225,16 @@ def produce(ep_path: Path, profile: str = "final", log=print) -> dict:
                     report["cold_open"] = {"from_s": round(coldopen.moment(ep, tl), 2), "dur_s": co_s}
             except Exception as e:
                 log(f"[cold open] ignoré : {type(e).__name__} {e}")
+        variantes = []
+        if co_s and config.get("TEST_OUVERTURES") != "false":    # 2 autres ouvertures → trial reels (story loop)
+            for i, t in enumerate((ep.get("ouvertures") or [])[1:3], 2):
+                try:
+                    v = coldopen.build(ep, tl, out, frames, mp4, teaser=t, suffix=f"_o{i}")
+                    if v and v.exists():
+                        shutil.copy(v, pub / f"video_o{i}.mp4")
+                        variantes.append({"fichier": f"video_o{i}.mp4", "ouverture": t, "rang": i})
+                except Exception as e:
+                    log(f"[ouverture {i}] ignorée : {type(e).__name__} {e}")
         shutil.copy(pub_mp4, pub / "video.mp4")
         cap = ep["caption"]
         if tl.get("voice", {}).get("engine") == "elevenlabs" and "elevenlabs" not in cap.lower():
@@ -253,6 +263,7 @@ def produce(ep_path: Path, profile: str = "final", log=print) -> dict:
                     "caption_file": "caption.txt", "disclosure": ep.get("disclosure", ""),
                     "platform_flags": {"ai_label": False, "paid_partnership": False},
                     "youtube_shorts_compatible": q["duration"] + co_s <= 180,
+                    "ouvertures": (ep.get("ouvertures") or [])[:3], "variantes": variantes,
                     "created_at": time.strftime("%Y-%m-%dT%H:%M:%S%z")}
         (pub / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
         report["status"] = manifest["status"]
