@@ -37,7 +37,7 @@ MODELS = ["gemini-2.5-flash", "gemini-3-flash-preview"]     # recherche Google i
 UA = {"User-Agent": "Mozilla/5.0 (compatible; LBF-veille/1.0)"}
 PEOPLE = {"macronville": "Emmanuel Macron", "melenchonville": "Jean-Luc Mélenchon", "bardellaville": "Jordan Bardella",
           "glucksmannville": "Raphaël Glucksmann", "marineville": "Marine Le Pen", "zemmourville": "Éric Zemmour",
-          "rinerville": "Teddy Riner", "durifville": "Sylvain Durif"}
+          "rinerville": "Teddy Riner", "durifville": "Sylvain Durif", "lisnardville": "David Lisnard"}
 INTERDITS = re.compile(
     r"b[ée]gai|handicap|autis|trouble|maladi|malade|sant[ée]\b|cancer|h[oô]pital|d[ée]c[èe]s|\bmort\b|deuil|"
     r"suicid|d[ée]pression|religion|musulman|juif|chr[ée]tien|origine|racis|couleur de peau|"

@@ -16,7 +16,7 @@ from . import config
 
 NAMES = {"glucksmannville": "Raphaël Glucksmann", "macronville": "Emmanuel Macron",
          "melenchonville": "Jean-Luc Mélenchon", "bardellaville": "Jordan Bardella", "marineville": "Marine Le Pen",
-         "zemmourville": "Éric Zemmour", "rinerville": "Teddy Riner", "durifville": "Sylvain Durif"}
+         "zemmourville": "Éric Zemmour", "rinerville": "Teddy Riner", "durifville": "Sylvain Durif", "lisnardville": "David Lisnard"}
 API = "https://commons.wikimedia.org/w/api.php"
 UA = {"User-Agent": "lbf-studio/1.0 (satire video tool; github.com/Math0588/lbf-studio)"}
 DIR = config.ASSETS / "photos"

@@ -158,7 +158,40 @@ def main():
         d.rectangle([0, h * 0.32, w, h * 0.68], fill="#FFFFFF")
         texte(d, (W * 0.5, H * 0.5), S, "CONTRÔLE", "#C8102E", 50)
 
+    def cravate(d):
+        d.polygon([(w * 0.36, 0), (w * 0.64, 0), (w * 0.5, h * 0.34)], fill="#FFFDF7")          # chemise
+        d.polygon([(w * 0.46, h * 0.06), (w * 0.54, h * 0.06), (w * 0.52, h * 0.16), (w * 0.48, h * 0.16)],
+                  fill="#C8102E")                                                               # nœud
+        d.polygon([(w * 0.48, h * 0.16), (w * 0.52, h * 0.16), (w * 0.56, h * 0.82), (w * 0.5, h * 0.92),
+                   (w * 0.44, h * 0.82)], fill="#C8102E")                                       # cravate
+        for x in (0.3, 0.7):
+            d.ellipse([w * x - h * 0.03, h * 0.62, w * x + h * 0.03, h * 0.68], fill=OR)          # boutons
+
+    def palmier(d):
+        d.rectangle([0, h * 0.62, w, h], fill="#1F6FB2")                                        # mer
+        for i in range(4):
+            d.rectangle([0, h * (0.68 + i * 0.08), w, h * (0.69 + i * 0.08)], fill="#7FB3D9")
+        d.ellipse([w * 0.6, h * 0.16, w * 0.86, h * 0.55], fill=OR)                             # soleil
+        tronc = [(w * 0.34, h * 0.95), (w * 0.4, h * 0.95), (w * 0.37, h * 0.3), (w * 0.33, h * 0.3)]
+        d.polygon(tronc, fill="#6B4F3A")
+        for a in (-160, -125, -90, -55, -20, 15):
+            r1 = math.radians(a)
+            cx, cy = w * 0.35, h * 0.3
+            ex, ey = cx + h * 0.32 * math.cos(r1), cy + h * 0.22 * math.sin(r1) + h * 0.1
+            d.polygon([(cx, cy - h * 0.02), (ex, ey), (cx, cy + h * 0.04)], fill="#1E7A3C")
+
+    def zero_norme(d):
+        d.rectangle([w * 0.36, h * 0.14, w * 0.64, h * 0.86], fill="#FFFFFF", outline="#9AA0A8", width=6 * S)
+        for i in range(6):
+            d.rectangle([w * 0.4, h * (0.26 + i * 0.09), w * 0.6, h * (0.28 + i * 0.09)], fill="#9AA0A8")
+        texte(d, (W * 0.5, H * 0.2), S, "CERFA", "#111111", 16)
+        d.ellipse([w * 0.3, h * 0.06, w * 0.7, h * 0.94], outline="#C8102E", width=int(h * 0.07))
+        d.line([(w * 0.37, h * 0.18), (w * 0.63, h * 0.82)], fill="#C8102E", width=int(h * 0.07))
+
     dessine("palestine", "#FFFFFF", palestine)
+    dessine("cravate", "#1B2A4A", cravate)
+    dessine("palmier", "#8CCBFF", palmier)
+    dessine("zero_norme", "#FFFDF7", zero_norme)
     dessine("rouge", "#C8102E", rouge)
     dessine("lys_blanc", "#FAF7EE", lys3("#D4A017"))
     dessine("lys_bleu", "#1F3C99", lys3(OR))

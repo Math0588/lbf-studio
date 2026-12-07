@@ -41,10 +41,13 @@ MAYORS = {
     "rinerville": {"suit": False, "sash": True, "shirt": "#FFFDF7", "pants": "#FFFDF7", "tie": "#111827",
                    "hair": "court", "hair_color": "#1C1C1C", "skin": "#8D5524", "scale": 1.25,
                    "faces": ["fier", "parle", "content"]},
+    # David Lisnard, maire de Cannes : costume bleu nuit, écharpe de maire
+    "lisnardville": {"suit": True, "sash": True, "shirt": "#1F2E4D", "pants": "#1F2E4D", "tie": "#B3122E",
+                     "hair": "court", "hair_color": "#5B5148", "faces": ["sourire_pro", "parle", "fier"]},
 }
 NEXT_CITY = {"bardellaville": "Macronville", "macronville": "Mélenchonville", "melenchonville": "Zemmourville",
              "zemmourville": "Marineville", "marineville": "Glucksmannville", "glucksmannville": "Durifville",
-             "durifville": "Rinerville", "rinerville": "Bardellaville"}
+             "durifville": "Rinerville", "rinerville": "Lisnardville", "lisnardville": "Bardellaville"}
 SPOTS = [(0, -50), (0, 40), (-44, 0), (44, 0), (-40, -50), (0, -92)]
 SHIRTS = ["#5B8DEF", "#F2B134", "#EF6F6C", "#7BC47F", "#B983FF", "#2EC4B6", "#F78FB3", "#FFFDF7"]
 HAIRS = ["court", "meche", "herisse", "long", "chignon", "casquette", "beret"]
@@ -145,13 +148,14 @@ OBJETS = {"phone", "verre", "baguette", "micro", "pancarte", "ring_light", "matc
 # Affiches de propagande de chaque ville (absurde assumé ; caricature cubique, jamais un vrai visage)
 PROPAGANDE = {
     "melenchonville": {"bg": "#C8102E", "accent": "#F2B134", "slogans": ["TAXONS TOUT", "RÉPUBLIQUE DE MÉLUCHE", "LE BRUIT ET LA FUREUR"]},
-    "bardellaville": {"bg": "#1649FF", "accent": "#FFFDF7", "slogans": ["TOUS AVEC JORDAN", "SOURIS, TU ES FILMÉ", "UN SELFIE PAR JOUR"]},
+    "bardellaville": {"bg": "#1649FF", "accent": "#FFFDF7", "slogans": ["TOUS AVEC JORDAN", "ZÉRO PLI", "TENUE CORRECTE EXIGÉE"]},
     "macronville": {"bg": "#0B1B3F", "accent": "#1649FF", "slogans": ["EN MÊME TEMPS", "TRAVERSE LA RUE", "FOR SURE"]},
     "glucksmannville": {"bg": "#E8C9C0", "accent": "#9BC46B", "slogans": ["MATCHA POUR TOUS", "UN CAP. PEUT-ÊTRE.", "NOTRE GAUCHE"]},
     "zemmourville": {"bg": "#6B5A3E", "accent": "#D8CCB2", "slogans": ["C'ÉTAIT MIEUX AVANT", "BEN VOYONS", "RETOUR EN 1965"]},
     "marineville": {"bg": "#22306B", "accent": "#FFFDF7", "slogans": ["NOUVEAU NOM", "MÊME PROGRAMME", "MARINE ET C'EST TOUT"]},
     "durifville": {"bg": "#7B4FD6", "accent": "#FFE066", "slogans": ["VOTEZ COSMIQUE", "LE GRAND MONARQUE", "VIBREZ FRANÇAIS"]},
     "rinerville": {"bg": "#1649FF", "accent": "#FFFDF7", "slogans": ["IPPON POUR TOUS", "TATAMI OBLIGATOIRE", "11 FOIS CHAMPION"]},
+    "lisnardville": {"bg": "#B3122E", "accent": "#F6C445", "slogans": ["IL SE PASSE QUELQUE CHOSE", "ZÉRO NORME", "MOINS D'ÉTAT"]},
 }
 
 
@@ -192,7 +196,7 @@ def affiche(city: str, aid: str, at, texte: str | None = None, rot: float = 0) -
             "skin": m.get("skin", "#E8B98F")}
 SURNAMES = {"bardellaville": "Bardella", "melenchonville": "Mélenchon", "macronville": "Macron",
             "zemmourville": "Zemmour", "marineville": "Marine|Le Pen", "glucksmannville": "Glucksmann",
-            "durifville": "Durif", "rinerville": "Riner|Teddy"}
+            "durifville": "Durif", "rinerville": "Riner|Teddy", "lisnardville": "Lisnard"}
 
 
 def product_for(script: dict) -> str:
@@ -353,7 +357,7 @@ THEMES = [   # mots du script → commerces et accessoires liés au contenu
     (r"pain|boulang|baguette|croissant|farine", ["BOULANGERIE", "PÂTISSERIE", "FOURNIL"], ["table"]),
     (r"impôt|pognon|argent|euro|banque|crédit|loyer|amende|salaire", ["BANQUE", "IMPÔTS", "CRÉDIT FACILE"], ["screen"]),
     (r"école|collège|bac|prof|maths|élève|parcoursup", ["COLLÈGE", "LIBRAIRIE", "AUTO-ÉCOLE"], ["table"]),
-    (r"tiktok|téléphone|iphone|vidéo|like|insta|x\b|youtube|filmer|caméra", ["TÉLÉPHONIE", "FIBRE 5G"], ["ring_light", "screen"]),
+    (r"tiktok|téléphone|iphone|vidéo|like|insta|x\b|youtube|filmer|caméra", ["TÉLÉPHONIE", "FIBRE 5G"], ["screen"]),
     (r"hôpital|urgence|dentiste|médecin|pharmac", ["PHARMACIE", "URGENCES", "DENTISTE"], []),
     (r"minitel|1960|avant|2cv|accordéon|encrier", ["DISQUAIRE", "TÉLÉCOM 1960", "MERCERIE"], ["car"]),
     (r"rue|traverse|bus|route|voiture|feu rouge|rond-point", ["AUTO-ÉCOLE", "GARAGE"], ["car", "bus", "traffic_light"]),
@@ -467,8 +471,8 @@ def city_set_v3(city: str, seed: str, script: dict) -> dict:
         mood.update(style="brique", ville=city)
         if th.get("sepia"):        # Zemmourville : la France de 1965, ciel et soleil sépia
             mood.update(hdri="", sky="#D9C08A", sky_strength=1.0, sun_color="#FFD08A")
-        if th.get("cosmos"):       # Durifville : ciel violet cosmique
-            mood.update(hdri="", sky="#8E6BFF", sky_strength=0.9, sun_color="#FFE7FF")
+        if th.get("cosmos"):       # Durifville : ciel violet cosmique (planètes et étoiles : blender/monde.py)
+            mood.update(hdri="", sky="#6A48D8", sky_strength=0.8, sun_color="#FFE7FF")
     return {"city": city, "version": 3, "generated": True, "mood": mood, "set": out}
 
 

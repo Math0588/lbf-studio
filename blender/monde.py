@@ -64,12 +64,13 @@ VILLES = {
         "monument": {"type": "statue", "couleur": "#E8B923", "or": True, "socle": "JUPITER"},
     },
     "bardellaville": {
-        "drapeaux": ["like", "tricolore", "like"], "sol": "#5DBB4A",
-        "couleurs": ["#FF4F8B", "#7FDBFF", "#FFE066", "#B983FF", "#1649FF", "#FFFDF7"],
-        "lots": [("tel_geant", 4), ("ring_light", 2), ("immeuble", 3), ("neon", 3), ("panneau", 2)],
-        "slogans": ["+1 ABONNÉ", "LIKEZ", "VU 3 M DE FOIS", "SOURIS, TU ES FILMÉ", "UN SELFIE PAR JOUR",
-                    "LIEN EN BIO"],
-        "monument": {"type": "statue", "couleur": "#F4F1E8", "socle": "+1 ABONNÉ", "tient": "phone"},
+        "drapeaux": ["cravate", "tricolore", "cravate"], "sol": "#5DBB4A",
+        "couleurs": ["#1B2A4A", "#22306B", "#FFFDF7", "#1649FF", "#D9E2EA", "#C8102E"],
+        "lots": [("immeuble_costume", 6), ("fer_geant", 2), ("haie_cubique", 3), ("immeuble", 2),
+                 ("panneau", 2)],
+        "slogans": ["ZÉRO PLI", "TENUE CORRECTE EXIGÉE", "PELOUSE REPASSÉE", "CRAVATE OBLIGATOIRE",
+                    "SUCCURSALE DE MARINEVILLE", "VALIDÉ PAR MARINE ?"],
+        "monument": {"type": "statue", "couleur": "#F4F1E8", "socle": "ZÉRO PLI"},
     },
     "glucksmannville": {
         "drapeaux": ["europe", "bobo", "europe"], "sol": "#6BBF59",
@@ -90,10 +91,19 @@ VILLES = {
     "durifville": {
         "drapeaux": ["cosmique", "cosmique", "tricolore"], "sol": "#4B2A8C", "cosmos": True,
         "couleurs": ["#B983FF", "#7FDBFF", "#FFE066", "#F5E9FF", "#7BE07B", "#FF8FD8"],
-        "lots": [("ovni", 3), ("cristal", 4), ("pyramide", 3), ("immeuble", 2), ("panneau", 2)],
+        "lots": [("ovni", 3), ("cristal", 4), ("pyramide", 3), ("antenne", 2), ("immeuble", 2), ("panneau", 2)],
         "slogans": ["PARKING OVNI", "VIBREZ", "ACCUEIL EXTRATERRESTRES", "ÉNERGIE COSMIQUE",
-                    "MAIRIE COSMIQUE", "ATTERRISSAGE AUTORISÉ"],
+                    "MAIRIE COSMIQUE", "ATTERRISSAGE AUTORISÉ", "GRAND MONARQUE", "VOTEZ COSMIQUE"],
         "monument": {"type": "statue", "couleur": "#FFFDF7", "socle": "COSMIQUE", "bras": True, "halo": True},
+    },
+    "lisnardville": {
+        "drapeaux": ["palmier", "zero_norme", "tricolore"], "sol": "#5DBB4A", "tapis": True,
+        "couleurs": ["#F4EBDD", "#FFFDF7", "#E9C46A", "#F2D6C1", "#BFD7EA", "#C8102E"],
+        "lots": [("palace", 4), ("palmiers", 3), ("broyeuse", 2), ("yacht", 2), ("normes_abrogees", 2),
+                 ("panneau", 2)],
+        "slogans": ["ZÉRO NORME", "CERFA INTERDIT", "IL SE PASSE QUELQUE CHOSE", "TAPIS ROUGE OBLIGATOIRE",
+                    "NORMES STUPIDES : BROYÉES", "MOINS D'ÉTAT", "INTERDIT D'INTERDIRE"],
+        "monument": {"type": "marches", "couleur": "#F4EBDD", "socle": "IL SE PASSE QUELQUE CHOSE"},
     },
 }
 
@@ -611,40 +621,71 @@ def g_peage(E, pid, x, y, rnd, th, grand):
     return r
 
 
-# — Bardellaville : téléphones géants, ring lights, néons
-def g_tel_geant(E, pid, x, y, rnd, th, grand):
-    r = E.empty(pid, (x, y, 0), rnd.uniform(-15, 15))
-    h = rnd.uniform(16, 26) if grand else rnd.uniform(9, 14)
-    w = h * 0.48
-    E.box(pid + "_body", (w, 1.2, h), (0, 0, h / 2), E.mat(rnd.choice(["#111827", "#F4F1E8", "#FF4F8B"]), 0.25), r,
-          bevel=w * 0.12)
-    ecran = rnd.choice(th["couleurs"][:4])
-    E.box(pid + "_scr", (w * 0.88, 0.1, h * 0.9), (0, -0.62, h / 2), E.mat(ecran, 0.2, 1.6), r)
-    E.text(pid + "_t", rnd.choice(["3 M VUES", "+1", "LIVE", "VUES"]), w * 0.22, (0, -0.72, h * 0.6),
-           E.mat("#FFFDF7", 0.3, 2.0), r, fontname="Anton-Regular.ttf")
-    E.cyl(pid + "_cam", w * 0.06, 0.2, (0, -0.68, h * 0.93), E.mat("#111827", 0.2), r, rot=(90, 0, 0))
+# — Bardellaville : la ville « zéro pli » — immeubles en costume-cravate, pelouses repassées, haies au cordeau
+def g_immeuble_costume(E, pid, x, y, rnd, th, grand):
+    """Un immeuble habillé : veste, chemise blanche, cravate, boutons dorés, pochette."""
+    r = E.empty(pid, (x, y, 0), 0)
+    w, d = rnd.uniform(9, 13), rnd.uniform(7, 9)
+    h = rnd.uniform(18, 32) if grand else rnd.uniform(9, 15)
+    veste = rnd.choice(["#1B2A4A", "#22306B", "#2B2F36", "#1F3B73"])
+    E.box(pid + "_body", (w, d, h), (0, 0, h / 2), mat_brique(E, veste), r)
+    E.box(pid + "_col", (w * 0.5, d * 0.7, 0.9), (0, 0, h + 0.45), E.mat("#FFFDF7", 0.35), r)   # col de chemise
+    yf = -d / 2 - 0.05
+    E.prism(pid + "_chem", w * 0.46, h * 0.42, 0.12, (0, yf, h), E.mat("#FFFDF7", 0.35), r, rot=(0, 180, 0))
+    cr = E.mat(rnd.choice(["#1649FF", "#C8102E", "#0B1B3F"]), 0.3)
+    E.box(pid + "_noeud", (w * 0.1, 0.3, w * 0.09), (0, yf - 0.12, h - w * 0.06), cr, r)
+    E.box(pid + "_cravate", (w * 0.09, 0.22, h * 0.34), (0, yf - 0.14, h - w * 0.1 - h * 0.17), cr, r)
+    E.box(pid + "_pointe", (w * 0.09, 0.22, w * 0.09), (0, yf - 0.14, h - w * 0.1 - h * 0.34), cr, r,
+          rot=(0, 45, 0))
+    rev = E.mat(veste, 0.25)
+    for sx in (-1, 1):
+        E.box(pid + f"_revers{sx}", (w * 0.08, 0.2, h * 0.36), (sx * w * 0.15, yf - 0.08, h * 0.8), rev, r,
+              rot=(0, sx * 18, 0))
+    for k in range(3):
+        E.cyl(pid + f"_bouton{k}", w * 0.035, 0.2, (w * 0.06, yf - 0.1, h * (0.42 - k * 0.12)),
+              E.mat("#F6C445", 0.25, metal=0.9), r, rot=(90, 0, 0), seg=12)
+    E.box(pid + "_pochette", (w * 0.14, 0.2, w * 0.06), (-w * 0.3, yf - 0.1, h * 0.62), E.mat("#FFFDF7", 0.3), r)
+    if rnd.random() < 0.35:
+        _enseigne(E, pid + "_s", rnd.choice(["TENUE CORRECTE EXIGÉE", "ZÉRO PLI", "CRAVATE OBLIGATOIRE"]),
+                  (0, yf - 0.3, 2.2), w * 0.8, r, bg="#FFFDF7", fg="#1B2A4A", size=0.7)
+    r["h"], r["d"] = h, d
     return r
 
 
-def g_ring_light(E, pid, x, y, rnd, th, grand):
-    s = rnd.uniform(1.6, 2.6)
-    p = {"id": pid, "at": [x, y], "radius": 4.0, "height": 6.0, "emit": 12.0, "light_power": 0, "scale": s}
-    E.p_ring_light(p)
-    lamp = E.SUB.get(pid + ".lamp")
-    if lamp is not None:
-        bpy.data.objects.remove(lamp, do_unlink=True)
-        E.SUB.pop(pid + ".lamp", None)
-    return E.OBJ[pid]
+def g_fer_geant(E, pid, x, y, rnd, th, grand):
+    """Fer à repasser géant qui repasse la pelouse : une bande d'herbe parfaitement lisse derrière lui."""
+    r = E.empty(pid, (x, y, 0), rnd.uniform(-30, 30))
+    s = rnd.uniform(1.6, 2.4) * (1.5 if grand else 1)
+    E.box(pid + "_lisse", (2.6 * s, 9 * s, 0.06), (0, 4.5 * s, 0.04), E.mat("#7EDB6A", 0.15), r)
+    E.cyl(pid + "_semelle", 1.6 * s, 0.5 * s, (0, -0.2 * s, 0.25 * s), E.mat("#C9CED6", 0.15, metal=0.9), r,
+          seg=3, rot=(0, 0, 90))
+    E.cyl(pid + "_coque", 1.45 * s, 1.0 * s, (0, -0.1 * s, 1.0 * s), E.mat("#1649FF", 0.25), r, r2=0.75 * s, seg=3,
+          rot=(0, 0, 90))
+    fil = E.mat("#111827", 0.5)                         # le fil, jusqu'à une prise géante
+    E.cyl(pid + "_fil", 0.12 * s, 7 * s, (0, 4.6 * s, 0.25 * s), fil, r, rot=(90, 0, 0), seg=8)
+    E.box(pid + "_prise", (1.2 * s, 0.8 * s, 1.2 * s), (0, 8.4 * s, 0.6 * s), E.mat("#FFFDF7", 0.4), r, bevel=0.1)
+    E.box(pid + "_poignee", (0.35 * s, 2.0 * s, 0.35 * s), (0, 0.3 * s, 2.3 * s), E.mat("#FFFDF7", 0.3), r)
+    for k, yy in enumerate((-0.4, 1.0)):
+        E.box(pid + f"_pied{k}", (0.3 * s, 0.3 * s, 0.9 * s), (0, yy * s, 1.75 * s), E.mat("#FFFDF7", 0.3), r)
+    vap = E.mat("#E8F4FF", 0.3, 0.6)
+    for k in range(3):                                  # petits jets de vapeur à la pointe
+        E.sphere(pid + f"_vap{k}", (0.22 + 0.08 * k) * s, (0, -1.9 * s - k * 0.3 * s, (0.6 + k * 0.5) * s), vap, r)
+    _enseigne(E, pid + "_s", "PELOUSE REPASSÉE", (3.4 * s, 0, 1.6 * s), 7, r, bg="#1B2A4A", fg="#FFFDF7", size=0.7)
+    return r
 
 
-def g_neon(E, pid, x, y, rnd, th, grand):
-    r = E.empty(pid, (x, y, 0), 0)
-    im = g_immeuble(E, pid + "_im", 0, 0, rnd, th, grand)
-    im.parent = r
-    col = rnd.choice(["#FF4F8B", "#7FDBFF", "#FFE066", "#B983FF"])
-    E.text(pid + "_neon", rnd.choice(["LIKEZ", "VUES", "+1", "LIVE", "FOLLOW"]), 2.6,
-           (0, -im["d"] / 2 - 0.6, min(im["h"] - 2.0, 9.5)),
-           E.mat(col, 0.2, 6.0), r, fontname="Anton-Regular.ttf", extrude=0.15)
+def g_haie_cubique(E, pid, x, y, rnd, th, grand):
+    """Haies taillées au millimètre, avec la règle et le panneau de l'inspecteur des plis."""
+    r = E.empty(pid, (x, y, 0), rnd.choice([0, 90]))
+    c = rnd.uniform(1.6, 2.4)
+    vert = E.mat("#2E8B57", 0.45)
+    for i in range(5):
+        E.box(pid + f"_h{i}", (c, c, c), (-5 + i * 2.5, 0, c / 2), vert, r, bevel=0.03)
+    E.box(pid + "_regle", (12, 0.5, 0.12), (0, -1.6, 0.9 + c / 2), E.mat("#F6C445", 0.4), r)
+    for k in range(13):
+        E.box(pid + f"_gr{k}", (0.06, 0.52, 0.14), (-6 + k, -1.6, 0.92 + c / 2), E.mat("#111827", 0.4), r)
+    _enseigne(E, pid + "_s", rnd.choice(["ZÉRO PLI", "TAILLÉ AU CORDEAU", "PLI = 135 €"]), (0, -1.2, c + 2.6), 6, r,
+              bg="#FFFDF7", fg="#1B2A4A", size=0.75)
     return r
 
 
@@ -784,6 +825,140 @@ def g_pyramide(E, pid, x, y, rnd, th, grand):
     return r
 
 
+# — Lisnardville : Cannes partout — tapis rouge, palaces, palmiers, yachts garés sur le trottoir, broyeuses à normes
+def _palmier(E, pid, x, y, rnd, parent=None, h=None):
+    r = E.empty(pid, (x, y, 0), rnd.uniform(0, 360), parent)
+    h = h or rnd.uniform(6, 10)
+    tronc = E.mat("#A9825A", 0.7)
+    n = 5
+    for k in range(n):
+        E.cyl(pid + f"_t{k}", 0.38 - k * 0.03, h / n + 0.1, (k * 0.12, 0, h / n * (k + 0.5)), tronc, r, seg=8)
+    feuille = E.mat(rnd.choice(["#2E8B57", "#3FA34D", "#2F9E44"]), 0.5)
+    for k in range(7):
+        a = k * 360 / 7
+        f = E.empty(pid + f"_f{k}", (n * 0.12, 0, h), a, r)
+        E.box(pid + f"_fb{k}", (3.4, 0.7, 0.12), (1.6, 0, -0.5), feuille, f, rot=(0, 22, 0))
+    return r
+
+
+def g_palmiers(E, pid, x, y, rnd, th, grand):
+    r = E.empty(pid, (x, y, 0), 0)
+    for i in range(rnd.randint(3, 5)):
+        _palmier(E, f"{pid}_p{i}", rnd.uniform(-5, 5), rnd.uniform(-5, 5), rnd, r,
+                 h=rnd.uniform(8, 14) if grand else None)
+    return r
+
+
+def g_palace(E, pid, x, y, rnd, th, grand):
+    r = E.empty(pid, (x, y, 0), 0)
+    w, d = rnd.uniform(14, 20), rnd.uniform(8, 10)
+    h = rnd.uniform(16, 26) if grand else rnd.uniform(9, 14)
+    E.box(pid + "_body", (w, d, h), (0, 0, h / 2), mat_brique(E, rnd.choice(["#F4EBDD", "#FFFDF7", "#F2D6C1"])), r)
+    E._windows(pid, r, w, h - 1.0, -d / 2 - 0.02, 2.0, "#7FB3D9", max(3, int(w / 2.6)), max(2, int(h / 3.0)))
+    for k in range(max(2, int(h / 3.0))):
+        E.box(pid + f"_balc{k}", (w * 0.96, 1.0, 0.18), (0, -d / 2 - 0.5, 1.9 + k * 3.0), E.mat("#FFFDF7", 0.4), r)
+    E.box(pid + "_auvent", (w * 0.5, 2.4, 0.4), (0, -d / 2 - 1.2, 3.4), E.mat("#C8102E", 0.4), r)
+    E.box(pid + "_tapis", (3.0, 9, 0.06), (0, -d / 2 - 4.5, 0.05), E.mat("#B3122E", 0.7), r)
+    for sx in (-2.0, 2.0):
+        for k in range(3):
+            E.cyl(pid + f"_pot{sx}{k}", 0.12, 1.1, (sx, -d / 2 - 2 - k * 3, 0.55), E.mat("#F6C445", 0.2, metal=0.9),
+                  r, seg=8)
+    _enseigne(E, pid + "_s", rnd.choice(["GRAND HÔTEL", "PALACE", "SUITE ROYALE", "HÔTEL ZÉRO NORME"]),
+              (0, -d / 2 - 0.3, h - 1.2), w * 0.7, r, bg="#0B1B3F", fg="#F6C445", size=1.0)
+    drapeau({"id": pid + "_fl", "at": [0, 0, h + 0.3], "height": 5, "img": rnd.choice(th["drapeaux"]), "w": 3},
+            E).parent = r
+    r["h"], r["d"] = h, d
+    return r
+
+
+def g_yacht(E, pid, x, y, rnd, th, grand):
+    """Yacht garé sur le trottoir : plus de normes, plus de port."""
+    r = E.empty(pid, (x, y, 0), rnd.uniform(-20, 20))
+    s = rnd.uniform(1.0, 1.4) * (1.5 if grand else 1)
+    blanc = E.mat("#FFFDF7", 0.2)
+    E.box(pid + "_coque", (12 * s, 3.6 * s, 2.0 * s), (0, 0, 1.5 * s), blanc, r, bevel=0.3)
+    E.cyl(pid + "_proue", 1.8 * s, 2.0 * s, (6.4 * s, 0, 1.5 * s), blanc, r, seg=3)
+    E.box(pid + "_ligne", (12.2 * s, 3.7 * s, 0.3 * s), (0, 0, 0.9 * s), E.mat("#0B1B3F", 0.3), r)
+    E.box(pid + "_pont1", (7 * s, 3.0 * s, 1.4 * s), (-0.8 * s, 0, 3.2 * s), blanc, r, bevel=0.2)
+    E.box(pid + "_vitres", (7.1 * s, 3.1 * s, 0.5 * s), (-0.8 * s, 0, 3.3 * s), E.mat("#1F2A38", 0.1), r)
+    E.box(pid + "_pont2", (3.6 * s, 2.4 * s, 1.0 * s), (-1.5 * s, 0, 4.4 * s), blanc, r, bevel=0.15)
+    for k in range(4):                                   # cales sous la coque : il est bien garé sur le bitume
+        E.box(pid + f"_cale{k}", (0.6 * s, 3.0 * s, 0.5 * s), ((-4.5 + k * 3) * s, 0, 0.25 * s),
+              E.mat("#8E5B45", 0.7), r)
+    _enseigne(E, pid + "_s", rnd.choice(["STATIONNEMENT LIBRE", "GARÉ EN DOUBLE FILE", "ZÉRO NORME, ZÉRO PORT"]),
+              (0, -2.2 * s, 6.6 * s), 8, r, bg="#C8102E", fg="#FFFDF7", size=0.7)
+    return r
+
+
+def g_broyeuse(E, pid, x, y, rnd, th, grand):
+    """Broyeuse à normes géante : piles de formulaires dessus, lanières de papier dessous."""
+    r = E.empty(pid, (x, y, 0), rnd.uniform(-10, 10))
+    s = rnd.uniform(1.4, 2.0) * (1.4 if grand else 1)
+    E.box(pid + "_corps", (6 * s, 4 * s, 4 * s), (0, 0, 2 * s), E.mat("#2B2F36", 0.3), r, bevel=0.15)
+    E.box(pid + "_fente", (5 * s, 0.4 * s, 0.1 * s), (0, 0, 4.02 * s), E.mat("#111827", 0.5), r)
+    E.box(pid + "_voyant", (0.5 * s, 0.1, 0.5 * s), (2.3 * s, -2.02 * s, 3.3 * s), E.mat("#7CFC9A", 0.2, 4.0), r)
+    papier = E.mat("#FFFDF7", 0.6)
+    for k in range(rnd.randint(4, 7)):
+        E.box(pid + f"_pile{k}", (4.4 * s, 3.0 * s, 0.45 * s), (rnd.uniform(-0.2, 0.2) * s, 0.2 * s,
+              (4.3 + k * 0.47) * s), papier, r, rot=(0, 0, rnd.uniform(-8, 8)))
+    for k in range(10):
+        E.box(pid + f"_lan{k}", (0.12 * s, 0.03, rnd.uniform(0.8, 2.0) * s),
+              (-2.2 * s + k * 0.48 * s, -2.1 * s, 0.6 * s), papier, r)
+    _enseigne(E, pid + "_s", rnd.choice(["BROYEUSE À NORMES", "CERFA : BROYÉ", "NORMES STUPIDES ICI"]),
+              (0, -2.1 * s, 3.0 * s), 5.5 * s, r, bg="#C8102E", fg="#FFFDF7", size=0.55 * s)
+    return r
+
+
+def g_normes_abrogees(E, pid, x, y, rnd, th, grand):
+    """Cimetière de panneaux d'interdiction arrachés, avec le compteur du maire."""
+    r = E.empty(pid, (x, y, 0), rnd.uniform(-20, 20))
+    for k in range(rnd.randint(6, 10)):
+        pa = E.empty(pid + f"_pn{k}", (rnd.uniform(-4, 4), rnd.uniform(-3, 3), 0), rnd.uniform(0, 360), r)
+        pa.rotation_euler.x = math.radians(rnd.uniform(-60, 60))
+        E.box(pid + f"_mat{k}", (0.15, 0.15, 3.0), (0, 0, 1.5), E.mat("#9AA0A8", 0.4, metal=0.6), pa)
+        E.cyl(pid + f"_disq{k}", 0.8, 0.08, (0, -0.1, 3.0), E.mat("#FFFDF7", 0.4), pa, rot=(90, 0, 0), seg=20)
+        E.torus(pid + f"_bord{k}", 0.72, 0.1, (0, -0.16, 3.0), E.mat("#C8102E", 0.4), pa, rot=(90, 0, 0), seg=20, ring=6)
+    _enseigne(E, pid + "_s", rnd.choice(["NORMES ABROGÉES : 12 000", "PANNEAUX INUTILES", "INTERDIT D'INTERDIRE"]),
+              (0, -3.8, 4.2), 8, r, bg="#0B1B3F", fg="#F6C445", size=0.7)
+    return r
+
+
+# — Durifville : antennes vers l'univers, ciel de planètes
+def g_antenne(E, pid, x, y, rnd, th, grand):
+    r = E.empty(pid, (x, y, 0), rnd.uniform(0, 360))
+    h = rnd.uniform(6, 10) * (1.6 if grand else 1)
+    E.cyl(pid + "_mat", 0.5, h, (0, 0, h / 2), E.mat("#F5E9FF", 0.3), r, seg=12)
+    pa = E.empty(pid + "_par", (0, 0, h), 0, r)
+    pa.rotation_euler.x = math.radians(-40)
+    E.sphere(pid + "_bol", h * 0.35, (0, 0, 0), E.mat("#F5E9FF", 0.25, metal=0.4), pa, scale=(1, 1, 0.3))
+    E.cyl(pid + "_tige", 0.12, h * 0.4, (0, 0, h * 0.25), E.mat("#B983FF", 0.3), pa, seg=8)
+    E.sphere(pid + "_cap", 0.45, (0, 0, h * 0.46), E.mat("#7BE07B", 0.2, 6.0), pa)
+    _enseigne(E, pid + "_s", rnd.choice(["ALLÔ L'UNIVERS", "RÉSEAU COSMIQUE", "5G GALACTIQUE"]), (0, -1.2, 2.6), 6, r,
+              bg="#4B2A8C", fg="#FFE066", size=0.6)
+    return r
+
+
+def ciel_cosmique(E):
+    """Planètes et champ d'étoiles (une seule maille pour les étoiles : rendu léger)."""
+    for nom, rad, loc, col, anneau in (("planete_rose", 46, (-260, 520, 190), "#FF8FD8", True),
+                                       ("planete_bleue", 26, (300, 470, 240), "#7FDBFF", False),
+                                       ("lune_or", 16, (70, 600, 320), "#FFE066", False)):
+        E.sphere(nom, rad, loc, E.mat(col, 0.4, 1.4), None)
+        if anneau:
+            E.torus(nom + "_anneau", rad * 1.7, rad * 0.08, loc, E.mat("#FFE7FF", 0.3, 1.6), None, rot=(70, 0, 25),
+                    seg=64, ring=6)
+    rnd = random.Random(7)
+    bm = bmesh.new()
+    for _ in range(260):
+        az, el = rnd.uniform(-80, 260), rnd.uniform(12, 75)
+        d = rnd.uniform(560, 700)
+        c = (d * math.cos(math.radians(el)) * math.cos(math.radians(az)),
+             d * math.cos(math.radians(el)) * math.sin(math.radians(az)), d * math.sin(math.radians(el)))
+        bmesh.ops.create_icosphere(bm, subdivisions=1, radius=rnd.uniform(0.8, 2.2),
+                                   matrix=__import__("mathutils").Matrix.Translation(c))
+    E._finish("etoiles", bm, E.mat("#FFFFFF", 0.3, 12.0), (0, 0, 0), (0, 0, 0), None, False)
+
+
 GEN = {k[2:]: v for k, v in globals().items() if k.startswith("g_")}
 
 
@@ -860,9 +1035,38 @@ def monument(E, ville, th, maire):
         _enseigne(E, "monument_s", mon["socle"], (0, -1.6, 5), 12, r, bg="#2B2B2B", fg="#F4EBDD", size=1.3)
         for i, sx in enumerate((-40, 40, -64, 64)):
             g_eolienne(E, f"monument_eol{i}", sx, 18 + i * 6, random.Random(i), th, True).parent = r
+    elif t == "marches":                   # Lisnardville : montée des marches, tapis rouge, statue tout en haut
+        r = E.empty("monument", (at[0], at[1], 0), 0)
+        pierre = mat_brique(E, mon["couleur"])
+        for k in range(8):
+            E.box(f"monument_m{k}", (40 - k * 1.2, 3.0, 1.0), (0, -27 + k * 3.0, 0.5 + k * 1.0), pierre, r)
+            E.box(f"monument_tap{k}", (8, 3.02, 1.04), (0, -27 + k * 3.0, 0.5 + k * 1.0), E.mat("#B3122E", 0.7), r)
+        E.box("monument_tapsol", (8, 14, 0.06), (0, -36, 0.04), E.mat("#B3122E", 0.7), r)
+        E.box("monument_fond", (56, 3, 32), (0, 12, 16), pierre, r)
+        _enseigne(E, "monument_s", mon["socle"], (0, 10.3, 28), 44, r, bg="#0B1B3F", fg="#F6C445", size=2.4)
+        for sx in (-1, 1):
+            for k in range(4):
+                _palmier(E, f"monument_palm{sx}{k}", sx * (24 + (k % 2) * 4), -30 + k * 9, random.Random(k), r, h=14)
+            for k in range(5):
+                E.cyl(f"monument_pot{sx}{k}", 0.25, 2.0, (sx * 5, -40 + k * 3.2, 1.0), E.mat("#F6C445", 0.2, metal=0.9),
+                      r, seg=10)
+        look = dict(maire or {})
+        look.update(id="monument_st", at=[at[0], at[1] - 2, 8.0], rot=0, scale=6.0, faces=["fier"], hand_up=True,
+                    sash=False)
+        for k in ("skin", "shirt", "pants", "hair_color", "tie", "beard_color"):
+            look[k] = "#E8B923"
+        look.pop("parent", None)
+        E.p_char(look)
+        for o in bpy.data.objects:          # statue dorée, comme une récompense de festival
+            if o.name.startswith("monument_st") and o.type == "MESH" and "face" not in o.name:
+                o.data.materials[0] = E.mat("#E8B923", 0.25, metal=0.9)
+        g_broyeuse(E, "monument_broy", 44, 140, random.Random(4), th, True).scale = (1.6, 1.6, 1.6)
     if ville == "durifville":
         g_pyramide(E, "monument_pyr", -48, 150, random.Random(1), th, True)
         g_ovni(E, "monument_ovni", 30, 140, random.Random(2), th, True)
+        ciel_cosmique(E)
+    if ville == "bardellaville":
+        g_fer_geant(E, "monument_fer", 40, 136, random.Random(5), th, True).scale = (2.2, 2.2, 2.2)
     if ville == "rinerville":
         g_podium(E, "monument_pod", 44, 140, random.Random(3), th, True).scale = (3, 3, 3)
 
@@ -882,13 +1086,13 @@ def construire(p, E):
     for gx in range(-126, 127, pas):
         for gy in range(-126, 168, pas):
             x, y = gx + rnd.uniform(-2.5, 2.5), gy + rnd.uniform(-2.5, 2.5)
-            if abs(x) < 46 and 100 < y < 150:          # place du monument
+            if abs(x) < 46 and (84 if th["monument"]["type"] == "marches" else 100) < y < 150:   # place du monument
                 continue
             if not _libre(x, y, 6.5) or rnd.random() < 0.18:
                 continue
             grand = y > 72 or abs(x) > 84
             nom = rnd.choices(gens, poids)[0]
-            if not grand and nom in ("drapeau_geant", "tour_hologramme", "eolienne", "ovni") and rnd.random() < 0.5:
+            if not grand and nom in ("drapeau_geant", "tour_hologramme", "eolienne", "ovni", "yacht", "fer_geant") and rnd.random() < 0.5:
                 nom = "immeuble"
             try:
                 lot = GEN[nom](E, f"lot{n}", x, y, rnd, th, grand)
@@ -927,6 +1131,8 @@ def finition(E, ville=""):
             continue
         if nm == "ground":
             o.data.materials[0] = mat_tatami(E) if th.get("tatami") else mat_plots(E, sol, 1.0, cosmos=th.get("cosmos", False))
+        elif "_walk" in nm and th.get("tapis"):
+            o.data.materials[0] = mat_plots(E, "#B3122E", 0.9)
         elif "_walk" in nm or nm.endswith("_island"):
             o.data.materials[0] = mat_plots(E, hexa, 0.9)
         elif (nm.endswith("_body") and nm.startswith(("bld", "commerce", "boutique", "shop"))) or \

@@ -37,14 +37,14 @@ LOG = config.ROOT / "state" / "auteur_log.json"
 NOTE_MIN = float(config.get("AUTEUR_NOTE_MIN") or 8.0)
 
 PREFIX = {"zemmourville": "zmv", "marineville": "mrv", "bardellaville": "bdv", "glucksmannville": "glv",
-          "melenchonville": "mlv", "macronville": "mcv", "rinerville": "rnv", "durifville": "dfv"}
+          "melenchonville": "mlv", "macronville": "mcv", "rinerville": "rnv", "durifville": "dfv", "lisnardville": "lsv"}
 NAMES = {"bardellaville": "Bardella", "melenchonville": "Mélenchon", "macronville": "Macron", "zemmourville": "Zemmour",
          "marineville": "Marine Le Pen", "glucksmannville": "Glucksmann", "durifville": "Sylvain Durif",
-         "rinerville": "Teddy Riner"}
+         "rinerville": "Teddy Riner", "lisnardville": "David Lisnard"}
 RIVAL_CAMP = {"melenchonville": "le RN de Bardella", "bardellaville": "les Insoumis de Mélenchon",
               "glucksmannville": "les Insoumis", "macronville": "le RN et les gilets jaunes",
               "zemmourville": "le RN de Marine", "marineville": "les zemmouriens", "durifville": "les macronistes",
-              "rinerville": "le RN de Bardella"}
+              "rinerville": "le RN de Bardella", "lisnardville": "les Insoumis"}
 PRODUCT = {"melenchonville": "absurde-melenchon", "bardellaville": "absurde-bardella",
            "glucksmannville": "absurde-glucksmann", "macronville": "absurde-macron", "zemmourville": "absurde-zemmour",
            "marineville": "absurde-marine"}
@@ -191,7 +191,7 @@ Réponds en JSON strict : {"notes": [{"version": 0, "drole": n, "loi": n, "escal
 REFERENCES_V6 = ["rinerville/rnv-v001", "bardellaville/bdv-v001"]
 V6 = SCRIPTS / "bank_v6"
 MAIN_V6 = ["macronville", "melenchonville", "bardellaville", "glucksmannville", "marineville", "zemmourville",
-           "rinerville"]
+           "rinerville", "durifville", "lisnardville"]
 
 
 def log(m):

@@ -27,7 +27,8 @@ TEXT_PROPS = {"sign", "screen", "gps", "text3d", "banner", "scroll", "bus"}
 STYLES = {
     "bardellaville": {"sky": "#9CC9F2", "ground": "#8FB477", "mairie": "#F3E7D3", "mairie_style": "mairie",
                       "bld": ["#E8D8BF", "#D9E2EA", "#EBD3C8", "#F0E3C8"], "sign_bg": "#FFFDF7",
-                      "signature": [{"type": "ring_light", "radius": 4.5, "height": 4.0, "emit": 20}]},
+                      "signature": [{"type": "sign", "w": 6, "h": 2.4, "z": 3,
+                                     "lines": [{"text": "ZÉRO PLI", "size": 0.6}]}]},
     "melenchonville": {"sky": "#F2C9A0", "ground": "#9FA978", "mairie": "#E9D2C0", "mairie_style": "classic",
                        "bld": ["#D9B8A3", "#E6CDB5", "#C9A58C", "#EBD9C6"], "sign_bg": "#7A1E2C", "sun_color": "#FFD9B0",
                        "signature": [{"type": "tribune", "scale": 2.2, "color": "#7A1E2C"}]},
@@ -50,6 +51,9 @@ STYLES = {
     "rinerville": {"sky": "#BFE0FF", "ground": "#8FC07A", "mairie": "#F4F4F4", "mairie_style": "modern",
                    "bld": ["#E9EEF5", "#F6F1E7", "#DDE7F2", "#F0F0F0"], "sign_bg": "#1649FF",
                    "signature": [{"type": "sign", "w": 6, "h": 2.4, "z": 3, "lines": [{"text": "TATAMI MUNICIPAL", "size": 0.5}]}]},
+    "lisnardville": {"sky": "#9CD3FF", "ground": "#8FB477", "mairie": "#FFF6E6", "mairie_style": "classic",
+                     "bld": ["#F4EBDD", "#FFFDF7", "#F2D6C1", "#E9DCC8"], "sign_bg": "#B3122E",
+                     "signature": [{"type": "sign", "w": 6, "h": 2.4, "z": 3, "lines": [{"text": "ZÉRO NORME", "size": 0.6}]}]},
 }
 
 # Spots (centres des scènes de gag). La caméra arrive toujours par le sud (-Y) : couloirs dégagés.

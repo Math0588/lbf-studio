@@ -29,6 +29,9 @@ PEOPLE = {
     "zemmourville": "Éric Zemmour",
     "marineville": "Marine Le Pen",
     "glucksmannville": "Raphaël Glucksmann",
+    "rinerville": "Teddy Riner",
+    "durifville": "Sylvain Durif",
+    "lisnardville": "David Lisnard",
 }
 UA = "LeBordelFrancais-veille/1.0 (lecteur RSS)"
 INBOX = config.ROOT / "inbox"

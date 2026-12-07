@@ -13,18 +13,18 @@ import hashlib
 
 NAMES = {"bardellaville": "Bardella", "melenchonville": "Mélenchon", "macronville": "Macron",
          "zemmourville": "Zemmour", "marineville": "Marine", "glucksmannville": "Glucksmann",
-         "durifville": "Durif", "rinerville": "Teddy Riner"}
+         "durifville": "Durif", "rinerville": "Teddy Riner", "lisnardville": "Lisnard"}
 CITIES = {"bardellaville": "Bardellaville", "melenchonville": "Mélenchonville", "macronville": "Macronville",
           "zemmourville": "Zemmourville", "marineville": "Marineville", "glucksmannville": "Glucksmannville",
-          "durifville": "Durifville", "rinerville": "Rinerville"}
+          "durifville": "Durifville", "rinerville": "Rinerville", "lisnardville": "Lisnardville"}
 
 # Rivalités : chaque vidéo provoque le camp d'en face (débat en commentaires), jamais d'insulte envers des électeurs.
 RIVAL = {"melenchonville": "bardellaville", "bardellaville": "melenchonville", "glucksmannville": "melenchonville",
-         "durifville": "macronville", "rinerville": "bardellaville",
+         "durifville": "macronville", "rinerville": "bardellaville", "lisnardville": "melenchonville",
          "zemmourville": "marineville", "marineville": "zemmourville", "macronville": "bardellaville"}
 FANS = {"melenchonville": "insoumis", "bardellaville": "pro-Bardella", "macronville": "macronistes",
         "glucksmannville": "fans de Glucksmann", "zemmourville": "zemmouriens", "marineville": "pro-Marine",
-        "durifville": "disciples cosmiques", "rinerville": "fans de Teddy"}
+        "durifville": "disciples cosmiques", "rinerville": "fans de Teddy", "lisnardville": "pro-Lisnard"}
 HOOKS_CAMP = ["LES {fans} VONT HURLER", "LES {fans} VONT PLEURER", "LES {fans} : RESPIREZ",
               "{fans}, NE REGARDEZ PAS", "LES {rivaux} VONT ADORER"]
 HOOKS_SHORT = [
@@ -58,7 +58,7 @@ CAPTION_OPENERS = [
 ]
 NEXT = {"bardellaville": "macronville", "macronville": "melenchonville", "melenchonville": "zemmourville",
         "zemmourville": "marineville", "marineville": "glucksmannville", "glucksmannville": "durifville",
-        "durifville": "rinerville", "rinerville": "bardellaville"}
+        "durifville": "rinerville", "rinerville": "lisnardville", "lisnardville": "bardellaville"}
 
 
 def _pick(seq, key: str, salt: str):

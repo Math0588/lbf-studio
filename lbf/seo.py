@@ -36,10 +36,12 @@ PEOPLE = {
                    "avec": "ses disciples", "tags": ["sylvaindurif", "christcosmique"]},
     "rinerville": {"nom": "Teddy Riner", "full": "Teddy Riner", "parti": "le judo", "parti_long": "le judo français",
                    "avec": "le tatami", "tags": ["teddyriner", "judo"]},
+    "lisnardville": {"nom": "Lisnard", "full": "David Lisnard", "parti": "Nouvelle Énergie",
+                     "parti_long": "Nouvelle Énergie", "avec": "Nouvelle Énergie", "tags": ["davidlisnard", "lisnard"]},
 }
 CITY = {"bardellaville": "Bardellaville", "marineville": "Marineville", "macronville": "Macronville",
         "melenchonville": "Mélenchonville", "zemmourville": "Zemmourville", "glucksmannville": "Glucksmannville",
-        "durifville": "Durifville", "rinerville": "Rinerville"}
+        "durifville": "Durifville", "rinerville": "Rinerville", "lisnardville": "Lisnardville"}
 ROTATING = ["presidentielle2027", "humour", "parodie"]
 
 FIRST_LINES = [
@@ -62,7 +64,7 @@ QUESTIONS = [
 SHARES = ["Envoie ça à ton pote qui vote {nom}.", "Envoie ça à quelqu'un qui défend {nom} à chaque repas de famille."]
 NEXT = {"bardellaville": "macronville", "macronville": "melenchonville", "melenchonville": "zemmourville",
         "zemmourville": "marineville", "marineville": "glucksmannville", "glucksmannville": "durifville",
-        "durifville": "rinerville", "rinerville": "bardellaville"}
+        "durifville": "rinerville", "rinerville": "lisnardville", "lisnardville": "bardellaville"}
 
 
 def _pick(seq, key: str, salt: str):

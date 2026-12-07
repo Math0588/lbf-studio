@@ -25,7 +25,7 @@ from . import config, db, editorial, gagmatrix, planner_v2 as planner, produce, 
 OWNER = f"{socket.gethostname()}:{os.getpid()}"
 LOCK = config.DATA / "worker.lock"
 CITY_ORDER = ["bardellaville", "macronville", "melenchonville", "zemmourville", "marineville", "glucksmannville",
-              "durifville", "rinerville"]
+              "durifville", "rinerville", "lisnardville"]
 MAX_ATTEMPTS = 2
 
 

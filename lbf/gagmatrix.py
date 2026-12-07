@@ -50,7 +50,8 @@ RESSORTS = [
     "comparaison : la même situation dans la ville voisine, en une phrase",
 ]
 NAMES = {"bardellaville": "Bardella", "melenchonville": "Mélenchon", "macronville": "Macron",
-         "zemmourville": "Zemmour", "marineville": "Marine", "glucksmannville": "Glucksmann"}
+         "zemmourville": "Zemmour", "marineville": "Marine", "glucksmannville": "Glucksmann",
+         "rinerville": "Teddy Riner", "durifville": "Durif", "lisnardville": "Lisnard"}
 
 
 BANNED = ("écart", "ecart", "non sourc", "exclu", "à exclure", "a exclure", "non utilis", "ne pas utiliser",
