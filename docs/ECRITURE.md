@@ -4,6 +4,8 @@ Format « Dans cette ville » (narrateur sans prénom, « moi »), 3 épisodes p
 Modèle à imiter : `content/scripts/claude/lot_2026-12-01.py`. Contrôle : `python -m tools.ecrire_v6 <lot>` puis `--write`.
 
 - Sujet : un moment réel et très connu du politicien (buzz récent ou culte), une phrase « fait » sourcée (2 sources).
+  Priorité aux phrases cultes que tout le monde connaît déjà (nos chiffres : « Ça m'en touche une », « Lâchez-moi
+  les baskets », « Je bats n'importe qui » ≈ 1 200 vues ; sujets moins connus ≈ 200). Le titre = la phrase culte.
 - Accroche ≤ 14 mots : « Dans cette ville, [loi absurde] est interdit / obligatoire. » + panneau de la loi.
 - Mot-gag dès les 3 premières phrases, puis ≥ 6 fois. « Pourquoi ? » avant la 8e phrase. « Puis le maire annonce le
   pire ». « Tout le monde était cuit. Sauf moi. J'avais un plan. » « Puis X. Puis Y. Puis Z. » Compteurs chiffrés.
