@@ -9,10 +9,9 @@ from PIL import Image, ImageDraw, ImageFont
 from . import config
 
 BLUE, WHITE, RED, INK = (22, 73, 255), (255, 253, 247), (239, 35, 60), (17, 24, 39)
-YELLOW, BLACK, GREEN, PURPLE = (255, 214, 0), (12, 12, 14), (0, 170, 90), (120, 40, 220)
-# chaque vidéo a sa couverture : couleur du bandeau (fond, accent, texte) et place du titre changent
-VARIANTES = [(BLUE, RED, WHITE), (RED, YELLOW, WHITE), (YELLOW, RED, BLACK), (BLACK, YELLOW, YELLOW),
-             (PURPLE, YELLOW, WHITE), (GREEN, BLACK, WHITE)]
+BLACK, YELLOW = (12, 12, 14), (255, 214, 0)
+# thème de la marque gardé (bandeau bleu, accent rouge) : la variété vient de l'image, tirée au sort par vidéo
+VARIANTES = [(BLUE, RED, WHITE)]
 
 
 def _fit(draw, text, font_file, max_w, start=150, min_size=60):
@@ -27,7 +26,7 @@ def _fit(draw, text, font_file, max_w, start=150, min_size=60):
 
 def make_cover(still: Path, title: str, kicker: str, out: Path, variant: int = 0) -> Path:
     fond, accent, encre = VARIANTES[variant % len(VARIANTES)]
-    haut = (variant // len(VARIANTES)) % 2 == 1      # titre en haut une fois sur deux
+    haut = False
     img = Image.open(still).convert("RGB").resize((1080, 1920))
     d = ImageDraw.Draw(img)
     words = title.upper().split()
