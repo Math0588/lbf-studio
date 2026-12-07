@@ -450,6 +450,27 @@ def city_set_v3(city: str, seed: str, script: dict) -> dict:
     return {"city": city, "version": 3, "generated": True, "mood": mood, "set": out}
 
 
+def _cover_still(script, shots, events):
+    """Couverture v6 : jamais le même plan d'une vidéo à l'autre (le héros en gros plan partout tuait la grille).
+    On tourne entre l'explosion, le maire qui annonce le pire, le maire au micro (le fait réel) et sa fuite."""
+    segs = {s["id"]: s["text"] for s in script.get("narration_segments", [])}
+
+    def shot_of(pred):
+        return next((sh["id"] for sh in shots if any(pred(segs.get(n, "")) for n in sh.get("narration_ids", []))), None)
+    cands = []
+    ex = next((e for e in events if e.get("type") == "explosion" and e.get("shot")), None)
+    if ex:
+        cands.append({"shot": ex["shot"], "at": min(0.95, ex.get("at", 0.3) + 0.12)})
+    for pred, at in ((lambda t: "le pire" in t, 0.55), (lambda t: t.startswith("Pourquoi"), 0.5)):
+        sid = shot_of(pred)
+        if sid:
+            cands.append({"shot": sid, "at": at})
+    if len(shots) >= 4:
+        cands.append({"shot": shots[-3]["id"], "at": 0.6})          # la chute ou la fuite du maire
+    pick = cands[sum(map(ord, script["id"])) % len(cands)] if cands else {"shot": shots[0]["id"], "at": 0.6}
+    return {"name": "still_cover", **pick}
+
+
 def plan(script: dict) -> dict:
     city = script["city"]
     ensure_set_v2(city)
@@ -754,7 +775,7 @@ def plan(script: dict) -> dict:
     shots[-1]["keys"] = [{"t": 0, "loc": [10, -40, 14], "look": [0, -10, 3]}, {"t": 1, "loc": [12, -62, 46], "look": [0, -5, 2]}]
     shots[-1]["lens"] = 24
     shots[-1]["tail"] = 1.0
-    num = re.search(r"e(\d+)$", script["id"])
+    num = re.search(r"(\d+)$", script["id"])
     ep = {
         "city_set": city_set_v3(city, script["id"], script) if script.get("format_v6") else None,
         "id": script["id"], "version": 2, "city_id": city, "season": 1,
@@ -773,7 +794,8 @@ def plan(script: dict) -> dict:
         "partage": script.get("partage") if v6 else None,
         "loi": next((g.get("texte") for g in (script["scenes"][0].get("gags") or []) if g.get("type") == "panneau"), None)
         if v6 and script.get("scenes") else None,
-        "stills": [{"name": "still_cover", "shot": shots[0]["id"], "at": 0.6}], "cover_still": "still_cover",
+        "stills": [_cover_still(script, shots, events) if v6 else {"name": "still_cover", "shot": shots[0]["id"], "at": 0.6}],
+        "cover_still": "still_cover", "cover_variant": sum(map(ord, script["id"])) % 12,
         "cta_primary": script.get("cta_primary"), "cta_commercial": script.get("cta_commercial"),
         "sources": script.get("sources", []), "claims": script.get("claims", []), "product_ids": [PRODUCT],
         "disclosure": "", "editorial_status": "scripted", "render_profile": "final", "scheduled_at": None,

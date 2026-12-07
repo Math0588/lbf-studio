@@ -214,7 +214,7 @@ def produce(ep_path: Path, profile: str = "final", log=print) -> dict:
         pub = out / "publication"
         pub.mkdir(exist_ok=True)
         cover.make_cover(still, ep["title_cover"], f"{ep['city_name']} · ép. {ep['episode_number']}",
-                         pub / "cover.jpg")
+                         pub / "cover.jpg", variant=ep.get("cover_variant", 0))
         shutil.copy(mp4, pub / "video.mp4")
         cap = ep["caption"]
         if tl.get("voice", {}).get("engine") == "elevenlabs" and "elevenlabs" not in cap.lower():
