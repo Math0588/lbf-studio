@@ -1299,6 +1299,38 @@ def setup_world(mood, profile):
         rim.rotation_euler = (math.radians(65), 0, math.radians(200))
 
 
+FILL = {"energie": 20.0}       # lumière d'appoint des visages (réglée par l'ambiance : mood["fill"], LBF_FILL)
+
+
+def _appoint(cam, name, f0, f1):
+    """Lumière d'appoint douce attachée à la caméra, allumée seulement pendant son plan : les visages en gros
+    plan ne tombent plus dans l'ombre grise (ciel couvert, contre-jour). Sans ombre : ne coûte presque rien."""
+    e = FILL["energie"]
+    if e <= 0:
+        return
+    ld = bpy.data.lights.new("fill_" + name[4:], "AREA")
+    ld.shape = "DISK"
+    ld.size = 1.6
+    ld.color = rgb("#FFE9D6")
+    try:
+        ld.use_shadow = False
+    except AttributeError:
+        pass
+    lo = link(bpy.data.objects.new("fill_" + name[4:], ld), cam)
+    lo.location = (0.35, 0.45, 0.0)          # un peu au-dessus et à droite de l'objectif, tournée comme lui
+    for f, v in ((f0 - 1, 0.0), (f0, e), (f1, e), (f1 + 1, 0.0)):
+        if f < 0:
+            continue
+        ld.energy = v
+        ld.keyframe_insert("energy", frame=f)
+    try:
+        for fc in _fcurves(ld):
+            for kp in fc.keyframe_points:
+                kp.interpolation = "CONSTANT"
+    except Exception:
+        pass
+
+
 def _camera(name, keys, lens, f0, f1, parent, profile, dof=True, fstop=5.6, interp="BEZIER", shake=0.0, dutch=0.0):
     """Une caméra animée sur les images [f0, f1] (clés « t » de 0 à 1). shake : caméra à l'épaule (bruit sur la
     position et le point visé) ; dutch : angle penché en degrés (le haut de l'image suit l'axe Z du point visé)."""
@@ -1345,6 +1377,10 @@ def _camera(name, keys, lens, f0, f1, parent, profile, dof=True, fstop=5.6, inte
                         m.phase = (hash(name) % 50) + 7 * fc.array_index
         except Exception as e:
             print("caméra à l'épaule ignorée :", e)
+    try:
+        _appoint(cam, name, f0, f1)
+    except Exception as e:
+        print("lumière d'appoint ignorée :", e)
     return cam
 
 
@@ -2005,6 +2041,7 @@ def main():
         fn(p)
     if STYLE["brique"]:
         monde.finition(E, job.get("mood", {}).get("ville", ""))
+    FILL["energie"] = float(os.environ.get("LBF_FILL", job.get("mood", {}).get("fill", 20.0)))
     starts = build_cameras(job["shots"], profile)
     total = bpy.context.scene.frame_end
     apply_orbits(total)
