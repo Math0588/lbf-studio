@@ -10,6 +10,7 @@ from __future__ import annotations
 import glob
 import html
 import json
+import os
 import re
 import subprocess
 import sys
@@ -143,6 +144,17 @@ def main() -> int:
           "## Légende", "", info.get("legende") or "(introuvable)", "",
           "## Voix (transcription)", "", transcription or "(aucune)", "",
           "## Texte à l'écran (OCR)", "", ecran or "(aucun)", ""]
+    if video:                                   # ambiance sonore, comparée à une vidéo LBF (COMPARER_VIDEO)
+        try:
+            from tools import son_reel
+            md += ["## Son (mesures, aucun audio gardé)", "", f"![courbes]({code}_son.png)", ""]
+            md += son_reel.resume_md(f"Reel {code}", son_reel.analyser(video, dest / f"{code}_son.png"))
+            cmp_v = Path(os.environ.get("COMPARER_VIDEO", ""))
+            if cmp_v.is_file():
+                md += [f"![courbes LBF]({code}_son_lbf.png)", ""]
+                md += son_reel.resume_md(f"LBF {cmp_v.name}", son_reel.analyser(cmp_v, dest / f"{code}_son_lbf.png"))
+        except Exception as e:
+            info["erreur_son"] = repr(e)
     erreurs = {k: v for k, v in info.items() if k.startswith("erreur")}
     if erreurs:
         md += ["## Erreurs", "", "```", json.dumps(erreurs, ensure_ascii=False, indent=1), "```", ""]
