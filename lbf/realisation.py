@@ -495,6 +495,32 @@ def r_suivi(c, mv, obs=(), couche=False):
             "check": False}
 
 
+def _cam_a(pl: dict, u: float) -> list:
+    """Position de la caméra à la fraction u du plan (interpolation entre les clés)."""
+    ks = pl["keys"]
+    if u <= ks[0]["t"]:
+        return ks[0]["loc"]
+    for k0, k1 in zip(ks, ks[1:]):
+        if u <= k1["t"]:
+            w = (u - k0["t"]) / max(1e-6, k1["t"] - k0["t"])
+            return [k0["loc"][i] + (k1["loc"][i] - k0["loc"][i]) * w for i in range(3)]
+    return ks[-1]["loc"]
+
+
+def loin(pl: dict, sujet: "Perso | None", mobiles: list, a: float, b: float, marge: float = 1.3) -> bool:
+    """La caméra reste à distance du sujet pendant tout le plan, même s'il marche vers elle (sinon elle finit
+    dans sa tête)."""
+    if not sujet or sujet.count:
+        return True
+    for j in range(7):
+        u = j / 6
+        o = deplace(sujet, mobiles, a + (b - a) * u)
+        c = _cam_a(pl, u)
+        if math.hypot(c[0] - o.x, c[1] - o.y) < marge * o.s and c[2] < o.z0 + 3.4 * o.s:
+            return False
+    return True
+
+
 def cale(pl: dict, mv: dict, a: float, b: float) -> dict:
     """Recale les clés d'un plan qui suit un déplacement sur le temps réel du déplacement : la caméra attend
     le départ, bouge au même rythme que le personnage, puis s'arrête avec lui."""
@@ -764,8 +790,9 @@ def appliquer(ep: dict, tl: dict, log=print) -> dict:
             obs = obstacles({k: deplace(v, mobiles, tm) for k, v in persos.items()}, scene)
             ctx = Ctx(sujet if sujet != "foule" else heros_t, autre, scene, r2, pd, st, beat)
             pl, nom = None, None
+            sujet_id = sujet.id if isinstance(sujet, Perso) else ""
             mv = next((m for m in mobiles if m["a"] < b - 0.05 and m["b"] > a + 0.05
-                       and (m["id"] in (heros.id, maire.id if maire else "") or m["type"] == "move")), None)
+                       and (m["id"] in (heros.id, maire.id if maire else "", sujet_id) or m["type"] == "move")), None)
             if mv:
                 vu = _sur_plan(mv, a, b)
                 cible = persos.get(mv["id"]) or heros
@@ -819,14 +846,14 @@ def appliquer(ep: dict, tl: dict, log=print) -> dict:
                     if nom == "foule" and foule:
                         sauf.add(foule.id)
                     if pl and (nom in SANS_VISAGE or devant(ctx.sujet, pl["keys"][0]["loc"])) \
-                            and degage(pl, obs, sauf):
+                            and degage(pl, obs, sauf) and loin(pl, persos.get(ctx.sujet.id), mobiles, a, b):
                         break
                     pl = None
                 if not pl:                         # secours : gros plan, puis plan moyen, puis le cadrage d'origine
                     ctx.sujet = sujet if sujet != "foule" else heros_t
                     for nom in ("gros_plan", "plan_moyen", "push_visage"):
                         pl = RECETTES[nom](ctx)
-                        if degage(pl, obs, {ctx.sujet.id}):
+                        if degage(pl, obs, {ctx.sujet.id}) and loin(pl, persos.get(ctx.sujet.id), mobiles, a, b):
                             break
                     else:
                         nom, pl = "origine", {"keys": sh["keys"], "lens": sh.get("lens", 30),
