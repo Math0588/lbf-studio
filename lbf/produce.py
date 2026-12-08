@@ -100,13 +100,17 @@ def bornes_morceaux(job: dict, n: int) -> list:
 
 
 def rendre_morceau(job_path: Path, k: int, n: int, dest: Path, log=print) -> dict:
-    """Rend le morceau k sur n (images [début, fin]) sur cette machine, puis le range dans dest/ : une vidéo
-    quasi sans perte (c<k>.mkv) + la liste des numéros d'images (c<k>.json) ; le morceau 0 rend aussi les images
-    fixes (couverture)."""
+    """Rend le morceau k sur n sur cette machine, puis le range dans dest/ : une vidéo quasi sans perte (c<k>.mkv)
+    + la liste des numéros d'images (c<k>.json) ; le morceau 0 rend aussi les images fixes (couverture).
+    Les morceaux sont entrelacés (le morceau k rend une image sur n, décalée de k) : chaque machine reçoit autant
+    de plans larges chargés que de gros plans légers, et elles finissent ensemble (en tranches consécutives,
+    les temps allaient du simple au double)."""
     job = json.loads(Path(job_path).read_text(encoding="utf-8"))
-    a, b = bornes_morceaux(job, n)[k]
+    n = len(bornes_morceaux(job, n))
+    step = _pas(job)
+    a, b = 1 + k * step, bornes_morceaux(job, n)[-1][1]
     base = Path(job["out_dir"])
-    job.update(frame_range=[a, b], out_dir=str(base.with_name(base.name + f"_c{k}")))
+    job.update(frame_range=[a, b], frame_step=n * step, out_dir=str(base.with_name(base.name + f"_c{k}")))
     if k:
         job["stills"] = []
     jp = Path(job_path).with_name(f"job_c{k}.json")
@@ -114,7 +118,8 @@ def rendre_morceau(job_path: Path, k: int, n: int, dest: Path, log=print) -> dic
     t0 = time.time()
     rep = render(jp, Path(job_path).with_name(f"blender_c{k}.log"))
     fdir = Path(job["out_dir"]) / "frames"
-    names = sorted(p.name for p in fdir.glob("f_*.png") if a <= int(p.stem[2:]) <= b)
+    names = sorted(p.name for p in fdir.glob("f_*.png")
+                   if a <= int(p.stem[2:]) <= b and (int(p.stem[2:]) - a) % (n * step) == 0)
     dest.mkdir(parents=True, exist_ok=True)
     seq = fdir.parent / "seq"
     shutil.rmtree(seq, ignore_errors=True)
@@ -129,7 +134,7 @@ def rendre_morceau(job_path: Path, k: int, n: int, dest: Path, log=print) -> dic
     if k == 0:
         for st in Path(job["out_dir"]).glob("*.png"):
             shutil.copy(st, dest / st.name)
-    log(f"[rendu] morceau {k + 1}/{n} : images {a}-{b} ({len(names)} rendues) en {rep['wall_s']} s")
+    log(f"[rendu] morceau {k + 1}/{n} : images {a}-{b} une sur {n * step} ({len(names)} rendues) en {rep['wall_s']} s")
     return rep
 
 

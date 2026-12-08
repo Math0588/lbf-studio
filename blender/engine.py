@@ -1302,12 +1302,17 @@ def setup_world(mood, profile):
 FILL = {"energie": 20.0}       # lumière d'appoint des visages (réglée par l'ambiance : mood["fill"], LBF_FILL)
 
 
-def _appoint(cam, name, f0, f1):
+def _appoint(cam, name, f0, f1, keys=()):
     """Lumière d'appoint douce attachée à la caméra, allumée seulement pendant son plan : les visages en gros
-    plan ne tombent plus dans l'ombre grise (ciel couvert, contre-jour). Sans ombre : ne coûte presque rien."""
+    plan ne tombent plus dans l'ombre grise (ciel couvert, contre-jour). Sans ombre : ne coûte presque rien.
+    L'éclairement baisse comme le carré de la distance : réglée pour un gros plan (~2,9 m), elle est atténuée
+    d'autant quand la caméra s'approche (très gros plan), sinon le visage est délavé ; jamais renforcée."""
     e = FILL["energie"]
     if e <= 0:
         return
+    ds = [math.dist(k["loc"], k["look"]) for k in keys if "loc" in k and "look" in k]
+    if ds:
+        e *= max(0.25, min(1.0, (min(ds) / 2.9) ** 2))
     ld = bpy.data.lights.new("fill_" + name[4:], "AREA")
     ld.shape = "DISK"
     ld.size = 1.6
@@ -1378,7 +1383,7 @@ def _camera(name, keys, lens, f0, f1, parent, profile, dof=True, fstop=5.6, inte
         except Exception as e:
             print("caméra à l'épaule ignorée :", e)
     try:
-        _appoint(cam, name, f0, f1)
+        _appoint(cam, name, f0, f1, keys)
     except Exception as e:
         print("lumière d'appoint ignorée :", e)
     return cam
@@ -2095,6 +2100,8 @@ def main():
         sc.frame_start, sc.frame_end = fr
     if profile.get("step"):
         sc.frame_step = int(profile["step"])
+    if job.get("frame_step"):                # rendu en morceaux entrelacés (lbf/produce.py, rendre_morceau)
+        sc.frame_step = int(job["frame_step"])
     t1 = time.time()
     if not job.get("stills_only"):
         bpy.ops.render.render(animation=True)
