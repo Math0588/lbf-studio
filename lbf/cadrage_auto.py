@@ -1,5 +1,5 @@
 """Cadrage automatique avant le rendu : une petite image au début et à la fin de chaque plan (rendu rapide en
-360×640), on repère les plans ratés (un mur, une façade ou un gros objet qui bouche l'image), et on leur donne une
+180×320), on repère les plans ratés (un mur, une façade ou un gros objet qui bouche l'image), et on leur donne une
 caméra de secours vérifiée de la même façon. Ne bloque jamais la fabrication : en cas de souci, le plan reste tel quel.
 Mesure : part de l'image occupée par UNE seule couleur, hors ciel, herbe, route, trottoir, sweat et peau du héros."""
 from __future__ import annotations
@@ -37,11 +37,28 @@ def bouche(png: Path) -> float:
 
 def _secours(keys: list, i: int) -> list:
     """Caméras de secours autour du même point visé : de face en hauteur, plongée, côté."""
-    lk = keys[0]["look"]
+    lk = keys[-1]["look"]                 # (la 1re clé d'un panoramique filé regarde à côté)
     off = [(3, -14, 6), (0.5, -8, 11), (-9, -9, 5), (9, -9, 5)][i]
     a = [lk[0] + off[0], lk[1] + off[1], lk[2] + off[2]]
     b = [lk[0] + off[0] * 0.85, lk[1] + off[1] * 0.85, lk[2] + off[2] * 0.9]
     return [{"t": 0, "loc": a, "look": lk}, {"t": 1, "loc": b, "look": lk}]
+
+
+def _unites(job: dict) -> dict:
+    """Ce qu'on vérifie : chaque prise de vue (un plan entier, ou chaque plan d'une phrase découpée) et les
+    instants regardés (la caméra peut traverser un décor en route)."""
+    out = {}
+    for s in job["shots"]:
+        if s.get("parent"):
+            continue
+        if s.get("plans"):
+            for i, p in enumerate(s["plans"]):
+                a, b = p.get("a", 0.0), p.get("b", 1.0)
+                w = b - a
+                out[f"{s['id']}-p{i}"] = (s["id"], i, [a + 0.3 * w, a + 0.85 * w])
+        else:
+            out[s["id"]] = (s["id"], None, [0.35, 0.65, 0.9])
+    return out
 
 
 def _stills(job: dict, shots: list[str], out: Path, log) -> dict:
@@ -49,44 +66,57 @@ def _stills(job: dict, shots: list[str], out: Path, log) -> dict:
     j["out_dir"] = str(out)
     j["stills_only"] = True
     j["quality"] = "fast"
-    j["res"] = [360, 640]
-    j["stills"] = [{"shot": s, "at": at, "name": f"{s}_{k}.png"} for s in shots
-                   for k, at in (("a", 0.35), ("b", 0.65), ("c", 0.9))]   # la caméra peut traverser un décor en route
+    j["res"] = [180, 320]                 # la mesure se fait sur une vignette 54×96 : inutile de rendre plus grand
+    un = _unites(job)
+    j["stills"] = [{"shot": un[u][0], "at": round(at, 4), "name": f"{u}_{k}.png"} for u in shots
+                   for k, at in zip("abc", un[u][2])]
     jp = out.parent / (out.name + ".json")
     out.mkdir(parents=True, exist_ok=True)
     jp.write_text(json.dumps(j, ensure_ascii=False), encoding="utf-8")
     with open(out.parent / (out.name + ".log"), "w", encoding="utf-8") as lf:
         r = subprocess.run([config.blender_path(), "-b", "--factory-startup", "-noaudio", "--python-exit-code", "3",
                             "-P", str(config.BLENDER_ENGINE), "--", str(jp)], stdout=lf, stderr=subprocess.STDOUT,
-                           timeout=1800)
+                           timeout=min(7200, 600 + 45 * len(j["stills"])))
     if r.returncode:
         raise RuntimeError(f"Blender (cadrage) code {r.returncode}")
-    return {s: max(bouche(out / f"{s}_{k}.png") for k in "abc") for s in shots}
+    return {u: max(bouche(out / f"{u}_{k}.png") for k in "abc"[:len(un[u][2])]) for u in shots}
 
 
 def corriger(job_path: Path, log=print) -> dict:
     """Vérifie tous les plans d'un job de rendu et corrige les plans bouchés (le job est réécrit)."""
     job = json.loads(job_path.read_text(encoding="utf-8"))
     shots = {s["id"]: s for s in job["shots"] if not s.get("parent")}
+    un = _unites(job)
+
+    def cible(u):                         # le dictionnaire qui porte les clés de la prise de vue
+        sid, i, _ = un[u]
+        return shots[sid] if i is None else shots[sid]["plans"][i]
     base = job_path.parent / "cadrage"
-    scores = _stills(job, list(shots), base / "t0", log)
+    scores = _stills(job, list(un), base / "t0", log)
     bad = [s for s, v in scores.items() if v > SEUIL]
-    rep = {"plans": len(shots), "bouches": {s: round(scores[s], 2) for s in bad}, "corriges": {},
+    rep = {"plans": len(un), "bouches": {s: round(scores[s], 2) for s in bad}, "corriges": {},
            "max": sorted(((round(v, 2), s) for s, v in scores.items()), reverse=True)[:6]}
     for i in range(4):
         if not bad:
             break
-        orig = {s: shots[s]["keys"] for s in bad}
+        orig = {s: (cible(s).get("keys") or shots[un[s][0]]["keys"], cible(s).get("lens"), cible(s).get("dutch"))
+                for s in bad}
         for s in bad:
-            shots[s]["keys"] = _secours(orig[s], i)
-            shots[s]["lens"] = 26
+            c = cible(s)
+            c["keys"] = _secours(orig[s][0], i)
+            c["lens"] = 26
+            c.pop("dutch", None)
         sc2 = _stills(job, bad, base / f"t{i + 1}", log)
         still = []
         for s in bad:
             if sc2[s] <= SEUIL:
                 rep["corriges"][s] = i
             else:
-                shots[s]["keys"] = orig[s] if i < 3 else shots[s]["keys"]
+                if i < 3:
+                    c = cible(s)
+                    c["keys"], c["lens"] = orig[s][0], orig[s][1] or c["lens"]
+                    if orig[s][2]:
+                        c["dutch"] = orig[s][2]
                 still.append(s)
         bad = still
     rep["restent"] = bad

@@ -28,7 +28,7 @@ def build_job(ep: dict, timeline: dict, out: Path, profile: str) -> Path:
     dur = {s["id"]: s["dur"] for s in timeline["shots"]}
     shots = []
     for sc in ep["scenes"]:
-        shots.append({k: sc[k] for k in ("id", "keys", "lens", "parent", "dof", "fstop", "interp") if k in sc}
+        shots.append({k: sc[k] for k in ("id", "keys", "lens", "parent", "dof", "fstop", "interp", "plans") if k in sc}
                      | {"dur": dur[sc["id"]]})
     job = {"out_dir": str(out / f"render_{profile}"), "profile": profile, "mood": city.get("mood", {}),
            "set": city["set"] + ep.get("extra_set", []), "shots": shots, "events": ep.get("events", []),
@@ -67,13 +67,108 @@ def cached_render(job_path: Path) -> dict | None:
     frames = list((out_dir / "frames").glob("f_*.png"))
     if stamp.exists() and rep.exists() and stamp.read_text() == key:
         r = json.loads(rep.read_text(encoding="utf-8"))
-        if len(frames) >= r["frames"]:
+        if len(frames) >= r.get("rendus", r["frames"]):
             r["cached"] = True
             r["wall_s"] = 0
             return r
     out_dir.mkdir(parents=True, exist_ok=True)
     stamp.write_text(key)
     return None
+
+
+def job_key(job: dict) -> str:
+    return hashlib.sha1(json.dumps({k: job[k] for k in ("profile", "mood", "set", "shots", "events")},
+                                   sort_keys=True).encode()).hexdigest()
+
+
+def _pas(job: dict) -> int:
+    q = job.get("quality") if job.get("quality") in ("fast",) else job.get("profile")
+    return 2 if q == "fast" else 1
+
+
+def bornes_morceaux(job: dict, n: int) -> list:
+    """Découpe du rendu en n morceaux d'images consécutives [début, fin] (alignés sur le pas de rendu)."""
+    total = sum(max(1, int(round(s["dur"] * 30))) for s in job["shots"])
+    step = _pas(job)
+    n = max(1, min(n, total // max(step * 8, 1) or 1))
+    out, a = [], 1
+    for k in range(n):
+        b = total if k == n - 1 else 1 + step * round((total * (k + 1) / n - 1) / step) - 1
+        out.append([a, max(a, b)])
+        a = b + 1
+    return out
+
+
+def rendre_morceau(job_path: Path, k: int, n: int, dest: Path, log=print) -> dict:
+    """Rend le morceau k sur n (images [début, fin]) sur cette machine, puis le range dans dest/ : une vidéo
+    quasi sans perte (c<k>.mkv) + la liste des numéros d'images (c<k>.json) ; le morceau 0 rend aussi les images
+    fixes (couverture)."""
+    job = json.loads(Path(job_path).read_text(encoding="utf-8"))
+    a, b = bornes_morceaux(job, n)[k]
+    base = Path(job["out_dir"])
+    job.update(frame_range=[a, b], out_dir=str(base.with_name(base.name + f"_c{k}")))
+    if k:
+        job["stills"] = []
+    jp = Path(job_path).with_name(f"job_c{k}.json")
+    jp.write_text(json.dumps(job, ensure_ascii=False), encoding="utf-8")
+    t0 = time.time()
+    rep = render(jp, Path(job_path).with_name(f"blender_c{k}.log"))
+    fdir = Path(job["out_dir"]) / "frames"
+    names = sorted(p.name for p in fdir.glob("f_*.png") if a <= int(p.stem[2:]) <= b)
+    dest.mkdir(parents=True, exist_ok=True)
+    seq = fdir.parent / "seq"
+    shutil.rmtree(seq, ignore_errors=True)
+    seq.mkdir()
+    for i, nm in enumerate(names):
+        os.symlink(fdir / nm, seq / f"s_{i:05d}.png")
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", "30", "-i", str(seq / "s_%05d.png"),
+                    "-c:v", "libx264", "-preset", "veryfast", "-crf", "8", "-pix_fmt", "yuv444p",
+                    str(dest / f"c{k}.mkv")], check=True)
+    rep.update(morceau=k, morceaux=n, bornes=[a, b], noms=names, wall_s=round(time.time() - t0, 1))
+    (dest / f"c{k}.json").write_text(json.dumps(rep, ensure_ascii=False), encoding="utf-8")
+    if k == 0:
+        for st in Path(job["out_dir"]).glob("*.png"):
+            shutil.copy(st, dest / st.name)
+    log(f"[rendu] morceau {k + 1}/{n} : images {a}-{b} ({len(names)} rendues) en {rep['wall_s']} s")
+    return rep
+
+
+def assembler_morceaux(job_path: Path, src: Path, log=print) -> dict:
+    """Rassemble les morceaux rendus sur plusieurs machines : images remises à leur numéro, images fixes,
+    rapport de rendu et tampon du cache (le montage reprend comme si le rendu venait d'être fait ici)."""
+    job = json.loads(Path(job_path).read_text(encoding="utf-8"))
+    out_dir = Path(job["out_dir"])
+    fdir = out_dir / "frames"
+    shutil.rmtree(fdir, ignore_errors=True)
+    fdir.mkdir(parents=True)
+    reps = sorted((json.loads(p.read_text(encoding="utf-8")) for p in src.glob("c*.json")), key=lambda r: r["morceau"])
+    if not reps or len(reps) != reps[0]["morceaux"]:
+        raise RuntimeError(f"morceaux de rendu manquants : {len(reps)} reçu(s)")
+    for r in reps:
+        k = r["morceau"]
+        tmp = src / f"dec{k}"
+        shutil.rmtree(tmp, ignore_errors=True)
+        tmp.mkdir()
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(src / f"c{k}.mkv"), "-pix_fmt", "rgb24",
+                        "-start_number", "0", str(tmp / "s_%05d.png")], check=True)
+        got = sorted(tmp.glob("s_*.png"))
+        if len(got) < len(r["noms"]):
+            raise RuntimeError(f"morceau {k} incomplet : {len(got)}/{len(r['noms'])} images")
+        for g, nm in zip(got, r["noms"]):
+            g.replace(fdir / nm)
+        shutil.rmtree(tmp, ignore_errors=True)
+    for st in src.glob("*.png"):
+        shutil.copy(st, out_dir / st.name)
+    r0 = reps[0]
+    rendus = sum(len(r["noms"]) for r in reps)
+    rep = {k: r0.get(k) for k in ("fps", "engine", "blender", "res", "samples", "shot_starts")}
+    rep.update(frames=reps[-1]["bornes"][1], rendus=rendus, morceaux=len(reps),
+               build_s=max(r.get("build_s", 0) for r in reps), render_s=max(r.get("render_s", 0) for r in reps),
+               wall_s=max(r.get("wall_s", 0) for r in reps))
+    (out_dir / "render_report.json").write_text(json.dumps(rep, indent=2), encoding="utf-8")
+    (out_dir / "job.key").write_text(job_key(job))
+    log(f"[rendu] {len(reps)} morceaux rassemblés : {rendus} images")
+    return rep
 
 
 def fill_frames(frames_dir: Path) -> None:
@@ -128,11 +223,25 @@ def sha256(p: Path) -> str:
     return hashlib.sha256(p.read_bytes()).hexdigest()
 
 
-def produce(ep_path: Path, profile: str = "final", log=print) -> dict:
+def produce(ep_path: Path, profile: str = "final", log=print, etape: str = "tout") -> dict:
+    """etape : « tout » (d'un bout à l'autre), « preparer » (voix, réalisation, job de rendu cadré, puis arrêt :
+    le rendu se fait en morceaux sur plusieurs machines, voir rendre_morceau), « finir » (images déjà rendues et
+    rassemblées par assembler_morceaux : musique, mixage, montage, QA, publication)."""
     ep = load_episode(ep_path)
     out = config.OUTPUT / "episodes" / ep["id"]
     out.mkdir(parents=True, exist_ok=True)
     report = {"episode": ep["id"], "profile": profile, "steps": {}}
+    if etape == "finir":
+        rp = out / f"report_{profile}.json"
+        if rp.exists():
+            report = json.loads(rp.read_text(encoding="utf-8"))
+        ep = json.loads((out / "episode_realise.json").read_text(encoding="utf-8"))
+        ep["city_name"] = CITY_NAMES.get(ep["city_id"], ep["city_id"])
+        tl = json.loads((out / "timeline.json").read_text(encoding="utf-8"))
+        ed = report.get("editorial") or editorial.check(ep)
+        job = out / f"job_{profile}.json"
+        t = time.time()
+        return _suite(ep, tl, job, out, profile, report, ed, t, log)
 
     t = time.time()
     ed = editorial.check(ep)
@@ -147,6 +256,14 @@ def produce(ep_path: Path, profile: str = "final", log=print) -> dict:
     report["steps"]["voix_s"] = round(time.time() - t, 1)
     log(f"[voix] {tl['total']:.2f} s de timeline, {len(tl['segments'])} segments")
 
+    if ep.get("format_v6") and config.get("REALISATION") != "false":
+        try:                                # mise en scène « film » : plusieurs plans par phrase, persos qui jouent
+            from . import realisation
+            ep = realisation.appliquer(ep, tl, log)
+            report["realisation"] = {k: ep["realisation"][k] for k in ("style", "ref", "plans", "jeu")}
+        except Exception as e:              # la réalisation ne doit jamais empêcher la fabrication
+            log(f"[réalisation] ignorée : {type(e).__name__} {str(e)[:200]}")
+
     t = time.time()
     job = build_job(ep, tl, out, profile)
     if profile == "final" and config.get("CADRAGE_AUTO") != "false":
@@ -155,6 +272,16 @@ def produce(ep_path: Path, profile: str = "final", log=print) -> dict:
             report["cadrage"] = cadrage_auto.corriger(job, log)
         except Exception as e:              # le cadrage ne doit jamais empêcher la fabrication
             log(f"[cadrage] ignoré : {type(e).__name__} {str(e)[:200]}")
+    report["steps"]["preparation_s"] = round(time.time() - t, 1)
+    if etape == "preparer":
+        (out / "episode_realise.json").write_text(json.dumps(ep, ensure_ascii=False), encoding="utf-8")
+        report["status"] = "prepared"
+        (out / f"report_{profile}.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+        return report
+    return _suite(ep, tl, job, out, profile, report, ed, t, log)
+
+
+def _suite(ep, tl, job, out, profile, report, ed, t, log) -> dict:
     rr = cached_render(job) or render(job, out / f"blender_{profile}.log")
     report["render"] = rr
     report["steps"]["rendu_s"] = round(time.time() - t, 1)
@@ -166,7 +293,24 @@ def produce(ep_path: Path, profile: str = "final", log=print) -> dict:
     seed = int(hashlib.sha1(ep["id"].encode()).hexdigest(), 16) % 10007
     segs = tl["segments"]
     punch = (segs[-2]["start"], segs[-2]["end"]) if len(segs) >= 3 else None   # la chute (avant-dernière phrase)
-    report["musique"] = audio.make_music(tl["total"], out / "music.wav", seed=seed, cuts=cuts, punch=punch)
+    real = ep.get("realisation") or {}
+    for f in ("ambiance.wav", "foley.wav"):          # pas de reste d'un ancien montage
+        (out / f).unlink(missing_ok=True)
+    if real and config.get("SON_FILM") != "false":
+        try:                                        # son de film : musique qui suit l'histoire, ambiance, bruitages
+            from . import son
+            report["musique"] = son.musique(ep, tl, out / "music.wav", real.get("musique", "epique"), seed, cuts, punch)
+            son.ambiance(ep, tl, out, punch)
+            son.bruitages(ep, tl, out)
+            log(f"[son] musique « {report['musique']} », ambiance {ep.get('city_id')}, "
+                f"{len(real.get('pas', []))} pas, {len(real.get('bruitages', []))} bruitages")
+        except Exception as e:
+            log(f"[son] son de film ignoré : {type(e).__name__} {str(e)[:200]}")
+            for f in ("ambiance.wav", "foley.wav"):
+                (out / f).unlink(missing_ok=True)
+            report["musique"] = audio.make_music(tl["total"], out / "music.wav", seed=seed, cuts=cuts, punch=punch)
+    else:
+        report["musique"] = audio.make_music(tl["total"], out / "music.wav", seed=seed, cuts=cuts, punch=punch)
     audio.make_whooshes(cuts, tl["total"], out / "whoosh.wav")
     audio.hook_hit(out / "whoosh.wav", at=0.4 if ep.get("format_v6") else 0.0)   # v6 : panneau qui s'écrase
     if config.get("MEME_SFX") != "false":
@@ -251,7 +395,7 @@ def produce(ep_path: Path, profile: str = "final", log=print) -> dict:
                        "gemini": "- Synthèse vocale : Google Gemini TTS.\n",
                        "qwen3-tts": "- Synthèse vocale : Qwen3-TTS (Alibaba, Apache-2.0), moteur de Voicebox (MIT).\n"}.get(voice.get("engine"),
                                                                             "- Moteur de synthèse : Piper (piper1-gpl, GPL-3.0).\n")) +
-                   "- Musique et effets : créations originales générées par le projet (lbf/audio.py).\n"
+                   "- Musique, ambiances et bruitages : créations originales synthétisées par le projet (lbf/audio.py, lbf/son.py).\n"
                    "- Fontes : Archivo Black et Anton, SIL Open Font License 1.1.\n"
                    "- Décors, personnages et mascotte : modélisés par le projet dans Blender (GPL pour le logiciel ; "
                    "les rendus appartiennent au créateur).\n")

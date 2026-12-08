@@ -171,9 +171,10 @@ def maybe_produce():
     if not missing:
         return
     batch = "h" + dt.datetime.now(TZ).strftime("%m%d%H%M")
-    for k in range(min(4, math.ceil(missing / 2))):
+    # une vidéo par passage (rendu réparti sur plusieurs machines dans chaque passage)
+    for k in range(min(4, missing)):
         r = gh("workflow", "run", "produce.yml", "-R", REPO, "--ref", "main",
-               "-f", f"slot={k}", "-f", f"batch={batch}", "-f", "max_videos=2")
+               "-f", f"slot={k}", "-f", f"batch={batch}", "-f", "max_videos=1")
         log(f"fabrication {batch}-{k} " + ("lancée" if r.returncode == 0 else f"refusée : {r.stderr.strip()[:160]}"))
 
 

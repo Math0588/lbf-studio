@@ -204,6 +204,10 @@ def produce_one(st: dict, script: Path) -> dict:
     t0 = time.time()
     ep_path = planner_v2.plan_file(script)
     rep = produce.produce(ep_path, "final")
+    return verdict(st, sid, ep_path, rep, t0)
+
+
+def verdict(st: dict, sid: str, ep_path: Path, rep: dict, t0: float) -> dict:
     if rep.get("status") != "qa_passed":
         print(f"[studio] {sid} : {rep.get('status')} — QA : "
               + ", ".join(c["check"] for c in rep.get("qa", {}).get("checks", []) if not c["ok"]), flush=True)
@@ -216,6 +220,11 @@ def produce_one(st: dict, script: Path) -> dict:
             ref.write_bytes(mp4.read_bytes())
             gh("release", "upload", "bench", str(ref), "--clobber", check=False)
         return {"id": sid, "ok": False, "status": rep.get("status")}
+    return livrer(st, sid, ep_path, rep, t0)
+
+
+def livrer(st: dict, sid: str, ep_path: Path, rep: dict, t0: float) -> dict:
+    """Vidéo validée : envoyée dans la release « reserve » avec sa couverture et ses métadonnées."""
     pub = config.OUTPUT / "episodes" / sid / "publication"
     ep = json.loads(ep_path.read_text(encoding="utf-8"))
     manifest = json.loads((pub / "manifest.json").read_text(encoding="utf-8"))
@@ -264,7 +273,118 @@ def publish_index(st: dict):
     upload([idx])
 
 
+# ----------------------------------------------------------------- fabrication en 3 temps sur plusieurs machines
+# preparer (1 machine : script, voix, réalisation, cadrage) → rendu (N machines en même temps, chacune un morceau
+# d'images) → finir (1 machine : son, montage, QA, envoi). Les fichiers passent d'une machine à l'autre par les
+# artefacts du passage GitHub Actions (.github/workflows/produce.yml).
+PREP = config.OUTPUT / "prep.json"
+MORCEAUX = config.OUTPUT / "morceaux"
+
+
+def _sortie(**kw):
+    f = os.environ.get("GITHUB_OUTPUT")
+    print("[studio] " + " ".join(f"{k}={v}" for k, v in kw.items()), flush=True)
+    if f:
+        with open(f, "a", encoding="utf-8") as fh:
+            for k, v in kw.items():
+                fh.write(f"{k}={v}\n")
+
+
+def etape_preparer() -> int:
+    from . import planner_v2, produce
+    from .audio import VoixIndisponible
+    st = load_state()
+    ensure_release()
+    rien = dict(sid="", morceaux="[]", n=0)
+    from . import tts_azure, tts_elevenlabs, tts_gemini
+    if os.environ.get("REQUIRE_GOOD_VOICE", "true") == "true" and not (
+            tts_elevenlabs.available() or tts_gemini.available() or tts_azure.available()):
+        print("[studio] aucune voix de qualité disponible (ElevenLabs, Gemini, Azure) : rien fabriqué", flush=True)
+        _sortie(**rien)
+        return 0
+    time.sleep(min(int(os.environ.get("SLOT", "0") or 0), 20) * 25)
+    lost = []
+    while True:
+        sc = next_script(st, 0, tuple(lost))
+        if not sc:
+            print("[studio] banque épuisée", flush=True)
+            _sortie(**rien)
+            return 0
+        sid = json.loads(sc.read_text(encoding="utf-8"))["id"]
+        if claim(sid):
+            break
+        print(f"[studio] {sid} déjà pris par un autre passage", flush=True)
+        lost.append(sid)
+    print(f"[studio] script : {sid}", flush=True)
+    try:
+        ep_path = planner_v2.plan_file(sc)
+        rep = produce.produce(ep_path, "final", etape="preparer")
+    except VoixIndisponible as e:              # quota de voix épuisé : reporté, sans pénaliser le script
+        print(f"[studio] {sid} reporté : {e}", flush=True)
+        unclaim(sid)
+        _sortie(**rien)
+        return 0
+    except Exception as e:
+        print(f"[studio] échec de la préparation de {sid} : {type(e).__name__} {str(e)[:500]}", flush=True)
+        st["attempts"][sid] = st["attempts"].get(sid, 0) + 1
+        save_state(st)
+        unclaim(sid)
+        _sortie(**rien)
+        return 0
+    if rep.get("status") != "prepared":
+        print(f"[studio] {sid} : {rep.get('status')}", flush=True)
+        st["attempts"][sid] = st["attempts"].get(sid, 0) + 1
+        if rep.get("status") == "rejected":
+            st["skipped"].append(sid)
+        save_state(st)
+        unclaim(sid)
+        _sortie(**rien)
+        return 0
+    job = config.OUTPUT / "episodes" / sid / "job_final.json"
+    n = len(produce.bornes_morceaux(json.loads(job.read_text(encoding="utf-8")),
+                                    int(os.environ.get("RENDER_CHUNKS", "8") or 8)))
+    PREP.write_text(json.dumps({"sid": sid, "ep": str(ep_path.relative_to(config.ROOT)), "morceaux": n,
+                                "t0": time.time()}), encoding="utf-8")
+    _sortie(sid=sid, morceaux=json.dumps(list(range(n))), n=n)
+    return 0
+
+
+def etape_rendu(k: int, n: int) -> int:
+    from . import produce
+    prep = json.loads(PREP.read_text(encoding="utf-8"))
+    job = config.OUTPUT / "episodes" / prep["sid"] / "job_final.json"
+    produce.rendre_morceau(job, k, n, MORCEAUX)
+    return 0
+
+
+def etape_finir() -> int:
+    from . import produce
+    prep = json.loads(PREP.read_text(encoding="utf-8"))
+    sid = prep["sid"]
+    ep_path = config.ROOT / prep["ep"]
+    st = load_state()
+    job = config.OUTPUT / "episodes" / sid / "job_final.json"
+    try:
+        produce.assembler_morceaux(job, MORCEAUX)
+        rep = produce.produce(ep_path, "final", etape="finir")
+        r = verdict(st, sid, ep_path, rep, prep.get("t0", time.time()))
+    except Exception as e:
+        print(f"[studio] échec de {sid} : {type(e).__name__} {str(e)[:500]}", flush=True)
+        st["attempts"][sid] = st["attempts"].get(sid, 0) + 1
+        r = {"ok": False}
+    unclaim(sid)
+    save_state(st)
+    print(f"[studio] {sid} : {'prêt' if r.get('ok') else 'échec'}", flush=True)
+    return 0 if r.get("ok") else 1
+
+
 def main():
+    if len(sys.argv) > 1 and sys.argv[1] == "preparer":
+        return etape_preparer()
+    if len(sys.argv) > 1 and sys.argv[1] == "rendu":
+        return etape_rendu(int(sys.argv[2]), int(sys.argv[3]))
+    if len(sys.argv) > 1 and sys.argv[1] == "finir":
+        return etape_finir()
     max_n = int(os.environ.get("MAX_VIDEOS", "1") or 1)
     budget = float(os.environ.get("TIME_BUDGET_MIN", "270")) * 60
     t0 = time.time()

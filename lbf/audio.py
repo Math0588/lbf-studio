@@ -33,7 +33,7 @@ def write_wav(path: Path, data: np.ndarray, stereo: bool = False) -> None:
     if stereo and pcm.ndim == 1:
         pcm = np.repeat(pcm[:, None], 2, axis=1)
     with wave.open(str(path), "wb") as wf:
-        wf.setnchannels(2 if stereo else 1)
+        wf.setnchannels(2 if stereo or pcm.ndim == 2 else 1)       # tableau (n, 2) : stéréo
         wf.setsampwidth(2)
         wf.setframerate(SR)
         wf.writeframes(pcm.tobytes())
@@ -406,13 +406,30 @@ LUFS = -12
 def mix(out: Path, total: float) -> dict:
     """Voix au premier plan, musique atténuée sous la voix (sidechain), normalisation EBU R128 en 2 passes."""
     raw = out / "mix_raw.wav"
-    fc = ("[1:a]volume=0.32[m];[m][0:a]sidechaincompress=threshold=0.03:ratio=8:attack=20:release=350[md];"
-          "[0:a]highpass=f=80,equalizer=f=250:t=q:w=1.2:g=-2.5,equalizer=f=3500:t=q:w=1.0:g=3,"
+    # pistes du son de film (lbf/son.py), si présentes : ambiance de la ville (baissée sous la voix) et bruitages
+    amb, fol = (out / "ambiance.wav").exists(), (out / "foley.wav").exists()
+    st = "aformat=sample_fmts=fltp:channel_layouts=stereo"
+    fc = (f"[0:a]{st},asplit=3[vin][sc1][sc2];"
+          f"[1:a]{st},volume=0.32[m];[m][sc1]sidechaincompress=threshold=0.03:ratio=8:attack=20:release=350[md];"
+          "[vin]highpass=f=80,equalizer=f=250:t=q:w=1.2:g=-2.5,equalizer=f=3500:t=q:w=1.0:g=3,"
           "acompressor=threshold=0.08:ratio=4:attack=4:release=100:makeup=1.5,volume=1.0[v];"
-          "[2:a]volume=0.5[w];[v][md][w]amix=inputs=3:normalize=0:duration=first[a]")
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", "narration.wav", "-i", "music.wav", "-i",
-                    "whoosh.wav", "-filter_complex", fc, "-map", "[a]", "-ar", str(SR), "-ac", "2", raw.name],
-                   cwd=out, check=True)
+          f"[2:a]{st},volume=0.5[w];")
+    ins = ["-i", "narration.wav", "-i", "music.wav", "-i", "whoosh.wav"]
+    labels = "[v][md][w]"
+    if amb:
+        ins += ["-i", "ambiance.wav"]
+        fc += (f"[{len(ins) // 2 - 1}:a]{st},volume=0.17[am];"
+               "[am][sc2]sidechaincompress=threshold=0.05:ratio=3:attack=30:release=500[ad];")
+        labels += "[ad]"
+    else:
+        fc += "[sc2]anullsink;"
+    if fol:
+        ins += ["-i", "foley.wav"]
+        fc += f"[{len(ins) // 2 - 1}:a]{st},volume=0.6[fo];"
+        labels += "[fo]"
+    fc += f"{labels}amix=inputs={labels.count('[')}:normalize=0:duration=first[a]"
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error"] + ins + ["-filter_complex", fc, "-map", "[a]",
+                    "-ar", str(SR), "-ac", "2", raw.name], cwd=out, check=True)
     p = subprocess.run(["ffmpeg", "-hide_banner", "-i", raw.name, "-af",
                         f"loudnorm=I={LUFS}:TP=-2:LRA=9:print_format=json", "-f", "null", "-"],
                        cwd=out, capture_output=True, text=True, encoding="utf-8", errors="replace")

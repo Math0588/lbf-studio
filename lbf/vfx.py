@@ -34,6 +34,14 @@ def chain(ep: dict, timeline: dict, fps: int = 30, size: str = "1080x1920") -> s
         sy.append(f"12*cos(in_time*83)*{dec}")
         flashes.append(f"between(t,{a},{a + 0.07:.2f})")
     terms += [f"0.05*between(in_time,{g},{g + 0.16:.2f})" for g in gags]
+    # réalisation (lbf/realisation.py) : flou de bougé sur les panoramiques filés, petit coup sur les coups de zoom
+    racc = (ep.get("realisation") or {}).get("raccords", [])
+    whips = [r["t"] for r in racc if r.get("type") == "whip"][:24]
+    for c in [r["t"] for r in racc if r.get("type") == "crash"][:16]:
+        terms.append(f"0.035*between(in_time,{c + 0.1:.2f},{c + 0.3:.2f})*({c + 0.3:.2f}-in_time)/0.2")
+    if whips:
+        parts.append("dblur=angle=0:radius=38:enable='" +
+                     "+".join(f"between(t,{w - 0.04:.2f},{w + 0.1:.2f})" for w in whips) + "'")
     z = "1+" + "+".join(terms)
     parts.append(f"zoompan=z='{z}':x='iw/2-(iw/zoom/2)+{'+'.join(sx)}':y='ih/2-(ih/zoom/2)+{'+'.join(sy)}'"
                  f":d=1:s={size}:fps={fps}")

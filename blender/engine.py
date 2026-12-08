@@ -33,6 +33,8 @@ _FONTS = {}
 STYLE = {"brique": False}   # style jouet en plastique (mood.style == "brique")
 OBJ = {}          # id -> objet racine
 SUB = {}          # id.partie -> objet (lumières, textes changeants…)
+POS = {}          # id -> (x, y) après les déplacements déjà posés (marches enchaînées)
+ROT = {}          # id -> orientation (radians) après les demi-tours déjà posés
 
 
 def srgb_to_lin(c):
@@ -1297,7 +1299,58 @@ def setup_world(mood, profile):
         rim.rotation_euler = (math.radians(65), 0, math.radians(200))
 
 
+def _camera(name, keys, lens, f0, f1, parent, profile, dof=True, fstop=5.6, interp="BEZIER", shake=0.0, dutch=0.0):
+    """Une caméra animée sur les images [f0, f1] (clés « t » de 0 à 1). shake : caméra à l'épaule (bruit sur la
+    position et le point visé) ; dutch : angle penché en degrés (le haut de l'image suit l'axe Z du point visé)."""
+    cd = bpy.data.cameras.new(name)
+    cd.lens = lens
+    cd.sensor_width = 36
+    cd.clip_end = 1000
+    cam = link(bpy.data.objects.new(name, cd), parent)
+    tgt = empty("tgt_" + name[4:], (0, 0, 0), 0, parent)
+    con = cam.constraints.new("TRACK_TO")
+    con.target = tgt
+    con.track_axis = "TRACK_NEGATIVE_Z"
+    con.up_axis = "UP_Y"
+    if profile.get("dof", True) and dof:
+        cd.dof.use_dof = True
+        cd.dof.focus_object = tgt
+        cd.dof.aperture_fstop = fstop
+    set_interp(interp)
+    for k in keys:
+        f = f0 + int(round(k["t"] * max(0, f1 - f0)))
+        cam.location = k["loc"]
+        cam.keyframe_insert("location", frame=f)
+        tgt.location = k["look"]
+        tgt.keyframe_insert("location", frame=f)
+        if "lens" in k:
+            cd.lens = k["lens"]
+            cd.keyframe_insert("lens", frame=f)
+    set_interp("BEZIER")
+    if dutch:
+        d = Vector(keys[0]["look"]) - Vector(keys[0]["loc"])
+        if d.length > 1e-3:
+            con.use_target_z = True
+            tgt.rotation_mode = "AXIS_ANGLE"
+            d.normalize()
+            tgt.rotation_axis_angle = (math.radians(dutch), d.x, d.y, d.z)
+    if shake:
+        try:
+            for ob, amp in ((tgt, 0.06), (cam, 0.025)):
+                for fc in _fcurves(ob):
+                    if fc.data_path == "location":
+                        m = fc.modifiers.new("NOISE")
+                        m.scale = 9 + 3 * fc.array_index
+                        m.strength = amp * shake
+                        m.phase = (hash(name) % 50) + 7 * fc.array_index
+        except Exception as e:
+            print("caméra à l'épaule ignorée :", e)
+    return cam
+
+
 def build_cameras(shots, profile):
+    """Une caméra par plan. Un plan (= une phrase) peut contenir plusieurs prises de vues (« plans » : découpage
+    façon film, chacune avec ses clés) ; les événements restent repérés sur le plan entier (shot + at)."""
     sc = bpy.context.scene
     frame = 1
     starts = {}
@@ -1305,34 +1358,21 @@ def build_cameras(shots, profile):
         n = max(1, int(round(s["dur"] * FPS)))
         starts[s["id"]] = (frame, n)
         parent = OBJ.get(s["parent"]) if s.get("parent") else None
-        cd = bpy.data.cameras.new("cam_" + s["id"])
-        cd.lens = s.get("lens", 28)
-        cd.sensor_width = 36
-        cd.clip_end = 1000
-        cam = link(bpy.data.objects.new("cam_" + s["id"], cd), parent)
-        tgt = empty("tgt_" + s["id"], (0, 0, 0), 0, parent)
-        con = cam.constraints.new("TRACK_TO")
-        con.target = tgt
-        con.track_axis = "TRACK_NEGATIVE_Z"
-        con.up_axis = "UP_Y"
-        if profile.get("dof", True) and s.get("dof", True):
-            cd.dof.use_dof = True
-            cd.dof.focus_object = tgt
-            cd.dof.aperture_fstop = s.get("fstop", 5.6)
-        set_interp(s.get("interp", "BEZIER"))
-        for k in s["keys"]:
-            f = frame + int(round(k["t"] * (n - 1)))
-            cam.location = k["loc"]
-            cam.keyframe_insert("location", frame=f)
-            tgt.location = k["look"]
-            tgt.keyframe_insert("location", frame=f)
-            if "lens" in k:
-                cd.lens = k["lens"]
-                cd.keyframe_insert("lens", frame=f)
-        m = sc.timeline_markers.new(s["id"], frame=frame)
-        m.camera = cam
-        if frame == 1:
-            sc.camera = cam
+        plans = s.get("plans") or [{"a": 0.0, "b": 1.0}]
+        bounds = [frame + (0 if i == 0 else int(round(p.get("a", 0.0) * n))) for i, p in enumerate(plans)] + [frame + n]
+        for i, p in enumerate(plans):
+            f0, f1 = bounds[i], max(bounds[i], bounds[i + 1] - 1)
+            if f1 < f0 or (i and bounds[i] <= bounds[i - 1]):
+                continue
+            name = "cam_" + s["id"] + ("" if i == 0 else f"_p{i}")
+            cam = _camera(name, p.get("keys") or s["keys"], p.get("lens", s.get("lens", 28)), f0, f1, parent, profile,
+                          dof=p.get("dof", s.get("dof", True)), fstop=p.get("fstop", s.get("fstop", 5.6)),
+                          interp=p.get("interp", s.get("interp", "BEZIER")), shake=p.get("shake", 0.0),
+                          dutch=p.get("dutch", 0.0))
+            m = sc.timeline_markers.new(s["id"] + ("" if i == 0 else f"_p{i}"), frame=f0)
+            m.camera = cam
+            if f0 == 1:
+                sc.camera = cam
         frame += n
     sc.frame_start = 1
     sc.frame_end = frame - 1
@@ -1502,7 +1542,7 @@ def apply_orbits(total_frames):
 
 
 GESTURES = {"point", "wave", "cheer", "facepalm", "shrug", "jump", "fall", "spin", "bow", "nod", "shake", "clap",
-            "arms_up", "cross_arms", "cough"}
+            "arms_up", "cross_arms", "cough", "look_l", "look_r", "lean", "panic"}
 
 
 def gesture(ev, f0, f1):
@@ -1545,7 +1585,7 @@ def gesture(ev, f0, f1):
                 hold(ra, "rotation_euler", 0, R(-80)); hold(la, "rotation_euler", 0, R(-80))
             if kind == "cheer":
                 hold(ra, "rotation_euler", 0, R(160)); hold(la, "rotation_euler", 0, R(160))
-            z0, x0 = o.location.z, o.location.x
+            z0, x0 = o.location.z, POS.get(oid, (o.location.x, 0))[0]
             for i, fr in enumerate(range(f0 + 4, f1 - 3, 5)):
                 up = i % 2 == 0
                 if kind == "wave":
@@ -1569,11 +1609,26 @@ def gesture(ev, f0, f1):
             o.rotation_euler.x = R(82)
             o.keyframe_insert("rotation_euler", index=0, frame=f0 + 8)
         elif kind == "spin":
-            z = o.rotation_euler.z
+            z = ROT.get(oid, o.rotation_euler.z)
             o.keyframe_insert("rotation_euler", index=2, frame=f0)
             o.rotation_euler.z = z + R(360)
             o.keyframe_insert("rotation_euler", index=2, frame=f1)
             o.rotation_euler.z = z
+        elif kind in ("look_l", "look_r"):        # regarde sur le côté (tête), puis revient
+            hold(head, "rotation_euler", 2, R(55 if kind == "look_l" else -55), ease=5)
+        elif kind == "lean":                       # se penche vers l'avant (curiosité, confrontation)
+            hold(o, "rotation_euler", 0, R(14), ease=6)
+        elif kind == "panic":                      # bras en l'air qui s'agitent, petits sauts
+            hold(ra, "rotation_euler", 0, R(160)); hold(la, "rotation_euler", 0, R(160))
+            z0 = o.location.z
+            for i, fr in enumerate(range(f0 + 3, f1 - 2, 3)):
+                up = i % 2 == 0
+                ra.rotation_euler.y = R(-30 if up else 30); la.rotation_euler.y = R(30 if up else -30)
+                ra.keyframe_insert("rotation_euler", index=1, frame=fr); la.keyframe_insert("rotation_euler", index=1, frame=fr)
+                o.location.z = z0 + (0.25 if up else 0.0); o.keyframe_insert("location", index=2, frame=fr)
+            ra.rotation_euler.y = 0; la.rotation_euler.y = 0; o.location.z = z0
+            for obj, path, idx in ((ra, "rotation_euler", 1), (la, "rotation_euler", 1), (o, "location", 2)):
+                obj.keyframe_insert(path, index=idx, frame=f1)
         elif kind == "bow":
             hold(o, "rotation_euler", 0, R(-28), ease=6)
         elif kind == "cough":     # main devant la bouche, buste qui sursaute
@@ -1641,36 +1696,127 @@ def apply_events(events, starts):
         elif t == "gesture":
             gesture(ev, f, shot_frame(starts, {"shot": ev["shot"], "at": ev.get("until", 0.95)}))
         elif t == "walk":
+            # marche (ou course) : le personnage se tourne dans le sens de la marche, jambes et bras balancés,
+            # tête qui monte et descend. « from » : il entre dans le champ (part de repère + from, arrive au repère) ;
+            # « by » : il part du point où il est (marches enchaînées suivies dans POS) ; « turn » : False = il
+            # recule sans se retourner ; « end_rot » : orientation finale (degrés), par défaut celle de départ
+            # pour une entrée (il arrive et fait face), celle de la marche sinon.
             import re as _re
             tgt = ev["target"]
             ids = [k for k in OBJ if k == tgt or _re.fullmatch(_re.escape(tgt) + r"_\d+", k)]
-            n = int(ev.get("dur", 3.0) * FPS)
-            dx, dy = ev.get("by", [0, 3])
+            n = max(2, int(ev.get("dur", 3.0) * FPS))
+            run = bool(ev.get("run"))
             for oid in ids:
                 o = OBJ[oid]
                 if f"{oid}.legs" not in SUB:
                     continue
+                x0, y0 = POS.get(oid, (o.location.x, o.location.y))
+                rz0 = ROT.get(oid, o.rotation_euler.z)
+                if ev.get("from"):
+                    fx, fy = ev["from"]
+                    sx, sy, ex, ey = x0 + fx, y0 + fy, x0, y0
+                else:
+                    dx, dy = ev.get("by", [0, 3])
+                    sx, sy, ex, ey = x0, y0, x0 + dx, y0 + dy
                 set_interp("LINEAR")
-                x0, y0 = o.location.x, o.location.y
-                o.keyframe_insert("location", frame=f)
-                o.location.x, o.location.y = x0 + dx, y0 + dy
-                o.keyframe_insert("location", frame=f + n)
-                o.location.x, o.location.y = x0, y0
+                o.location.x, o.location.y = sx, sy
+                if ev.get("from"):
+                    o.keyframe_insert("location", index=0, frame=1)
+                    o.keyframe_insert("location", index=1, frame=1)
+                o.keyframe_insert("location", index=0, frame=f)
+                o.keyframe_insert("location", index=1, frame=f)
+                o.location.x, o.location.y = ex, ey
+                o.keyframe_insert("location", index=0, frame=f + n)
+                o.keyframe_insert("location", index=1, frame=f + n)
+                POS[oid] = (ex, ey)
+                o.location.x, o.location.y = (sx, sy) if ev.get("from") else (x0, y0)
+                if ev.get("turn", True) and math.hypot(ex - sx, ey - sy) > 0.2:
+                    head_to = math.atan2(ex - sx, -(ey - sy))
+                    walk_rz = rz0 + ((head_to - rz0 + math.pi) % (2 * math.pi) - math.pi)
+                    set_interp("BEZIER")
+                    if ev.get("from"):
+                        o.rotation_euler.z = walk_rz
+                        o.keyframe_insert("rotation_euler", index=2, frame=1)
+                        o.keyframe_insert("rotation_euler", index=2, frame=f + n - 3)
+                    else:
+                        o.rotation_euler.z = rz0
+                        o.keyframe_insert("rotation_euler", index=2, frame=max(1, f - 1))
+                        o.rotation_euler.z = walk_rz
+                        o.keyframe_insert("rotation_euler", index=2, frame=f + 5)
+                    end_rz = walk_rz
+                    if "end_rot" in ev:
+                        end_rz = math.radians(ev["end_rot"])
+                    elif ev.get("from"):
+                        end_rz = rz0
+                    if abs(end_rz - walk_rz) > 1e-3:
+                        o.rotation_euler.z = walk_rz
+                        o.keyframe_insert("rotation_euler", index=2, frame=f + n - 1)
+                        o.rotation_euler.z = end_rz
+                        o.keyframe_insert("rotation_euler", index=2, frame=f + n + 6)
+                    ROT[oid] = end_rz
+                    o.rotation_euler.z = walk_rz if ev.get("from") else rz0
                 set_interp("BEZIER")
                 ph = (hash(oid) % 7) * 0.6
-                for fr in range(f, f + n + 1, 3):
-                    a = math.sin((fr - f) / FPS * 2 * math.pi * 1.6 + ph) * math.radians(ev.get("swing", 28))
+                hz = 2.6 if run else 1.6
+                swing = math.radians(ev.get("swing", 55 if run else 28))
+                st = 2 if run else 3
+                head = SUB[f"{oid}.head"]
+                hz0 = head.location.z
+                for fr in range(f, f + n + 1, st):
+                    a = math.sin((fr - f) / FPS * 2 * math.pi * hz + ph) * swing
                     for i, hip in enumerate(SUB[f"{oid}.legs"]):
                         hip.rotation_euler.x = a * (1 if i == 0 else -1)
                         hip.keyframe_insert("rotation_euler", index=0, frame=fr)
                     for i, sh in enumerate(SUB[f"{oid}.arms"]):
                         if i == 1 and abs(sh.rotation_euler.x) > math.radians(40):
                             continue  # bras qui tient un objet
-                        sh.rotation_euler.x = -a * (1 if i == 0 else -1)
+                        sh.rotation_euler.x = -a * (1 if i == 0 else -1) * (1.3 if run else 1.0)
                         sh.keyframe_insert("rotation_euler", index=0, frame=fr)
-                    head = SUB[f"{oid}.head"]
-                    head.location.z = 2.62 + abs(a) * 0.06
+                    head.location.z = hz0 + abs(math.sin((fr - f) / FPS * 2 * math.pi * hz + ph)) * (0.12 if run else 0.06)
                     head.keyframe_insert("location", index=2, frame=fr)
+                for i, hip in enumerate(SUB[f"{oid}.legs"]):    # pieds joints à l'arrivée
+                    hip.rotation_euler.x = 0
+                    hip.keyframe_insert("rotation_euler", index=0, frame=f + n + st)
+                for i, sh in enumerate(SUB[f"{oid}.arms"]):
+                    if i == 1 and abs(sh.rotation_euler.x) > math.radians(40):
+                        continue
+                    sh.rotation_euler.x = 0
+                    sh.keyframe_insert("rotation_euler", index=0, frame=f + n + st)
+                head.location.z = hz0
+                head.keyframe_insert("location", index=2, frame=f + n + st)
+                if run:                                         # buste penché en avant pendant la course
+                    o.keyframe_insert("rotation_euler", index=0, frame=max(1, f - 1))
+                    o.rotation_euler.x = math.radians(12)
+                    o.keyframe_insert("rotation_euler", index=0, frame=f + 4)
+                    o.keyframe_insert("rotation_euler", index=0, frame=f + n - 2)
+                    o.rotation_euler.x = 0
+                    o.keyframe_insert("rotation_euler", index=0, frame=f + n + 4)
+        elif t == "turn":
+            # se tourner (vers la caméra, vers quelqu'un) : « to » orientation absolue en degrés, ou « by » relatif ;
+            # « back » : revient à l'orientation de départ à la fraction « back » du plan
+            import re as _re
+            tgt = ev["target"]
+            ids = [k for k in OBJ if k == tgt or _re.fullmatch(_re.escape(tgt) + r"_\d+", k)]
+            d = max(3, int(ev.get("dur", 0.3) * FPS))
+            for oid in ids:
+                o = OBJ[oid]
+                rz0 = ROT.get(oid, o.rotation_euler.z)
+                goal = math.radians(ev["to"]) if "to" in ev else rz0 + math.radians(ev.get("by", 90))
+                goal = rz0 + ((goal - rz0 + math.pi) % (2 * math.pi) - math.pi)
+                set_interp("BEZIER")
+                o.rotation_euler.z = rz0
+                o.keyframe_insert("rotation_euler", index=2, frame=max(1, f - 1))
+                o.rotation_euler.z = goal
+                o.keyframe_insert("rotation_euler", index=2, frame=f + d)
+                ROT[oid] = goal
+                if ev.get("back") is not None:
+                    fb = shot_frame(starts, {"shot": ev["shot"], "at": ev["back"]})
+                    if fb > f + d + 2:
+                        o.keyframe_insert("rotation_euler", index=2, frame=fb)
+                        o.rotation_euler.z = rz0
+                        o.keyframe_insert("rotation_euler", index=2, frame=fb + d)
+                        ROT[oid] = rz0
+                o.rotation_euler.z = rz0
         elif t == "nod":
             head = SUB[f"{ev['target']}.head"]
             n = int(ev.get("dur", 1.0) * FPS)
@@ -1788,9 +1934,14 @@ def apply_events(events, starts):
         elif t == "move":
             o = OBJ[ev["target"]]
             set_interp("BEZIER")
+            here = o.location.copy()
+            if ev["target"] in POS:
+                o.location.x, o.location.y = POS[ev["target"]]
             o.keyframe_insert("location", frame=f)
             o.location = ev["to"]
             o.keyframe_insert("location", frame=f + int(ev.get("dur", 1.0) * FPS))
+            POS[ev["target"]] = (ev["to"][0], ev["to"][1])
+            o.location = here
 
 
 def fix_swap_initial(events):
@@ -1863,8 +2014,11 @@ def main():
         for oid, o in list(OBJ.items()):
             if f"{oid}.legs" not in SUB:
                 continue
-            o.keyframe_insert("location", index=2, frame=1)
-            o.keyframe_insert("rotation_euler", index=2, frame=1)
+            have = {(fc.data_path, fc.array_index) for fc in _fcurves(o)}
+            if ("location", 2) not in have:            # sans écraser les clés posées par les déplacements
+                o.keyframe_insert("location", index=2, frame=1)
+            if ("rotation_euler", 2) not in have:
+                o.keyframe_insert("rotation_euler", index=2, frame=1)
             for fc in _fcurves(o):
                 if (fc.data_path, fc.array_index) in (("location", 2), ("rotation_euler", 2)):
                     m = fc.modifiers.new("NOISE")
