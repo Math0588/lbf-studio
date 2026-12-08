@@ -816,3 +816,136 @@ def musique(ep: dict, tl: dict, path: Path, style: str, seed: int, cuts: list, p
     m = max(np.abs(L).max(), np.abs(R).max(), 1e-9)
     audio.write_wav(path, np.stack([L, R], 1) / m * 0.5)
     return style
+
+
+# --------------------------------------------------------------------------- fond « groove »
+# Fond sonore façon reels « Dans cette ville » qui marchent (mesuré sur un reel de référence, tools/son_reel.py) :
+# un beat simple et sautillant qui tourne SANS S'ARRÊTER du début à la chute, à peine sous la voix (~4-6 dB),
+# au lieu d'une musique de film qui s'interrompt à chaque plan. Compositions originales, variées par épisode.
+
+GRILLES_GROOVE = [                                   # progressions pop / comédie (accords : basse + 3 notes)
+    [["C3", "E4", "G4", "C5"], ["A2", "E4", "A4", "C5"], ["F2", "F4", "A4", "C5"], ["G2", "D4", "G4", "B4"]],
+    [["C3", "E4", "G4", "C5"], ["G2", "D4", "G4", "B4"], ["A2", "E4", "A4", "C5"], ["F2", "F4", "A4", "C5"]],
+    [["D3", "F4", "A4", "D5"], ["Bb2", "F4", "Bb4", "D5"], ["C3", "E4", "G4", "C5"], ["A2", "E4", "A4", "C#5"]],
+    [["F2", "F4", "A4", "C5"], ["G2", "D4", "G4", "B4"], ["E2", "E4", "G#4", "B4"], ["A2", "E4", "A4", "C5"]],
+]
+PALETTES = ("bounce", "funk", "pizz")
+
+
+def _mallet(f, d, seed=0):
+    """Marimba / glockenspiel : sinus + partiel à 4x, attaque nette, chute rapide."""
+    tt = _t(d)
+    y = np.sin(2 * np.pi * f * tt) * np.exp(-tt * 7) + 0.35 * np.sin(2 * np.pi * f * 3.98 * tt) * np.exp(-tt * 22)
+    return (y * np.minimum(1, tt / 0.002)).astype(np.float32)
+
+
+def _basse(f, d, sale=1.6):
+    """Basse ronde et un peu saturée (s'entend sur un haut-parleur de téléphone : harmoniques)."""
+    tt = _t(d)
+    y = np.sin(2 * np.pi * f * tt) + 0.5 * np.sin(4 * np.pi * f * tt) + 0.25 * np.sin(6 * np.pi * f * tt)
+    env = np.minimum(1, tt / 0.004) * np.minimum(1, np.maximum(0, (d - tt) / 0.03)) * np.exp(-tt * 2.5)
+    return (np.tanh(y * sale) * env * 0.7).astype(np.float32)
+
+
+def groove(ep: dict, tl: dict, path: Path, seed: int, cuts: list, punch: tuple | None) -> str:
+    """Beat continu (stéréo) : batterie + basse + accords + petit motif, du début à la fin, sans trou.
+    Seuls moments sans rythme : la chute (punch, comme pour la musique de film) et les 0,3 dernières secondes."""
+    total = float(tl["total"])
+    rng = np.random.default_rng(seed)
+    pal = PALETTES[seed % len(PALETTES)]
+    grille = GRILLES_GROOVE[(seed // 3) % len(GRILLES_GROOVE)]
+    bpm = int(rng.integers(98, 113))
+    tr = int(((seed // 11) % 7) - 3)
+    step = 60 / bpm / 4                                    # double croche
+    swing = step * (0.16 if pal != "funk" else 0.08)       # croches légèrement balancées : ça sautille
+    n = int((total + 1) * SR)
+    C = np.zeros(n, dtype=np.float32)                      # centre : kick, caisse, basse
+    L = np.zeros(n, dtype=np.float32)
+    R = np.zeros(n, dtype=np.float32)
+    motif = rng.choice([0, 2, 4, 7, 9, 12], 8)             # motif de l'épisode (gamme pentatonique)
+    rythme = [0, 3, 6, 8, 10, 14] if pal == "funk" else [0, 6, 8, 11, 14] if pal == "bounce" else [0, 4, 8, 12]
+    segs = {s["id"]: s["text"].lower() for s in ep.get("narration_segments", [])}
+    plan_t = None
+    for s in tl.get("shots", []):
+        sc = next((x for x in ep.get("scenes", []) if x["id"] == s["id"]), {})
+        if any("sauf moi" in segs.get(k, "") or "un plan" in segs.get(k, "") for k in sc.get("narration_ids", [])):
+            plan_t = s["start"]
+            break
+    i, t = 0, 0.0
+    while t < total + 0.5:
+        pos, bar = i % 16, i // 16
+        acc = grille[bar % len(grille)]
+        tt = t + (swing if pos % 4 == 2 else 0.0)
+        lift = plan_t is not None and t >= plan_t          # après « J'avais un plan » : le beat s'étoffe
+        # batterie
+        if pos in ((0, 6, 8, 11) if pal == "funk" else (0, 7, 10) if pal == "bounce" else (0, 8)):
+            _place(C, audio._kick(0.3), tt, 0.62)
+        if pos in (4, 12):
+            _place(C, audio._clap(i) if pal == "bounce" else _caisse(i, 0.18), tt, 0.42)
+        if pos % 2 == 0 or (pal == "funk" and lift):
+            g = 0.13 if pos % 4 == 2 else 0.08
+            _place(L, audio._hat(0.05, seed=i), tt, g)
+            _place(R, audio._hat(0.05, seed=i + 7), tt + 0.004, g)
+        if pos == 14 and bar % 2 == 1:
+            _place(R, audio._hat(0.22, seed=i), tt, 0.1)   # charleston ouvert, fin de mesure
+        # basse
+        if pos in rythme:
+            f = hz(acc[0], tr)
+            if pal == "bounce" and pos in (6, 14):
+                f *= 2                                      # saut d'octave : effet ressort
+            if pal == "pizz":
+                _place(C, _pince(f, step * 3.5, 0.7, i), tt, 0.55)
+            else:
+                _place(C, _basse(f, step * (1.6 if pal == "funk" else 2.6)), tt, 0.5)
+        # accords (contretemps)
+        if pos in (2, 6, 10, 14) if pal != "pizz" else pos in (4, 12):
+            for j, nn in enumerate(acc[1:]):
+                f = hz(nn, tr)
+                if pal == "funk":
+                    x = _pince(f, step * 1.2, 0.95, i + j)
+                elif pal == "pizz":
+                    x = _pince(f * 2, step * 1.5, 0.6, i + j)
+                else:
+                    x = _mallet(f, step * 2.2, i + j)
+                _place(L if j % 2 else R, x, tt + j * 0.006, 0.11)
+                _place(R if j % 2 else L, x, tt + j * 0.006 + 0.011, 0.06)
+        # nappe douce tenue sur toute la mesure : le fond ne retombe jamais entre deux coups
+        if pos == 0:
+            for j, nn in enumerate(acc[1:]):
+                x = _scie(hz(nn, tr), step * 16 + 0.05, 5, 0.08, 0.12, det=0.6)
+                _place(L if j % 2 else R, x, t, 0.07)
+                _place(R if j % 2 else L, x, t + 0.013, 0.045)
+        # motif (une mesure sur deux, plus souvent après le plan)
+        if (bar % 2 == 1 or lift) and pos in (0, 3, 6, 10, 12):
+            f = hz(acc[2], tr + int(motif[(bar * 5 + pos) % 8]))
+            _place(L, _mallet(f * (2 if pal != "pizz" else 1), step * 2, i), tt, 0.1)
+            _place(R, _mallet(f * (2 if pal != "pizz" else 1), step * 2, i), tt + 0.008, 0.1)
+        i += 1
+        t += step
+    if plan_t is not None:
+        _place(L, audio._crash(1.2, seed=seed), plan_t, 0.22)
+        _place(R, audio._crash(1.2, seed=seed + 1), plan_t, 0.22)
+    Lf, Rf = C + L, C + R
+    Lf, Rf = _reverb(Lf, 0.9, 0.12, seed), _reverb(Rf, 0.9, 0.12, seed + 1)   # petite pièce, reste sec et proche
+    if punch:                                                                  # la chute tombe dans le vide
+        a, b = punch
+        ka, kb = int(max(0, a - 0.2) * SR), int(min(total, b + 0.05) * SR)
+        fd = int(0.02 * SR)
+        if kb - ka > 2 * fd:
+            for X in (Lf, Rf):
+                X[ka:ka + fd] *= np.linspace(1, 0, fd)
+                X[ka + fd:kb] = 0
+                X[kb:kb + fd] *= np.linspace(0, 1, fd)
+            hit = audio._crash(0.9) * 0.5
+            hit[: int(0.3 * SR)] += audio._kick(0.3) * 0.7
+            _place(Lf, hit, b + 0.05)
+            _place(Rf, hit, b + 0.05)
+    Lf, Rf = Lf[: int(total * SR)], Rf[: int(total * SR)]
+    fd = int(0.3 * SR)
+    Lf[-fd:] *= np.linspace(1, 0, fd)
+    Rf[-fd:] *= np.linspace(1, 0, fd)
+    st = np.stack([Lf, Rf], 1)
+    st *= 0.048 / (np.sqrt((st ** 2).mean()) + 1e-9)     # même volume moyen pour toutes les palettes (pas la crête)
+    st = np.tanh(st / 0.6) * 0.6                          # crêtes adoucies (kick, crash)
+    audio.write_wav(path, st.astype(np.float32))
+    return f"groove-{pal}-{bpm}"

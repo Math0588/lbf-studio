@@ -299,12 +299,17 @@ def _suite(ep, tl, job, out, profile, report, ed, t, log) -> dict:
     segs = tl["segments"]
     punch = (segs[-2]["start"], segs[-2]["end"]) if len(segs) >= 3 else None   # la chute (avant-dernière phrase)
     real = ep.get("realisation") or {}
+    fond = config.get("FOND_SONORE") or "groove"        # « groove » (beat continu) ou « film » (musique de film)
     for f in ("ambiance.wav", "foley.wav"):          # pas de reste d'un ancien montage
         (out / f).unlink(missing_ok=True)
     if real and config.get("SON_FILM") != "false":
         try:                                        # son de film : musique qui suit l'histoire, ambiance, bruitages
             from . import son
-            report["musique"] = son.musique(ep, tl, out / "music.wav", real.get("musique", "epique"), seed, cuts, punch)
+            if fond == "groove":                    # beat continu sous la voix (préféré : reel de référence)
+                report["musique"] = son.groove(ep, tl, out / "music.wav", seed, cuts, punch)
+            else:
+                report["musique"] = son.musique(ep, tl, out / "music.wav", real.get("musique", "epique"), seed,
+                                                cuts, punch)
             son.ambiance(ep, tl, out, punch)
             son.bruitages(ep, tl, out)
             log(f"[son] musique « {report['musique']} », ambiance {ep.get('city_id')}, "
@@ -325,7 +330,8 @@ def _suite(ep, tl, job, out, profile, report, ed, t, log) -> dict:
             report["sfx"] += audio.gag_cues(ep, tl)
             report["sfx"] += audio.boom_cues(ep, tl)
         audio.add_sfx(out / "whoosh.wav", report["sfx"])
-    report["loudnorm_pass1"] = audio.mix(out, tl["total"])
+    report["loudnorm_pass1"] = audio.mix(out, tl["total"], fond="groove" if str(report.get("musique", "")).startswith(
+        "groove") else "film")
     if ep.get("caption_style", "words") == "words":
         subs = captions_v2.build(ep, tl, out / "subs.ass")
     else:

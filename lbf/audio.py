@@ -403,16 +403,24 @@ def make_whooshes(times: list, total: float, path: Path) -> None:
 LUFS = -12
 
 
-def mix(out: Path, total: float) -> dict:
-    """Voix au premier plan, musique atténuée sous la voix (sidechain), normalisation EBU R128 en 2 passes."""
+# Niveau de la musique et force du sidechain. « film » : musique de film nettement sous la voix (~16 dB) ;
+# « groove » : beat continu à peine sous la voix (~4-6 dB), qui pompe légèrement quand elle parle (comme les reels
+# de référence mesurés par tools/son_reel.py).
+FONDS = {"film": "volume=0.32[m];[m][sc1]sidechaincompress=threshold=0.03:ratio=8:attack=20:release=350",
+         "groove": "volume=1.8[m];[m][sc1]sidechaincompress=threshold=0.05:ratio=2.5:attack=12:release=220"}
+
+
+def mix(out: Path, total: float, fond: str = "film", voix: float = 1.0) -> dict:
+    """Voix au premier plan, musique atténuée sous la voix (sidechain), normalisation EBU R128 en 2 passes.
+    voix=0 : mixage sans la voix (le sidechain l'écoute toujours) — sert à mesurer le fond seul."""
     raw = out / "mix_raw.wav"
     # pistes du son de film (lbf/son.py), si présentes : ambiance de la ville (baissée sous la voix) et bruitages
     amb, fol = (out / "ambiance.wav").exists(), (out / "foley.wav").exists()
     st = "aformat=sample_fmts=fltp:channel_layouts=stereo"
     fc = (f"[0:a]{st},asplit=3[vin][sc1][sc2];"
-          f"[1:a]{st},volume=0.32[m];[m][sc1]sidechaincompress=threshold=0.03:ratio=8:attack=20:release=350[md];"
+          f"[1:a]{st},{FONDS.get(fond, FONDS['film'])}[md];"
           "[vin]highpass=f=80,equalizer=f=250:t=q:w=1.2:g=-2.5,equalizer=f=3500:t=q:w=1.0:g=3,"
-          "acompressor=threshold=0.08:ratio=4:attack=4:release=100:makeup=1.5,volume=1.0[v];"
+          f"acompressor=threshold=0.08:ratio=4:attack=4:release=100:makeup=1.5,volume={voix}[v];"
           f"[2:a]{st},volume=0.5[w];")
     ins = ["-i", "narration.wav", "-i", "music.wav", "-i", "whoosh.wav"]
     labels = "[v][md][w]"
