@@ -28,7 +28,26 @@ ep_path = planner_v2.plan_file(sp)
 ep = produce.load_episode(ep_path)
 out = config.OUTPUT / "bench"
 out.mkdir(parents=True, exist_ok=True)
-tl = audio.build_narration(ep, out)
+
+
+def timeline_muette(ep: dict) -> dict:
+    """Sans clé de voix (la mesure ne porte que sur le rendu) : durées des plans d'après le nombre de mots."""
+    segs = {x["id"]: x["text"] for x in ep["narration_segments"]}
+    t, shots = 0.0, []
+    for sc in ep["scenes"]:
+        st = t
+        t += sc.get("lead_in", 0.1) + sc.get("tail", 0.12)
+        t += sum(len(segs[n].split()) / 2.9 + 0.32 for n in sc.get("narration_ids", []))
+        if not sc.get("narration_ids"):
+            t = st + sc.get("dur", 1.5)
+        shots.append({"id": sc["id"], "start": round(st, 3), "dur": round(t - st, 3)})
+    return {"total": round(t, 3), "segments": [], "shots": shots, "quote_cues": []}
+
+
+try:
+    tl = audio.build_narration(ep, out)
+except audio.VoixIndisponible:
+    tl = timeline_muette(ep)
 job = produce.build_job(ep, tl, out, "final")
 j = json.loads(job.read_text())
 starts, fr = {}, 1
