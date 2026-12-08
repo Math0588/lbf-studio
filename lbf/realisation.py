@@ -521,6 +521,76 @@ def loin(pl: dict, sujet: "Perso | None", mobiles: list, a: float, b: float, mar
     return True
 
 
+def traverse(pl: dict, persos: dict, scene: dict, mobiles: list, a: float, b: float, n: int = 24) -> bool:
+    """La caméra traverse-t-elle un obstacle (personnage, foule, pupitre, décor) à un instant du plan ?
+    Les personnages sont pris là où ils sont à chaque instant (ils marchent)."""
+    for j in range(n + 1):
+        u = j / n
+        t = a + (b - a) * u
+        obs = obstacles({k: deplace(v, mobiles, t) for k, v in persos.items()}, scene)
+        c = _cam_a(pl, u)
+        if any(_dedans(c, ob, 0.25) for ob in obs):
+            return True
+    return False
+
+
+def _cle_a(keys: list, t: float) -> dict:
+    """Clé interpolée à l'instant t (fraction du plan d'origine) : position, visée, focale."""
+    ks = sorted(keys, key=lambda k: k["t"])
+    if t <= ks[0]["t"]:
+        return dict(ks[0])
+    for k0, k1 in zip(ks, ks[1:]):
+        if t <= k1["t"]:
+            w = (t - k0["t"]) / max(1e-6, k1["t"] - k0["t"])
+            k = {"t": t, "loc": [k0["loc"][i] + (k1["loc"][i] - k0["loc"][i]) * w for i in range(3)],
+                 "look": [k0["look"][i] + (k1["look"][i] - k0["look"][i]) * w for i in range(3)]}
+            if "lens" in k0 or "lens" in k1:
+                l0, l1 = k0.get("lens", k1.get("lens")), k1.get("lens", k0.get("lens"))
+                k["lens"] = round(l0 + (l1 - l0) * w, 1)
+            return k
+    return dict(ks[-1])
+
+
+def sous_cles(keys: list, a: float, b: float) -> list:
+    """Les clés d'un plan entier (temps 0→1 sur tout le plan) réduites au morceau [a, b], remises en 0→1 :
+    la caméra est, à chaque image, exactement là où le planificateur l'avait mise."""
+    if b - a <= 1e-6:
+        return [dict(_cle_a(keys, a), t=0.0), dict(_cle_a(keys, a), t=1.0)]
+    out = [dict(_cle_a(keys, a), t=0.0)]
+    out += [dict(k, t=round((k["t"] - a) / (b - a), 3)) for k in sorted(keys, key=lambda k: k["t"]) if a < k["t"] < b]
+    out.append(dict(_cle_a(keys, b), t=1.0))
+    for k in out:
+        k["loc"] = [round(v, 3) for v in k["loc"]]
+        k["look"] = [round(v, 3) for v in k["look"]]
+    return out
+
+
+def fixe(keys: list, t: float) -> list:
+    """Caméra immobile à la position qu'avaient les clés à l'instant t."""
+    k = _cle_a(keys, t)
+    k["loc"] = [round(v, 3) for v in k["loc"]]
+    k["look"] = [round(v, 3) for v in k["look"]]
+    return [dict(k, t=0.0), dict(k, t=1.0)]
+
+
+def degager(pl: dict, persos: dict, scene: dict, mobiles: list, a: float, b: float) -> dict:
+    """Caméra fixe prise dans un obstacle (le planificateur l'a mise au milieu de la foule) : on la monte
+    au-dessus des têtes ou on l'avance vers ce qu'elle regarde, jusqu'à ce qu'elle soit libre."""
+    k = pl["keys"][0]
+    c, l = k["loc"], k["look"]
+    d = [l[i] - c[i] for i in range(3)]
+    n = math.sqrt(sum(v * v for v in d)) or 1.0
+    for avance in (0.0, 0.8, 1.6, 2.4):
+        for dz in (0.0, 0.6, 1.2, 1.8, 2.4):
+            if avance >= n - 1.2:
+                continue
+            c2 = [round(c[i] + d[i] / n * avance, 3) for i in range(2)] + [round(c[2] + d[2] / n * avance + dz, 3)]
+            essai = {**pl, "keys": [dict(kk, loc=c2) for kk in pl["keys"]]}
+            if not traverse(essai, persos, scene, mobiles, a, b):
+                return essai
+    return pl
+
+
 def cale(pl: dict, mv: dict, a: float, b: float) -> dict:
     """Recale les clés d'un plan qui suit un déplacement sur le temps réel du déplacement : la caméra attend
     le départ, bouge au même rythme que le personnage, puis s'arrête avec lui."""
@@ -547,15 +617,16 @@ def r_marche_parle(c, mv):
             "lens": 40, "dof": True, "fstop": 2.8, "interp": "LINEAR", "check": False}
 
 
-def r_avance(c, mv, cible):
-    """Le héros avance vers le maire : caméra derrière son épaule, qui avance avec lui, le maire en face."""
+def r_avance(c, mv, cible, recul=2.4, dz=0.65):
+    """Le héros avance vers le maire : caméra derrière son épaule, qui avance avec lui, le maire en face
+    (recul / hauteur réglables : plus près ou au-dessus des têtes quand la foule est juste derrière)."""
     (x0, y0, _), (x1, y1, _) = mv["p0"], mv["p1"]
     fx, fy = c.sujet.front()
     z = c.sujet.face[2]
     look = _off(cible.face, -0.2 * cible.s)
     sg = c.rnd.choice([-1, 1])
-    a = [x0 - fx * 2.4 - 1.05 * fy * sg, y0 - fy * 2.4 + 1.05 * fx * sg, z + 0.65]
-    b = [x1 - fx * 2.4 - 1.05 * fy * sg, y1 - fy * 2.4 + 1.05 * fx * sg, z + 0.65]
+    a = [x0 - fx * recul - 1.05 * fy * sg, y0 - fy * recul + 1.05 * fx * sg, z + dz]
+    b = [x1 - fx * recul - 1.05 * fy * sg, y1 - fy * recul + 1.05 * fx * sg, z + dz]
     return {"keys": [K(0, a, look), K(1, b, look)], "lens": 32, "dof": True, "fstop": 3.5, "interp": "LINEAR",
             "check": False}
 
@@ -798,6 +869,7 @@ def appliquer(ep: dict, tl: dict, log=print) -> dict:
                 cible = persos.get(mv["id"]) or heros
                 ctx.sujet = cible
                 dx_, dy_ = vu["p1"][0] - vu["p0"][0], vu["p1"][1] - vu["p0"][1]
+                pl, nom = None, "suivi"
                 if mv["from"] and mv["a"] < a + 0.05:
                     pl, nom = r_entree(ctx, vu), "entree"
                 elif mv["run"] and mv["id"] == heros.id:      # il sort du cadre en courant : le cadre ne bouge pas
@@ -806,14 +878,20 @@ def appliquer(ep: dict, tl: dict, log=print) -> dict:
                     pl = {**pl, "keys": [dict(kk, loc=pl["keys"][0]["loc"], look=pl["keys"][0]["look"])
                                          for kk in pl["keys"]]}
                 elif mv["id"] == heros.id and maire:
-                    pl, nom = r_avance(ctx, vu, maire), "avance"
+                    for recul, dz in ((2.4, 0.65), (1.7, 0.85), (2.2, 1.7), (1.5, 1.9)):
+                        pl, nom = cale(r_avance(ctx, vu, maire, recul, dz), mv, a, b), "avance"
+                        if not traverse(pl, persos, scene, mobiles, a, b):
+                            break
+                        pl = None
                 elif mv["id"] == heros.id and not maire and dy_ < -0.5 and abs(dx_) < 0.5:
                     pl, nom = r_marche_parle(ctx, vu), "marche_parle"
-                else:
+                if pl is None or nom == "marche_parle" and traverse(cale(pl, mv, a, b), persos, scene, mobiles, a, b):
+                    pl = None
+                if pl is None or nom == "suivi":
                     couche = any(e.get("type") == "gesture" and e.get("kind") == "fall" and e.get("target") == mv["id"]
                                  and e.get("at", 0) < b and e.get("until", 1) > a for e in evs)
                     pl, nom = r_suivi(ctx, vu, obs, couche), "suivi"
-                if nom != "sortie":
+                if nom not in ("sortie", "avance"):
                     pl = cale(pl, mv, a, b)
             elif sujet == "foule" and r_foule(ctx) and degage(r_foule(ctx), obs, {foule.id}):
                 pl, nom = r_foule(ctx), "foule"
@@ -846,18 +924,23 @@ def appliquer(ep: dict, tl: dict, log=print) -> dict:
                     if nom == "foule" and foule:
                         sauf.add(foule.id)
                     if pl and (nom in SANS_VISAGE or devant(ctx.sujet, pl["keys"][0]["loc"])) \
-                            and degage(pl, obs, sauf) and loin(pl, persos.get(ctx.sujet.id), mobiles, a, b):
+                            and degage(pl, obs, sauf) and loin(pl, persos.get(ctx.sujet.id), mobiles, a, b) \
+                            and not traverse(pl, persos, scene, mobiles, a, b):
                         break
                     pl = None
                 if not pl:                         # secours : gros plan, puis plan moyen, puis le cadrage d'origine
                     ctx.sujet = sujet if sujet != "foule" else heros_t
                     for nom in ("gros_plan", "plan_moyen", "push_visage"):
                         pl = RECETTES[nom](ctx)
-                        if degage(pl, obs, {ctx.sujet.id}) and loin(pl, persos.get(ctx.sujet.id), mobiles, a, b):
+                        if degage(pl, obs, {ctx.sujet.id}) and loin(pl, persos.get(ctx.sujet.id), mobiles, a, b) \
+                                and not traverse(pl, persos, scene, mobiles, a, b):
                             break
-                    else:
-                        nom, pl = "origine", {"keys": sh["keys"], "lens": sh.get("lens", 30),
+                    else:                          # cadrage du planificateur, au temps exact de ce morceau
+                        nom, pl = "origine", {"keys": sous_cles(sh["keys"], a, b), "lens": sh.get("lens", 30),
                                               "dof": sh.get("dof", True), "fstop": sh.get("fstop", 2.8)}
+                        if traverse(pl, persos, scene, mobiles, a, b):
+                            pl["keys"] = fixe(sh["keys"], (a + b) / 2)
+                            pl = degager(pl, persos, scene, mobiles, a, b)
             pl = dict(pl)
             pl.update(a=round(a, 3), b=round(b, 3), recette=nom)
             if st["shake"] and "shake" not in pl:
@@ -893,9 +976,12 @@ def appliquer(ep: dict, tl: dict, log=print) -> dict:
                 if pl["a"] <= at < pl["b"]:
                     for key in ("dutch", "shake", "entree"):
                         pl.pop(key, None)
-                    pl.update(keys=sh["keys"], lens=sh.get("lens", 30), dof=sh.get("dof", True),
-                              fstop=sh.get("fstop", 2.8), recette="couverture")
+                    pl.update(keys=sous_cles(sh["keys"], pl["a"], pl["b"]), lens=sh.get("lens", 30),
+                              dof=sh.get("dof", True), fstop=sh.get("fstop", 2.8), recette="couverture")
                     pl.pop("interp", None)
+                    if traverse(pl, persos, scene, mobiles, pl["a"], pl["b"]):
+                        pl["keys"] = fixe(sh["keys"], at)
+                        pl.update(degager(pl, persos, scene, mobiles, pl["a"], pl["b"]))
         for pl in plans:
             pl.pop("check", None)
         sh["plans"] = plans
