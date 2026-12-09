@@ -119,15 +119,23 @@ def build(ep: dict) -> dict:
     duel = (f"Les {FANS.get(city, who['nom'])}, défendez votre ville. Les {FANS.get(rival, '')}, rigolez pas trop : "
             f"{CITY.get(rival, rival)}, c'est la prochaine 👀")
     desc = _pick(DESCRIPTIONS, key, "d").format(**f).replace("épisode  de", "un épisode de")
-    lines = [first, "", desc, "", duel,
-             _pick(QUESTIONS, key, "q").format(**f),
-             f"Envoie ça à {ep['partage']} 👀" if ep.get("partage") else _pick(SHARES, key, "s").format(**f)]
+    partage = f"Envoie ça à {ep['partage']} 👀" if ep.get("partage") else _pick(SHARES, key, "s").format(**f)
+    # Test de légende (v6, une vidéo sur deux) : B raconte le gag et promet la partie 2 (abonnement), sans empiler
+    # « humour politique / présidentielle » ; A garde la légende d'origine. Comparé quand les stats Meta remontent.
+    variante = "B" if ep.get("format_v6") and int(hashlib.sha1(key.encode()).hexdigest(), 16) % 2 else "A"
+    if variante == "B":
+        lines = [first, "", f"À {ville}, le maire fait une loi. La ville l'applique à la lettre. Devine qui finit "
+                 "par se la prendre en pleine face.", "", "La partie 2 arrive : abonne-toi pour ne pas la rater 🔔",
+                 _pick(QUESTIONS, key, "q").format(**f), partage]
+    else:
+        lines = [first, "", desc, "", duel, _pick(QUESTIONS, key, "q").format(**f), partage]
     shop = shop_line(city)
     if shop:
         lines += ["", shop]
     fifth = _tag(topic) if topic and len(_tag(topic)) <= 25 else _pick(ROTATING, key, "r")
     tags = []
-    for t in [*who["tags"], "humourpolitique", "politiquefrancaise", fifth]:
+    for t in [*who["tags"], *(("humour", "animation3d", "danscetteville") if variante == "B" else
+                              ("humourpolitique", "politiquefrancaise", fifth))]:
         if t and t not in tags:
             tags.append(t)
     tags = tags[:5]
@@ -143,5 +151,5 @@ def build(ep: dict) -> dict:
                          "Abonne-toi pour la ville suivante.", "", " ".join("#" + t for t in tags) + " #Shorts"])
     yt_tags = [who["full"], who["nom"], who["parti"], who["parti_long"], "humour politique", "politique française",
                "présidentielle 2027", "parodie politique", "animation 3D", ville] + ([topic] if topic else [])
-    return {"caption": caption, "hashtags": tags, "yt_title": yt_title, "yt_description": yt_desc[:4900],
+    return {"caption": caption, "hashtags": tags, "caption_variante": variante, "yt_title": yt_title, "yt_description": yt_desc[:4900],
             "yt_tags": [t for t in dict.fromkeys(yt_tags) if t]}
