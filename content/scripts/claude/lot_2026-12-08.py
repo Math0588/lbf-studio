@@ -58,57 +58,5 @@ EPISODES = [
     },
 ]
 
-# En attente d'une 2e source (une seule source, site peu connu) : à remettre dans EPISODES une fois confirmé.
-EN_ATTENTE = [
-    {
-        "id": "zmv-v004", "city": "zemmourville", "titre": "L'Élysée aux influenceurs", "mot_gag": "influenceur",
-        "partage": "ton pote qui ne répond qu'aux influenceurs",
-        "ouvertures": ["La mairie réservée aux influenceurs ?", "10 000 abonnés pour entrer",
-                       "Désabonné de sa propre mairie"],
-        "situation": "À Zemmourville, il faut être influenceur pour tout et 10 000 abonnés pour entrer à la "
-                     "mairie ; pendant le grand live du maire, toute la ville se désabonne et sa loi le met dehors.",
-        "buzz": "Au grand oral de la presse présidentielle, Éric Zemmour veut ouvrir l'Élysée aux influenceurs.",
-        "sujet": {"fait": "Pourquoi ? Il promet aux influenceurs le même accès à "
-                          "l'Élysée que les journalistes.", "source": SRC_PM_INFLU},
-        "lignes": [
-            L("Dans cette ville, être influenceur est obligatoire. Sinon ? Trois cents euros.", "closeup",
-              ["fountain", "sign"], perso=("shrug", "blase"), gags=["panneau:INFLUENCEURS SEULEMENT"]),
-            L("Moi, mon boulanger fait un unboxing par baguette. Code promo : BAGUETTE10.", "closeup",
-              ["shop"], perso=("facepalm", "fatigue")),
-            L("Ton plombier se filme en story avant de déboucher tes toilettes. Vingt minutes.",
-              "street_dolly", ["shop", "road"], foule=("point", "choque")),
-            L("Parcoursup ? Dix mille abonnés, statut influenceur. Les notes, on s'en fout.",
-              "dolly_in", ["screen"], ecran="PARCOURSUP : 10 000 ABONNÉS", foule=("shrug", "blase")),
-            L("Pourquoi ? Il promet aux influenceurs le même accès à l'Élysée "
-              "que les journalistes.", "orbit", ["tribune", "screen"], fait=True, maire=("point", "fier", "micro")),
-            L("Depuis, c'est la loi : pour entrer à la mairie, dix mille abonnés.", "closeup", ["tribune"],
-              carte=("loi", "MAIRIE : 10 000 ABONNÉS MINIMUM"), maire=("cross_arms", "sourire_pro")),
-            L("Une semaine plus tard, le conseil municipal est un live d'influenceurs.",
-              "street_dolly", ["mairie", "road"], carte=("temps", "1 SEMAINE PLUS TARD"),
-              foule=("facepalm", "fatigue")),
-            L("Mamie a deux millions d'abonnés. Elle vend des chaussons chauffants.", "closeup", ["shop"],
-              gags=["perso:mamie", "affiche:CODE MAMIE20"]),
-            L("Compteur de codes promo : douze mille. Même le feu rouge est sponsorisé.", "closeup",
-              ["road", "screen"], carte=("compteur", "CODES PROMO : 12 000")),
-            L("Puis le maire annonce le pire : son grand live. Quatre heures.", "dolly_in",
-              ["tribune", "mairie"], maire=("arms_up", "fier", "micro"), gags=["affiche:LIVE CE SOIR"]),
-            L("Tout le monde était cuit. Sauf moi. J'avais un plan.", "closeup", ["fountain"],
-              perso=("cross_arms", "fier"), foule=("facepalm", "choque")),
-            L("Sa loi : sous dix mille abonnés, on n'entre plus à la mairie.", "closeup",
-              ["tribune"], perso=("point", "fier")),
-            L("Vingt heures. Le live commence. Toute la ville clique : « se désabonner ».", "dolly_in",
-              ["screen", "tribune"], carte=("temps", "20 H 00"), ecran="SE DÉSABONNER"),
-            L("Puis le boulanger. Puis mamie. Puis douze mille influenceurs.", "street_dolly",
-              ["shop", "road"], foule=("point", "content"), gags=["perso:mamie"]),
-            L("Abonnés du maire : neuf mille neuf cent quatre-vingt-dix-neuf. La porte se verrouille.", "closeup",
-              ["mairie"], carte=("compteur", "ABONNÉS DU MAIRE : 9 999"), maire=("facepalm", "choque")),
-            L("Viré par sa propre loi, ce tocard. Mais dehors, douze mille influenceurs attendent.", "dolly_in",
-              ["mairie"], maire=("shrug", "choque", "micro")),
-            L("Il s'enfuit, perches à selfie aux trousses. Droit vers le bouton « s'abonner » géant.", "street_dolly",
-              ["road", "car"], maire=("arms_up", "choque"), action="poursuite"),
-            L("Il le percute. Le bouton explose.", "orbit", ["mairie", "building"],
-              foule=("arms_up", "content"), action="explosion"),
-            L("Partie 2 : il relance son compte. Premier abonné : un bot.", "orbit", ["ground", "mairie"]),
-        ],
-    },
-]
+
+# zmv-v004 : 2e source trouvée le 09/12, repris dans lot_2026-12-09.py.
