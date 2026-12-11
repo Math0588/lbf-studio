@@ -315,6 +315,43 @@ def _sans_accents(t: str) -> str:
     return "".join(c for c in unicodedata.normalize("NFD", t) if unicodedata.category(c) != "Mn")
 
 
+# Tenue de l'épisode (champ « tenue » du lot) : l'objet de la blague porté par TOUS les personnages de tous les
+# plans (maire, héros, foule, passants, statue de la ville) — l'image montre ce que dit la voix.
+# Dessins : blender/engine.py (tenue_tete, tenue_costume, tenue_baskets, tenue_gant).
+TENUES = ("couronne", "couronne_carton", "cravate", "haut_de_forme", "lunettes_soleil", "casque_vr", "baskets",
+          "gants_boxe")
+_ALIAS_TENUE = {"couronne_en_carton": "couronne_carton", "couronne_papier": "couronne_carton",
+                "costume": "cravate", "costume_cravate": "cravate", "chapeau": "haut_de_forme",
+                "lunettes": "lunettes_soleil", "lunettes_de_soleil": "lunettes_soleil", "casque": "casque_vr",
+                "vr": "casque_vr", "gants": "gants_boxe", "gants_de_boxe": "gants_boxe", "sneakers": "baskets"}
+
+
+def tenue_of(x) -> str | None:
+    """Nom de tenue normalisé (accents, espaces, tirets) ; inconnue : refus explicite (le lot est refusé)."""
+    if not x:
+        return None
+    t = re.sub(r"[\s\-']+", "_", _sans_accents(str(x)).strip().lower())
+    t = _ALIAS_TENUE.get(t, t)
+    if t not in TENUES:
+        raise ValueError(f"tenue inconnue « {x} » (possibles : {', '.join(TENUES)})")
+    return t
+
+
+def habiller(extra: list, script: dict) -> None:
+    """Pose la tenue de l'épisode sur chaque personnage et chaque foule du décor des scènes. Une scène peut la
+    remplacer (« tenue » de la scène, None = personne ne la porte)."""
+    tenue = tenue_of(script.get("tenue"))
+    par_scene = {sc["id"]: (tenue_of(sc["tenue"]) if "tenue" in sc else tenue)
+                 for sc in script.get("scenes", []) if sc.get("id")}
+    for x in extra:
+        if x.get("type") not in ("char", "crowd") or "tenue" in x:
+            continue
+        sid = next((k for k in par_scene if str(x.get("id", "")).startswith(k + "_")), None)
+        t = par_scene[sid] if sid else tenue
+        if t:
+            x["tenue"] = t
+
+
 def cine_v6(kind: str, lk: list) -> list:
     """Mouvements de caméra de cinéma autour d'un point visé (format v6) : travelling avant, travelling arrière
     qui révèle, travelling latéral, arc, grue, effet Vertigo (recul + zoom), contre-plongée héroïque."""
@@ -372,11 +409,17 @@ PALETTES = [["#F7D6BF", "#F9E79F", "#AED6F1", "#D7BDE2", "#A9DFBF", "#F5B7B1"], 
             ["#E74C3C", "#F1C40F", "#3498DB", "#2ECC71", "#E67E22", "#9B59B6"],   # vif
             ["#F6E7D2", "#E9C46A", "#F4A261", "#E76F51", "#FFFFFF", "#2A9D8F"],   # méditerranée
             ["#ECEFF4", "#88C0D0", "#81A1C1", "#D8DEE9", "#BF616A", "#A3BE8C"]]   # nordique
-AMBIANCES = {   # lumière : midi, fin d'après-midi, coucher de soleil, ciel couvert
+AMBIANCES = {   # toujours en plein jour (lisible, gai, saturé) : midi ou après-midi ensoleillé — jamais la nuit
     "midi": {"sun_rot": [35, 6, 30], "sun_color": "#FFF6E8", "sun_energy": 3.8, "hdri": "jour", "sky": "#8CCBFF"},
-    "golden": {"sun_rot": [62, 8, 40], "sun_color": "#FFD9A8", "sun_energy": 3.6, "hdri": "jour", "sky": "#9CCBF5"},
-    "couchant": {"sun_rot": [74, 6, 210], "sun_color": "#FFB27A", "sun_energy": 3.2, "hdri": "couchant", "sky": "#F2A97E"},
+    "golden": {"sun_rot": [48, 8, 40], "sun_color": "#FFEBCF", "sun_energy": 3.8, "hdri": "jour", "sky": "#9CCBF5"},
 }
+
+
+EXPOSITION = -0.3
+# Durifville : identité cosmique (planètes, antennes, cristaux) sous un ciel pastel de plein jour : la caméra voit
+# un dégradé bleu → rose ; les visages sont éclairés par un ciel presque blanc (jamais teinté violet).
+CIEL_COSMIQUE = {"sky": "#E4ECFF", "sky_strength": 1.0, "sky_top": "#8FCBFF", "sky_horizon": "#FFD6F0",
+                 "sun_color": "#FFF4FB"}
 
 
 def theme_of(script: dict) -> tuple[list, list]:
@@ -464,15 +507,21 @@ def city_set_v3(city: str, seed: str, script: dict) -> dict:
     mood = dict(base["mood"])
     mood.update(AMBIANCES[amb])
     mood["ambiance"] = amb
-    # rendu « film » : AgX contrasté, ciel HDRI dosé, exposition légèrement baissée (pas d'image délavée)
-    mood.update(view="AgX", exposure=-0.35, hdri_strength=0.7)
+    # plein jour, couleurs franches (vue « Standard » : AgX délavait les couleurs) ; sans HDRI, ciel bleu dégradé
+    mood.update(view="Standard", exposure=EXPOSITION, hdri_strength=0.85, sky_top="#4FA9FF", sky_horizon="#D4EEFF")
     if th:
-        out.append({"type": "monde", "id": "monde", "ville": city, "seed": seed, "maire": MAYORS.get(city)})
+        # villes en briques : ciel dégradé maîtrisé (jamais un ciel HDRI délavé ou sombre), le même en local et en
+        # production ; l'éclairage vient du soleil, du ciel uni « sky », du contre-jour et de l'appoint des visages
+        mood.update(hdri="", sky_strength=1.0)
+        tenue = tenue_of(script.get("tenue"))      # la statue de la ville porte aussi la tenue de l'épisode
+        out.append({"type": "monde", "id": "monde", "ville": city, "seed": seed,
+                    "maire": {**MAYORS[city], "tenue": tenue} if tenue and city in MAYORS else MAYORS.get(city)})
         mood.update(style="brique", ville=city)
         if th.get("sepia"):        # Zemmourville : la France de 1965, ciel et soleil sépia
-            mood.update(hdri="", sky="#D9C08A", sky_strength=1.0, sun_color="#FFD08A")
-        if th.get("cosmos"):       # Durifville : ciel violet cosmique (planètes et étoiles : blender/monde.py)
-            mood.update(hdri="", sky="#6A48D8", sky_strength=0.8, sun_color="#FFE7FF")
+            mood.update(hdri="", sky="#D9C08A", sky_strength=1.0, sun_color="#FFD08A", sky_top="#D2AE6E",
+                        sky_horizon="#F4E6C4")
+        if th.get("cosmos"):       # Durifville : ciel pastel de plein jour (planètes géantes : blender/monde.py)
+            mood.update(hdri="", **CIEL_COSMIQUE)
     return {"city": city, "version": 3, "generated": True, "mood": mood, "set": out}
 
 
@@ -758,6 +807,7 @@ def plan(script: dict) -> dict:
             stickers.append({"text": label[:28], "shot": shots[-1]["id"] if len(sc["narration_ids"]) == 1
                              else f"{sc['id']}a", "at": 0.25, "x": rnd.choice([520, 560, 600]),
                              "y": rnd.choice([560, 600, 640]), "rot": rnd.choice([-9, -7, 6, 8])})
+    habiller(extra, script)
     # pas d'étiquette sur le 1er plan (accroche écrite) ni sur le dernier (carte de fin) : lisibilité
     if shots:
         first_id, last_id = shots[0]["id"], shots[-1]["id"]

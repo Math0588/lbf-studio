@@ -899,6 +899,150 @@ def held_prop(kind, pid, r, sign_text=None):
                  fontname="Anton-Regular.ttf")
 
 
+# --------------------------------------------------------------------------- tenue de l'épisode (objet du gag)
+# « tenue » (champ de l'épisode, lbf/planner_v2.py) : tout le monde la porte, pour que l'image montre ce que dit
+# la voix. Dessins originaux (aucune marque, aucun logo). Repère de la tête : cube de 0,9 centré en (0, 0, 0),
+# visage vers -Y (yeux vers z = +0,04, x = ±0,15 ; sourcils vers z = +0,28).
+TENUES = ("couronne", "couronne_carton", "cravate", "haut_de_forme", "lunettes_soleil", "casque_vr", "baskets",
+          "gants_boxe")
+COIFFES = ("couronne", "couronne_carton", "haut_de_forme")       # portées sur la tête (coiffure adaptée)
+CRAVATES = ["#D7263D", "#1649FF", "#F2B134", "#2EC4B6", "#B983FF", "#FF6FB5"]
+
+
+def _sombre(hexc, f=0.62):
+    h = hexc.lstrip("#")
+    return "#%02X%02X%02X" % tuple(int(int(h[i:i + 2], 16) * f) for i in (0, 2, 4))
+
+
+def _ecart(a, b):
+    return sum((int(a[i:i + 2], 16) - int(b[i:i + 2], 16)) ** 2 for i in (1, 3, 5))
+
+
+def _contraste(fond, couleurs, graine):
+    """Une couleur bien visible sur `fond` (cravate sur la veste) : parmi les plus éloignées, choix stable."""
+    loin = sorted(couleurs, key=lambda c: -_ecart(c, fond))[:3]
+    return loin[graine % len(loin)]
+
+
+def _haut_coiffure(style, k):
+    """Hauteur du dessus de la calotte de cheveux (sans épis ni chignon), dans le repère de la tête."""
+    tops = [loc[2] + sz[2] / 2 for sz, loc in HAIR.get(style, []) if sz[0] >= 0.8 and sz[1] >= 0.8]
+    return max(tops) * k if tops else 0.45
+
+
+def _bande_dentelee(name, a, hb, hp, n, pic, ep, evase, material, loc, parent):
+    """Bandeau carré (demi-côté a) à bord supérieur en dents : n colonnes par côté, une colonne sur deux est une
+    pointe (pic = parité des pointes ; 0 : pointes aux coins et au milieu). Une seule maille, épaisseur ep."""
+    bm = bmesh.new()
+    pts = []
+    for s in range(4):
+        for j in range(n):
+            t = -a + 2 * a * j / n
+            pts.append(((t, -a), (a, t), (-t, a), (-a, -t))[s])
+    rows = []
+    for i, (x, y) in enumerate(pts):
+        z = hb + (hp if i % 2 == pic else 0.0)
+        ki = (a - ep) / a
+        rows.append([bm.verts.new((x, y, 0.0)), bm.verts.new((x * evase, y * evase, z)),
+                     bm.verts.new((x * ki * evase, y * ki * evase, z)), bm.verts.new((x * ki, y * ki, 0.0))])
+    m = len(rows)
+    for i in range(m):
+        a_, b_ = rows[i], rows[(i + 1) % m]
+        for q in range(4):
+            bm.faces.new((a_[q], b_[q], b_[(q + 1) % 4], a_[(q + 1) % 4]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return _finish(name, bm, material, loc, (0, 0, 0), parent, False), pts
+
+
+def _billes(name, centres, rayon, material, parent):
+    """Plusieurs petites sphères en une seule maille (perles, pierres, gommettes)."""
+    from mathutils import Matrix
+    bm = bmesh.new()
+    for c in centres:
+        bmesh.ops.create_icosphere(bm, subdivisions=2, radius=rayon, matrix=Matrix.Translation(c))
+    return _finish(name, bm, material, (0, 0, 0), (0, 0, 0), parent, True)
+
+
+def tenue_tete(pid, head, kind, style, k):
+    """Couvre-chef ou accessoire du visage, attaché à la tête (suit les gestes, la marche, les chutes)."""
+    if kind == "couronne":                # couronne d'or : 8 pointes perlées, velours rouge, pierre au front
+        top = _haut_coiffure(style, k)
+        z0, a = top - 0.13, 0.53
+        hb, hp = 0.2, 0.3
+        _, pts = _bande_dentelee(f"{pid}_cour", a, hb, hp, 4, 0, 0.05, 1.06, mat("#F6C445", 0.3, 0.12, metal=0.85),
+                                 (0, 0, z0), head)
+        box(f"{pid}_courvel", (2 * a - 0.1, 2 * a - 0.1, hb + 0.14), (0, 0, z0 + (hb + 0.14) / 2),
+            mat("#B3122E", 0.5), head, bevel=0.05)
+        pics = [(x * 1.06, y * 1.06, z0 + hb + hp + 0.03) for i, (x, y) in enumerate(pts) if i % 2 == 0]
+        _billes(f"{pid}_courper", pics, 0.055, mat("#FFF4D6", 0.2, 0.3), head)
+        _billes(f"{pid}_courgem", [(0, -a * 1.03 - 0.01, z0 + hb * 0.5), (a * 1.03 + 0.01, 0, z0 + hb * 0.5),
+                                   (-a * 1.03 - 0.01, 0, z0 + hb * 0.5)], 0.06, mat("#D7263D", 0.15, 0.4), head)
+    elif kind == "couronne_carton":       # couronne en carton jaune, dents en zigzag, gommettes de couleur
+        top = _haut_coiffure(style, k)
+        z0, a = top - 0.12, 0.52
+        hb, hp = 0.17, 0.24
+        _, pts = _bande_dentelee(f"{pid}_carton", a, hb, hp, 6, 1, 0.018, 1.1, mat("#FFD23F", 0.75, 0.1),
+                                 (0, 0, z0), head)
+        dots = [(x * 1.05, y * 1.05, z0 + hb * 0.5) for i, (x, y) in enumerate(pts) if i % 2 == 1]
+        _billes(f"{pid}_cartong", dots[0::2], 0.045, mat("#E63946", 0.5), head)
+        _billes(f"{pid}_cartonb", dots[1::2], 0.045, mat("#1D7CF2", 0.5), head)
+    elif kind == "haut_de_forme":         # haut-de-forme noir, ruban rouge (remplace le dessus des cheveux)
+        noir = mat("#17171C", 0.35)
+        cyl(f"{pid}_hdfb", 0.6, 0.05, (0, 0, 0.47), noir, head, seg=28)
+        cyl(f"{pid}_hdf", 0.38, 0.6, (0, 0, 0.79), noir, head, r2=0.41, seg=28)
+        cyl(f"{pid}_hdfr", 0.39, 0.12, (0, 0, 0.56), mat("#D7263D", 0.45), head, r2=0.395, seg=28)
+    elif kind == "lunettes_soleil":       # grosses lunettes noires, reflet blanc (lisibles en tout petit)
+        noir = mat("#0F1117", 0.12)
+        for sx in (-1, 1):
+            box(f"{pid}_ls{sx}", (0.32, 0.05, 0.21), (sx * 0.175, -0.485, 0.05), noir, head, bevel=0.03)
+            box(f"{pid}_lsr{sx}", (0.05, 0.012, 0.13), (sx * 0.175 - 0.07, -0.512, 0.07), mat("#FFFFFF", 0.3, 1.2),
+                head, rot=(0, -35, 0))
+            box(f"{pid}_lsb{sx}", (0.035, 0.86, 0.045), (sx * 0.468, -0.04, 0.12), noir, head)
+        box(f"{pid}_lsp", (0.72, 0.05, 0.05), (0, -0.485, 0.15), noir, head)
+    elif kind == "casque_vr":             # casque de réalité virtuelle : coque blanche, écran noir, liseré lumineux
+        box(f"{pid}_vr", (0.88, 0.3, 0.36), (0, -0.6, 0.06), mat("#F2F4F7", 0.3), head, bevel=0.06)
+        box(f"{pid}_vrv", (0.78, 0.03, 0.27), (0, -0.752, 0.06), mat("#0B0D12", 0.1), head, bevel=0.02)
+        box(f"{pid}_vrl", (0.56, 0.02, 0.035), (0, -0.77, 0.06), mat("#38E1FF", 0.3, 5.0), head)
+        sangle = mat("#2B2F36", 0.5)
+        for sx in (-1, 1):
+            box(f"{pid}_vrs{sx}", (0.04, 0.94, 0.13), (sx * 0.475, 0.0, 0.06), sangle, head)
+        box(f"{pid}_vrsd", (0.99, 0.04, 0.13), (0, 0.475, 0.06), sangle, head)
+
+
+def tenue_baskets(pid, hip, side):
+    """Baskets blanches géantes : semelle épaisse rose, bout arrondi, bande latérale et talon bleus."""
+    box(f"{pid}_bsem{side}", (0.68, 1.02, 0.13), (0, -0.2, -0.935), mat("#FF4F79", 0.4), hip, bevel=0.04)
+    box(f"{pid}_bdes{side}", (0.64, 0.94, 0.32), (0, -0.18, -0.73), mat("#FFFFFF", 0.35), hip, bevel=0.1)
+    bleu = mat("#1D7CF2", 0.4)
+    for sx in (-1, 1):
+        box(f"{pid}_bbd{side}{sx}", (0.014, 0.62, 0.08), (sx * 0.322, -0.2, -0.74), bleu, hip)
+    box(f"{pid}_btal{side}", (0.42, 0.04, 0.22), (0, 0.29, -0.7), bleu, hip)
+
+
+def tenue_gant(pid, hand, side):
+    """Gant de boxe rouge (remplace la main) : poing arrondi, pouce, poignet blanc."""
+    rouge = mat("#D7263D", 0.28)
+    box(f"{pid}_gpoing{side}", (0.62, 0.66, 0.5), (0, -0.04, -0.2), rouge, hand, bevel=0.13)
+    box(f"{pid}_gpouce{side}", (0.16, 0.24, 0.3), (-side * 0.33, -0.16, -0.12), rouge, hand, bevel=0.06)
+    box(f"{pid}_gpoig{side}", (0.54, 0.56, 0.14), (0, 0, 0.1), mat("#FFFFFF", 0.4), hand, bevel=0.03)
+
+
+def tenue_costume(pid, r, veste, cravate):
+    """Costume-cravate bien visible, même en gros plan : grand plastron blanc en V, pointes de col, revers foncés,
+    gros nœud et cravate à pointe devant l'écharpe de maire."""
+    blanc = mat("#FFFFFF", 0.5)
+    prism(f"{pid}_cv", 0.58, 0.58, 0.02, (0, -0.256, 2.0), blanc, r, rot=(0, 180, 0))
+    for sx in (-1, 1):
+        box(f"{pid}_ccol{sx}", (0.2, 0.03, 0.11), (sx * 0.12, -0.268, 1.95), blanc, r, rot=(0, sx * 28, 0))
+    rev = mat(_sombre(veste), 0.45)
+    for sx in (-1, 1):
+        box(f"{pid}_crev{sx}", (0.1, 0.025, 0.66), (sx * 0.19, -0.262, 1.72), rev, r, rot=(0, sx * 26, 0))
+    cm = mat(cravate, 0.4)
+    box(f"{pid}_cnoeud", (0.17, 0.05, 0.13), (0, -0.3, 1.925), cm, r, bevel=0.02)
+    box(f"{pid}_ctie", (0.23, 0.03, 0.44), (0, -0.3, 1.65), cm, r)
+    prism(f"{pid}_cpt", 0.23, 0.13, 0.03, (0, -0.3, 1.43), cm, r, rot=(0, 180, 0))
+
+
 def p_char(p, parent=None):
     """Personnage cubique original. Visages interchangeables (événements face/talk), marche (événement walk)."""
     pid = p.get("id") or f"char_{len(OBJ)}"
@@ -915,16 +1059,20 @@ def p_char(p, parent=None):
     pants = mat(p.get("pants", "#2F3A4F"), 0.42)
     shoes = mat("#1F1F24", 0.4)
     seated = p.get("seated", False)
+    tenue = p.get("tenue") if p.get("tenue") in TENUES else None
     legs = []
     for side in (-1, 1):
         hip = empty(f"{pid}_hip{side}", (side * 0.25, 0, 1.0), 0, r)
         box(f"{pid}_leg{side}", (0.5, 0.5, 1.0), (0, 0, -0.5), pants, hip, bevel=0.02)
-        box(f"{pid}_shoe{side}", (0.51, 0.52, 0.14), (0, 0, -0.93), shoes, hip)
+        if tenue == "baskets":
+            tenue_baskets(pid, hip, side)
+        else:
+            box(f"{pid}_shoe{side}", (0.51, 0.52, 0.14), (0, 0, -0.93), shoes, hip)
         if seated:
             hip.rotation_euler.x = math.radians(-80)
         legs.append(hip)
     box(f"{pid}_torso", (1.0, 0.5, 1.0), (0, 0, 1.5), shirt, r, bevel=0.02)
-    if p.get("tee"):  # t-shirt de la boutique porté par le personnage (placement produit)
+    if p.get("tee") and tenue != "cravate":  # t-shirt de la boutique porté par le personnage (placement produit)
         lines = p["tee"].get("lines", [])
         ink = p["tee"].get("ink", "#FFFDF7")
         for i, ln in enumerate(lines):
@@ -935,9 +1083,18 @@ def p_char(p, parent=None):
         sh = empty(f"{pid}_sh{side}", (side * 0.75, 0, 1.95), 0, r)
         box(f"{pid}_arm{side}", (0.48, 0.5, 0.85), (0, 0, -0.375), shirt, sh, bevel=0.02)
         hand = empty(f"{pid}_hand{side}", (0, 0, -0.9), 0, sh)
-        box(f"{pid}_handb{side}", (0.47, 0.49, 0.2), (0, 0, 0), skin, hand)
+        if tenue == "gants_boxe":
+            tenue_gant(pid, hand, side)
+        else:
+            box(f"{pid}_handb{side}", (0.47, 0.49, 0.2), (0, 0, 0), skin, hand)
         arms.append((sh, hand))
-    if p.get("suit") and p.get("col_mao"):      # veste à col Mao (sans cravate), col montant
+    if tenue == "cravate":                       # tenue de l'épisode : costume-cravate pour tout le monde
+        veste = p.get("shirt", "#5B8DEF")
+        tie = p.get("tie")
+        if not tie or _ecart(tie, veste) < 110 ** 2:   # cravate du maire de la couleur du costume : invisible
+            tie = _contraste(veste, CRAVATES, sum(map(ord, pid)))
+        tenue_costume(pid, r, veste, tie)
+    elif p.get("suit") and p.get("col_mao"):      # veste à col Mao (sans cravate), col montant
         box(f"{pid}_mao", (0.6, 0.52, 0.1), (0, 0, 2.0), shirt, r)
         for i in range(3):
             box(f"{pid}_btn{i}", (0.06, 0.02, 0.06), (0, -0.26, 1.85 - i * 0.2), mat("#111827", 0.4), r)
@@ -963,14 +1120,21 @@ def p_char(p, parent=None):
             fq.hide_render = True
     r["face_names"] = ",".join(exprs)
     hc = mat(p.get("hair_color", "#3A2A1F"), 0.5)
-    for i, (sz, loc) in enumerate(HAIR.get(p.get("hair", "court"), [])):
+    hair = p.get("hair", "court")
+    if tenue in COIFFES and hair in ("casquette", "beret"):
+        hair = "court"                           # un seul couvre-chef : celui de l'épisode
+    for i, (sz, loc) in enumerate(HAIR.get(hair, [])):
+        if tenue == "haut_de_forme" and loc[2] > 0.45:
+            continue                             # le chapeau remplace le dessus des cheveux (côtés gardés)
         box(f"{pid}_hair{i}", tuple(v * k for v in sz), tuple(v * k for v in loc), hc, head, bevel=0.02)
-    if p.get("hair") == "chignon":
+    if hair == "chignon" and tenue != "haut_de_forme":
         sphere(f"{pid}_bun", 0.24 * k, (0, 0.38 * k, 0.6 * k), hc, head)
     if p.get("beard"):   # barbe (ex. Durif)
         box(f"{pid}_beard", (0.86, 0.12, 0.4), (0, -0.46, -0.33),
             mat(p.get("beard_color", p.get("hair_color", "#3A2A1F")), 0.6), head)
-    if p.get("glasses"):
+    if tenue in COIFFES or tenue in ("lunettes_soleil", "casque_vr"):
+        tenue_tete(pid, head, tenue, hair, k)
+    if p.get("glasses") and tenue not in ("lunettes_soleil", "casque_vr"):
         for x in (-0.19, 0.19):
             torus(f"{pid}_gl{x}", 0.12, 0.025, (x, -0.47, 0.05), mat("#111827", 0.3), head, rot=(90, 0, 0), seg=24, ring=6)
     if p.get("hold"):
@@ -1007,6 +1171,7 @@ def p_crowd(p):
               "faces": p.get("faces", ["neutre"]), "iris": rnd.choice(["brun", "bleu", "vert"]),
               "hold": p.get("hold") if rnd.random() < p.get("hold_ratio", 1.0) else None,
               "hand_up": rnd.random() < p.get("hand_up_ratio", 0.0), "scale": rnd.uniform(0.92, 1.06),
+              "tenue": p.get("tenue"),
               "sign_text": (p.get("sign_texts") or [None])[i % len(p.get("sign_texts") or [None])]}
         p_char(cp)
     OBJ[p.get("id", "crowd")] = OBJ[f"{p.get('id', 'crowd')}_0"]
@@ -1273,14 +1438,40 @@ def setup_world(mood, profile):
         hdri = os.path.join(hd, mood["hdri"] + ".hdr")       # ciel de l'ambiance (jour, couchant, couvert)
     if "hdri" in mood and not mood["hdri"]:                  # ciel uni voulu (sépia, cosmique)
         hdri = ""
+    ciel_hdri = False
     if hdri and os.path.exists(hdri):      # vrai ciel (Poly Haven, CC0) : éclairage et fond de cinéma
         try:
             env = w.node_tree.nodes.new("ShaderNodeTexEnvironment")
             env.image = bpy.data.images.load(hdri)
             w.node_tree.links.new(env.outputs["Color"], bg.inputs[0])
             bg.inputs[1].default_value = mood.get("hdri_strength", 1.1)
+            ciel_hdri = True
         except Exception as e:
             print("HDRI ignoré :", e)
+    if not ciel_hdri and mood.get("sky_top"):
+        try:                               # ciel dégradé vu par la caméra ; l'éclairage garde la couleur « sky »
+            nt = w.node_tree
+            tc = nt.nodes.new("ShaderNodeTexCoord")
+            sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+            nt.links.new(tc.outputs["Generated"], sep.inputs[0])
+            mr = nt.nodes.new("ShaderNodeMapRange")
+            mr.inputs["From Min"].default_value = -0.02
+            mr.inputs["From Max"].default_value = 0.45
+            nt.links.new(sep.outputs["Z"], mr.inputs["Value"])
+            deg = nt.nodes.new("ShaderNodeMix")
+            deg.data_type = "RGBA"
+            nt.links.new(mr.outputs["Result"], deg.inputs["Factor"])
+            deg.inputs["A"].default_value = (*rgb(mood.get("sky_horizon", mood.get("sky", "#BFD9F2"))), 1)
+            deg.inputs["B"].default_value = (*rgb(mood["sky_top"]), 1)
+            lp = nt.nodes.new("ShaderNodeLightPath")
+            vu = nt.nodes.new("ShaderNodeMix")
+            vu.data_type = "RGBA"
+            nt.links.new(lp.outputs["Is Camera Ray"], vu.inputs["Factor"])
+            vu.inputs["A"].default_value = (*rgb(mood.get("sky", "#BFD9F2")), 1)
+            nt.links.new(deg.outputs["Result"], vu.inputs["B"])
+            nt.links.new(vu.outputs["Result"], bg.inputs[0])
+        except Exception as e:
+            print("ciel dégradé ignoré :", e)
     cine = mood.get("cinema", True)
     sd = bpy.data.lights.new("sun", "SUN")
     sd.energy = mood.get("sun_energy", 4.0) * (1.1 if cine else 1.0)

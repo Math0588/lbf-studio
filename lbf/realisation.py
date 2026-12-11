@@ -23,6 +23,7 @@ import re
 from . import config
 
 FACE_Z = 2.49          # hauteur du centre du visage d'un personnage à l'échelle 1 (blender/engine.py, p_char)
+COIFFES = ("couronne", "couronne_carton", "haut_de_forme")   # tenue portée sur la tête : on la garde dans le cadre
 FPS = 30
 
 # --------------------------------------------------------------------------- grammaires de mise en scène
@@ -100,10 +101,11 @@ class Perso:
         self.rot = float(d.get("rot", 0))
         self.count = d.get("count")             # foule
         self.couche = False                     # tombé par terre (geste « fall ») : visage au ras du sol
+        self.coiffe = d.get("tenue") in COIFFES  # couronne, chapeau : cadrage un peu plus haut
 
     @property
     def face(self) -> list:
-        return [self.x, self.y, self.z0 + (0.45 if self.couche else FACE_Z * self.s)]
+        return [self.x, self.y, self.z0 + (0.45 if self.couche else (FACE_Z + 0.15 * self.coiffe) * self.s)]
 
     def front(self) -> tuple:
         r = math.radians(self.rot)
@@ -206,10 +208,11 @@ def r_gros_plan(c):
             "lens": 44, "dof": True, "fstop": 2.2}
 
 
-def r_tgp(c):        # très gros plan sur les yeux
+def r_tgp(c):        # très gros plan sur les yeux (avec une couronne ou un chapeau : les yeux et la coiffe)
     p, f, s = c.sujet.face, c.sujet.front(), c.sujet.s
     look = _off(p, 0.08 * s)
-    return {"keys": [K(0, autour(p, f, 1.8 * s, 0, 0.08 * s), look), K(1, autour(p, f, 1.65 * s, 0, 0.08 * s), look)],
+    s2 = s * (1.25 if getattr(c.sujet, "coiffe", False) else 1.0)       # recul : la coiffe entre dans le cadre
+    return {"keys": [K(0, autour(p, f, 1.8 * s2, 0, 0.08 * s), look), K(1, autour(p, f, 1.65 * s2, 0, 0.08 * s), look)],
             "lens": 62, "dof": True, "fstop": 2.0}
 
 

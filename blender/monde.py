@@ -89,7 +89,7 @@ VILLES = {
         "monument": {"type": "statue", "couleur": "#FFFDF7", "socle": "1", "echelle": 8.5},
     },
     "durifville": {
-        "drapeaux": ["cosmique", "cosmique", "tricolore"], "sol": "#4B2A8C", "cosmos": True,
+        "drapeaux": ["cosmique", "cosmique", "tricolore"], "sol": "#A78BEA", "cosmos": True,
         "couleurs": ["#B983FF", "#7FDBFF", "#FFE066", "#F5E9FF", "#7BE07B", "#FF8FD8"],
         "lots": [("ovni", 3), ("cristal", 4), ("pyramide", 3), ("antenne", 2), ("immeuble", 2), ("panneau", 2)],
         "slogans": ["PARKING OVNI", "VIBREZ", "ACCUEIL EXTRATERRESTRES", "ÉNERGIE COSMIQUE",
@@ -243,7 +243,7 @@ def mat_plots(E, color, pitch=1.0, near=18.0, far=55.0, cosmos=False):
         vo = n.new("ShaderNodeTexVoronoi")
         vo.inputs["Scale"].default_value = 0.35
         l.new(tc.outputs["Object"], vo.inputs["Vector"])
-        st = _maprange(n, l, vo.outputs["Distance"], 0.0, 0.07, 6.0, 0.0)
+        st = _maprange(n, l, vo.outputs["Distance"], 0.0, 0.07, 2.5, 0.0)
         bsdf.inputs["Emission Color"].default_value = (*E.rgb("#FFE9A8"), 1.0)
         l.new(st, bsdf.inputs["Emission Strength"])
     m.diffuse_color = base
@@ -939,7 +939,7 @@ def g_antenne(E, pid, x, y, rnd, th, grand):
 
 
 def ciel_cosmique(E):
-    """Planètes et champ d'étoiles (une seule maille pour les étoiles : rendu léger)."""
+    """Planètes géantes dans le ciel de jour + étincelles dorées (une seule maille : rendu léger)."""
     for nom, rad, loc, col, anneau in (("planete_rose", 46, (-260, 520, 190), "#FF8FD8", True),
                                        ("planete_bleue", 26, (300, 470, 240), "#7FDBFF", False),
                                        ("lune_or", 16, (70, 600, 320), "#FFE066", False)):
@@ -949,14 +949,14 @@ def ciel_cosmique(E):
                     seg=64, ring=6)
     rnd = random.Random(7)
     bm = bmesh.new()
-    for _ in range(260):
+    for _ in range(140):
         az, el = rnd.uniform(-80, 260), rnd.uniform(12, 75)
         d = rnd.uniform(560, 700)
         c = (d * math.cos(math.radians(el)) * math.cos(math.radians(az)),
              d * math.cos(math.radians(el)) * math.sin(math.radians(az)), d * math.sin(math.radians(el)))
-        bmesh.ops.create_icosphere(bm, subdivisions=1, radius=rnd.uniform(0.8, 2.2),
+        bmesh.ops.create_icosphere(bm, subdivisions=1, radius=rnd.uniform(1.2, 2.8),
                                    matrix=__import__("mathutils").Matrix.Translation(c))
-    E._finish("etoiles", bm, E.mat("#FFFFFF", 0.3, 12.0), (0, 0, 0), (0, 0, 0), None, False)
+    E._finish("etoiles", bm, E.mat("#FFE680", 0.3, 4.0), (0, 0, 0), (0, 0, 0), None, False)
 
 
 GEN = {k[2:]: v for k, v in globals().items() if k.startswith("g_")}
