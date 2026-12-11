@@ -76,7 +76,14 @@ def apply(ep: dict) -> dict:
     rival = RIVAL.get(city, NEXT.get(city, city))
     tag = _pick(HOOKS_CAMP, key, "t").format(fans=FANS.get(city, nom).upper(), rivaux=FANS.get(rival, "").upper())
     ep["hook_overlay"] = {"text": title, "tag": tag, "sub": ville.upper(), "until": 2.8}
-    if ep.get("format_v6"):   # « Dans cette ville » : la loi absurde est déjà à l'image (panneau) ; titre court
+    if ep.get("format_court"):
+        # format court (11/12, retour du propriétaire : « l'intro n'a aucun sens ») : la 1re image dit QUI et QUOI,
+        # son coupé, sans rien savoir de nous : « SI DURIF ÉTAIT MAIRE » + la loi sur un bandeau rouge.
+        ep["hook_overlay"] = {"text": f"Si {nom} était maire", "tag": ep.get("loi") or title, "until": 3.4,
+                             "big": True}
+        ep["endcard"] = {"title": f"Envoie ça à {ep['partage']}" if ep.get("partage") else "Abonne-toi",
+                         "sub": "UN NOUVEAU MAIRE CHAQUE JOUR", "at": 0.3}
+    elif ep.get("format_v6"):   # « Dans cette ville » : la loi absurde est déjà à l'image (panneau) ; titre court
         # grille virale (.claude/skills, docs/GRILLE_VIRALE.md) : 1re image = la loi en 3-7 mots, lisible son coupé ;
         # fin = UN seul appel, le partage à une personne précise (« envoie ça à ton pote qui… »), pas « abonne-toi »
         # sous-titre = la ville du politicien (reconnu tout de suite : règle « frame 0 recognisable », Ootto)

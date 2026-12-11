@@ -82,6 +82,49 @@ def word_cards(text: str) -> list[str]:
     return cards
 
 
+def phrase_cards(text: str, max_chars: int = 20) -> list[str]:
+    """Format court : groupes de 2 à 4 mots (≤ 20 signes), coupés aux ponctuations, équilibrés, jamais finis par
+    un petit mot (« la », « de »…). Un mot à la fois sur une voix rapide rendait l'histoire impossible à suivre
+    (retour du propriétaire, 11/12)."""
+    raw = [w for w in text.replace("«", "").replace("»", "").replace("“", "").replace("”", "").split()]
+    clauses, cur = [], []
+    for w in raw:
+        if not w.strip(",.:;!?…—-–") and cur:      # ponctuation isolée (« euros : ») collée au mot d'avant
+            cur[-1] += " " + w
+        else:
+            cur.append(w)
+        if cur and cur[-1].endswith((".", "?", "!", "…", ":", ",", ";")):
+            clauses.append(cur)
+            cur = []
+    if cur:
+        clauses.append(cur)
+    def court(w):
+        return w.lower().strip(",.:;!?…") in SHORT
+
+    cards = []
+    for cl in clauses:
+        parts, acc = [], []
+        for w in cl:
+            if acc and len(" ".join(acc + [w])) > max_chars:
+                keep = list(acc)
+                move = []
+                while len(keep) > 1 and court(keep[-1]):        # « la », « de »… partent avec le mot suivant
+                    move.insert(0, keep.pop())
+                parts.append(keep)
+                acc = move + [w]
+            else:
+                acc.append(w)
+        if acc:
+            parts.append(acc)
+        for x in parts:
+            t = " ".join(x)
+            if cards and len(t) <= 7 and len(cards[-1]) + 1 + len(t) <= max_chars + 4:
+                cards[-1] += " " + t                            # « maire, » ou « Eats. » seuls : collés
+            else:
+                cards.append(t)
+    return cards
+
+
 def _weight(card: str) -> float:
     w = len(card.replace(" ", "")) + 2
     if card.endswith((".", "?", "!", "…")):
@@ -101,7 +144,7 @@ def build(ep: dict, timeline: dict, out_path: Path) -> dict:
     ev, stats = [], []
     for seg in timeline["segments"]:
         s = segs[seg["id"]]
-        cards = word_cards(s["text"])
+        cards = phrase_cards(s["text"]) if ep.get("format_court") else word_cards(s["text"])
         t, dur = seg["start"], seg["end"] - seg["start"]
         while len(cards) > 1:            # voix rapide : chaque carton reste au moins 0,2 s (lisible, sans clignoter)
             tot = sum(_weight(c) for c in cards) or 1
@@ -177,16 +220,27 @@ def build(ep: dict, timeline: dict, out_path: Path) -> dict:
     ho = ep.get("hook_overlay")
     if ho:  # accroche choc écrite, visible dès la 1re image (le son est souvent coupé au départ)
         txt = ho["text"].upper()
-        if len(txt) > 22 and " " in txt:
+        if ho.get("big") and " " in txt:       # format court : « SI DURIF / ÉTAIT MAIRE » en très gros, 2 lignes
+            ws = txt.split()
+            cut = min(range(1, len(ws)), key=lambda i: abs(len(" ".join(ws[:i])) - len(" ".join(ws[i:]))))
+            txt = " ".join(ws[:cut]) + "\\N" + " ".join(ws[cut:])
+        elif len(txt) > 22 and " " in txt:
             ws = txt.split()
             cut = max(range(1, len(ws)), key=lambda i: -abs(len(" ".join(ws[:i])) - len(" ".join(ws[i:]))))
             txt = " ".join(ws[:cut]) + "\\N" + " ".join(ws[cut:])
         widest = max(text_width(l) for l in txt.split("\\N")) * 64 / 60
-        kh = max(100, min(150, int(100 * 900 / max(1, widest))))   # titre en GROS, borné à la largeur utile
+        kh = max(100, min(230 if ho.get("big") else 150, int(100 * 900 / max(1, widest))))   # titre en GROS
         ev.append((7, "Hook", 0, ho.get("until", 2.4),
                    "{\\an5\\pos(540,380)\\fscx%d\\fscy%d\\t(0,120,\\fscx%d\\fscy%d)\\t(120,200,\\fscx%d\\fscy%d)}"
                    % (kh * 70 // 100, kh * 70 // 100, kh * 104 // 100, kh * 104 // 100, kh, kh) + txt))
-        if ho.get("tag"):
+        if ho.get("tag") and ho.get("big"):     # la loi : bandeau jaune à part, sous le titre
+            tag = ho["tag"].upper()
+            kt = min(125, int(100 * 920 / max(1, text_width(tag) * 64 / 60)))
+            y_tag = 380 + 64 * kh // 100 + 40 + 64 * kt // 200 + 50
+            ev.append((8, "HookTag", 0.15, ho.get("until", 2.4),
+                       "{\\an5\\pos(540,%d)\\frz-2\\fscx%d\\fscy%d\\t(0,100,\\fscx%d\\fscy%d)}" % (
+                           y_tag, kt * 60 // 100, kt * 60 // 100, kt, kt) + tag))
+        elif ho.get("tag"):
             tag = ho["tag"].upper()
             kt = min(70, int(70 * 940 / max(1, text_width(tag) * 64 / 60)))
             ev.append((8, "Hook", 0, ho.get("until", 2.4),
@@ -224,6 +278,7 @@ def build(ep: dict, timeline: dict, out_path: Path) -> dict:
         f"Style: StampOut,{FONT_NAME},58,{RED},{RED},{RED},&H00000000,0,0,0,0,100,100,1,0,3,20,0,5,0,0,0,1",
         f"Style: StampIn,{FONT_NAME},58,{RED},{RED},&H00F7FDFF,&H00000000,0,0,0,0,100,100,1,0,3,13,0,5,0,0,0,1",
         f"Style: Hook,{FONT_NAME},64,&H00FFFFFF,&H00FFFFFF,{RED},&H00000000,0,0,0,0,100,100,1,0,3,22,0,5,40,40,0,1",
+        f"Style: HookTag,{FONT_NAME},64,&H00111111,&H00111111,{YEL},&H00000000,0,0,0,0,100,100,1,0,3,18,0,5,40,40,0,1",
         f"Style: Bubble,{FONT_NAME},66,&H00111111,&H00111111,&H00FFFFFF,&H00000000,0,0,0,0,100,100,0,0,3,26,0,5,0,0,0,1",
         f"Style: Draw,{FONT_NAME},20,&H00FFFFFF,&H00FFFFFF,&H00FFFFFF,&H00000000,0,0,0,0,100,100,0,0,1,0,0,7,0,0,0,1",
         f"Style: EndTitle,{FONT_NAME},104,&H00FFFFFF,&H00FFFFFF,{RED},&H00000000,0,0,0,0,100,100,2,0,3,34,0,5,0,0,0,1",

@@ -89,6 +89,36 @@ def boucles(s: dict) -> list[str]:
     return out
 
 
+def grille_court(s: dict, e: dict) -> list[str]:
+    """Format court « Si X était maire » : ce qu'on entend, on le voit. Chaque réplique porte quelque chose à
+    l'image (panneau, carte, écran, objet tenu, action) ou dit le mot-gag que toute la ville porte (« tenue »)."""
+    import re
+    segs = [n["text"] for n in s["narration_segments"]]
+    plain = [viral_lint._plain(x) for x in segs]
+    gag = viral_lint._plain(s.get("mot_gag") or "")
+    err = []
+    part = s.get("partage") or ""
+    if not re.match(r"(ton|ta|tes) ", part) or viral_lint.mots(part) > 12:
+        err.append("grille : partage nominatif absent ou trop long (« ton pote qui … », ≤ 12 mots)")
+    if gag and gag not in plain[0]:
+        err.append("grille : le mot-gag est dans la 1re phrase (la loi)")
+    if not any("pourquoi" in x for x in plain[:4]):
+        err.append("grille : « Pourquoi ? » + le vrai fait avant la 4e phrase")
+    if not e.get("tenue"):
+        err.append("grille : « tenue » (l'objet du mot-gag porté par toute la ville : couronne, cravate…)")
+    if re.search(r"\b(chats?|chatons?|chiens?|canards?|pigeons?|vaches?|tortues?|moutons?|lapins?|poules?|cochons?)\b",
+                 " ".join(plain)):
+        err.append("grille : pas d'animaux")
+    for i, ln in enumerate(e["lignes"]):
+        vu = (ln.get("carte") or ln.get("ecran") or ln.get("gags") or ln.get("action") or ln.get("fait")
+              or any((ln.get(k) or {}).get("objet") for k in ("maire", "perso", "foule"))
+              or (gag and gag in viral_lint._plain(ln["texte"])))
+        if not vu:
+            err.append(f"grille : réplique {i + 1} sans rien à l'image qui la montre (carte, écran, objet, action, "
+                       f"mot-gag) : « {ln['texte'][:50]} »")
+    return err
+
+
 def build(e: dict) -> tuple[dict, list]:
     city = e["city"]
     pre = auteur.PREFIX[city]
@@ -105,6 +135,9 @@ def build(e: dict) -> tuple[dict, list]:
     s = auteur.to_script_v6({"titre": e["titre"], "situation": e["situation"], "mot_gag": e["mot_gag"],
                              "lignes": lignes}, city, sid, su)
     s["partage"] = e.get("partage")
+    if e.get("format") == "court":
+        s["format_court"] = True
+        s["tenue"] = e.get("tenue")
     s["ouvertures"] = [str(x).strip() for x in (e.get("ouvertures") or []) if str(x).strip()][:3]
     for sc_, ln_ in zip(s["scenes"], lignes):       # vraies actions : explosion, fuite, poursuite, envol, chute
         if ln_.get("action"):
@@ -116,7 +149,7 @@ def build(e: dict) -> tuple[dict, list]:
     s["editorial_notes"] = "Écrit par Claude (format v6, recette 2 M) sur un moment viral réel et sourcé. " + e.get("note", "")
     if s["claims"] and su.get("concordantes"):
         s["claims"][0]["sources_concordantes"] = su["concordantes"]
-    errs = auteur.check_v6(s, su) + grille(s)
+    errs = auteur.check_v6(s, su) + (grille_court(s, e) if e.get("format") == "court" else grille(s))
     ed = editorial.check(s)
     errs += [f"éditorial : {x}" for x in ed.get("blocking", [])]
     try:

@@ -29,6 +29,8 @@ def check(script: dict, strict: bool | None = None) -> dict:
     if not segs:
         return {"ok": False, "blocking": ["aucune narration"], "warnings": []}
     first, last = segs[0]["text"], segs[-1]["text"]
+    if script.get("format_court"):
+        return _check_court(script, segs, block, warn)
     if script.get("format_v6"):
         return _check_v6(script, segs, block, warn)
     if script.get("format_v5"):
@@ -213,6 +215,39 @@ def _check_v6(script: dict, segs: list, block: list, warn: list) -> dict:
         block.append("fait présenté comme réel sans source")
     if not any(a.get("who") == "maire" for sc in scenes for a in sc.get("actions", []) if isinstance(a, dict)):
         warn.append("le maire n'agit dans aucune scène")
+    if re.search(r"\bsuicid", said, re.I):
+        block.append("mot bridé par Instagram (suicide)")
+    return {"ok": not block, "blocking": block, "warnings": warn}
+
+
+def _check_court(script: dict, segs: list, block: list, warn: list) -> dict:
+    """Format court « Si X était maire » (11/12, après « on comprend rien à l'histoire ») : 25-40 s, une seule
+    idée qu'on VOIT. 1re phrase = « Si X était maire, … » (qui + la loi), mot-gag visible (tenue de toute la ville),
+    3 conséquences montrées, la loi se retourne contre le maire, la chute. Pas de liste de petites blagues."""
+    n = len(segs)
+    if not 8 <= n <= 15:
+        block.append(f"rythme : {n} répliques (8 à 15)")
+    words = sum(mots(x["text"]) for x in segs)
+    if not 70 <= words <= 125:
+        block.append(f"longueur : {words} mots (70 à 125, soit 25-40 s)")
+    first = _plain(segs[0]["text"])
+    if mots(segs[0]["text"]) > 16 or not re.match(r"si .{2,30} etait (maire|maire\b)", first):
+        block.append("accroche : la 1re phrase (≤ 16 mots) commence par « Si <nom> était maire, … » et pose la loi")
+    long = [x["id"] for x in segs if mots(x["text"]) > 14]
+    if long:
+        block.append(f"phrases trop longues (> 14 mots) : {long}")
+    gag = _plain(script.get("mot_gag") or "").strip(" «»\"'")
+    said = _plain(" ".join(x["text"] for x in segs))
+    if not gag:
+        block.append("mot_gag absent")
+    elif said.count(gag) < 3:
+        block.append(f"mot-gag « {gag} » dit {said.count(gag)} fois (au moins 3)")
+    scenes = script.get("scenes", [])
+    if not any(g.get("type") == "panneau" for g in (scenes[0].get("gags") or [])) if scenes else True:
+        block.append("la 1re scène montre la loi sur un panneau (gag « panneau »)")
+    reels = [x for x in segs if x.get("claim_type") in ("fait_public", "citation_exacte")]
+    if reels and not (script.get("claims") and script.get("sources")):
+        block.append("fait présenté comme réel sans source")
     if re.search(r"\bsuicid", said, re.I):
         block.append("mot bridé par Instagram (suicide)")
     return {"ok": not block, "blocking": block, "warnings": warn}

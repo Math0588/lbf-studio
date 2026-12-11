@@ -815,7 +815,8 @@ def plan(script: dict) -> dict:
                     if script.get("format_v5") or v6
                     else {"title": "Abonne-toi", "sub": f"prochaine ville : {NEXT_CITY[city]} · t-shirt en bio", "at": 0.35}),
         "format_v5": bool(script.get("format_v5")), "style_voix": script.get("style_voix"),
-        "format_v6": v6, "mot_gag": script.get("mot_gag") if v6 else None, "cartes": cartes,
+        "format_v6": v6, "format_court": bool(script.get("format_court")), "tenue": script.get("tenue"),
+        "mot_gag": script.get("mot_gag") if v6 else None, "cartes": cartes,
         "heros": heros if v6 else None,
         "partage": script.get("partage") if v6 else None,
         "ouvertures": [str(x).strip()[:60] for x in (script.get("ouvertures") or []) if str(x).strip()][:3] if v6 else [],

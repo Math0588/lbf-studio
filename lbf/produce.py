@@ -419,7 +419,8 @@ def _suite(ep, tl, job, out, profile, report, ed, t, log) -> dict:
         cover.make_cover(still, ep["title_cover"], f"{ep['city_name']} · ép. {ep['episode_number']}",
                          pub / "cover.jpg", variant=ep.get("cover_variant", 0))
         pub_mp4, co_s = mp4, 0.0
-        if config.get("COLD_OPEN") != "false":      # ouverture sur l'explosion (lbf/coldopen.py)
+        # format court : l'intro est le titre « SI X ÉTAIT MAIRE » sur la 1re image, pas un extrait de la fin
+        if config.get("COLD_OPEN") != "false" and not ep.get("format_court"):   # ouverture sur l'explosion
             try:
                 from . import coldopen
                 co = coldopen.build(ep, tl, out, frames, mp4)

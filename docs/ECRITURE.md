@@ -1,35 +1,29 @@
 # Écriture quotidienne : l'essentiel (à lire seul, pour économiser les jetons)
 
-Format « Dans cette ville » (narrateur sans prénom, « moi »), 3 épisodes par jour, 3 villes différentes.
-Modèle à imiter : `content/scripts/claude/lot_2026-12-01.py`. Contrôle : `python -m tools.ecrire_v6 <lot>` puis `--write`.
+**Format court « Si X était maire »** (depuis le 11/12 ; l'ancien format long « Dans cette ville » est abandonné :
+« vidéos nulles, on comprend rien à l'histoire, l'intro n'a aucun sens »). 3 épisodes par jour, 3 villes différentes.
+Modèle à imiter : `content/scripts/claude/lot_2026-12-11_court.py`. Contrôle : `python -m tools.ecrire_v6 <lot>` puis
+`--write`. Chaque épisode a `"format": "court"`, `"id"` en `xxx-v1NN` (série courte), un `"tenue"` et `"mot_gag"`.
 
-- Sujet : un moment réel et très connu du politicien (buzz récent ou culte), une phrase « fait » sourcée (2 sources).
-  Priorité aux phrases cultes que tout le monde connaît déjà (nos chiffres : « Ça m'en touche une », « Lâchez-moi
-  les baskets », « Je bats n'importe qui » ≈ 1 200 vues ; sujets moins connus ≈ 200). Le titre = la phrase culte.
-- Accroche ≤ 14 mots : « Dans cette ville, [loi absurde] est interdit / obligatoire. » + panneau de la loi.
-- Mot-gag dès les 3 premières phrases, puis ≥ 6 fois. « Pourquoi ? » avant la 8e phrase. « Puis le maire annonce le
-  pire ». « Tout le monde était cuit. Sauf moi. J'avais un plan. » « Puis X. Puis Y. Puis Z. » Compteurs chiffrés.
-  La loi se retourne contre le maire. « Partie 2 : … ». Partage : « ton pote qui … » (le travers du politicien).
-- Humour (méthode Carlin) : une vanne par phrase, liste qui va trop loin, logique poussée à l'absurde, gros mot en
-  chute, réplique sèche ; vie de tous les jours (loyer, Uber Eats, Netflix, McDo, essence, Parcoursup, PSG, TikTok) ;
-  insultes visant le politicien dans son rôle public (bouffon, tocard, guignol), jamais un groupe.
-- Actions à l'image : au moins une `action="explosion"` et une humiliation du maire (`fuite`, `poursuite`, `envol`,
-  `chute`). Plans variés. Pas d'animaux. Pas de prénom de héros.
+- Sujet : un moment réel et très connu du politicien (buzz récent ou phrase culte), une phrase « fait » sourcée
+  (2 sources). Le titre = la phrase culte ou le surnom.
+- 1re phrase (≤ 16 mots) : « Si <Nom> était maire, <loi absurde tirée de sa phrase>. » + `gags=["panneau:LA LOI"]`.
+  À l'image dès la 1re seconde, en gros : « SI <NOM> ÉTAIT MAIRE » + la loi. Le spectateur sait QUI et QUOI.
+- 2e ou 3e phrase : « Pourquoi ? » + le vrai fait (exactement `sujet.fait`).
+- **Ce qu'on entend, on le voit.** Toute la ville porte l'objet du mot-gag (`"tenue"` : couronne, couronne_carton,
+  cravate, haut_de_forme, lunettes_soleil, casque_vr). Chaque réplique a quelque chose à l'image qui la montre
+  (carte, écran, panneau/affiche, objet tenu, action) ou dit le mot-gag. Jamais une blague qu'on ne peut pas montrer
+  (pas de « Burger King », « galette », « Uber Eats » si rien ne les montre).
+- **Une seule idée**, pas une liste de petites vannes : la loi → 3 conséquences de plus en plus grosses (gens
+  ordinaires : chauffeur de bus, boulangère, prof, flic) → la loi se retourne contre le maire → chute (au moins une
+  `action="explosion"` ou une humiliation `fuite`/`poursuite`/`envol`/`chute`).
+- 8 à 14 répliques, 70 à 125 mots en tout (25-40 s), ≤ 14 mots par phrase, mot-gag dit au moins 3 fois.
+- `partage` : « ton pote qui … » (le travers du politicien), dit à la fin.
+- Humour : une vanne par phrase, précise (objets, chiffres), mot drôle en dernier ; registre ministre puis chute
+  crue ; insultes visant le politicien dans son rôle public (bouffon, guignol), jamais un groupe.
+- Pas d'animaux. Pas de prénom de héros.
 - Interdit : handicap, trouble de la parole, santé, physique, âge, origine, religion, sexualité, sexuel sur une
   personne réelle, vie privée, justice et affaires, fausse citation présentée comme réelle, appel à voter, violence
-  réelle, moquerie des électeurs.
-- 130 à 225 mots, 16 à 34 phrases, ≤ 18 mots par phrase.
-- Passe « punch-up » avant `--write` (skills style-bill-hicks, style-bill-maher, style-colin-quinn, salle des auteurs) :
-  1. Prendre sa phrase au mot et la pousser jusqu'au bout : elle devient la loi, la ville l'applique à la lettre, et
-     c'est elle qui l'humilie. Chaque « 1 semaine plus tard » est pire et plus visuel que le précédent.
-  2. Collision de registres : un mot de ministre, puis la chute crue (« réforme structurelle… il se chie dessus »).
-  3. Précis, jamais vague : objets, marques, chiffres (« douze mille caddies », « quatre centimes »).
-  4. Le mot qui fait rire en dernier, punch court après un setup long ; une 2e petite vanne (tag) sur les 3 meilleures.
-  5. Liste de 3 : deux exemples normaux, le 3e qui part en vrille.
-  6. Test des 3 publics (10 s chacun, dans ta tête) : l'ado qui scrolle (à quelle phrase il swipe ?), le blasé (« vu
-     venir »), le fan du politicien (« c'est faux ou hors limite ? »). Réécrire chaque phrase qui fait swiper.
-  7. Passe « boucles » (skill story-loop) : chaque phrase ouvre une question ou répond en en rouvrant une ; jamais une
-     phrase qui ferme sans rouvrir (sauf la chute finale). Réécrire chaque phrase « fermée » (conséquence pire,
-     chiffre qui grimpe, objet planté, réaction annoncée).
-- Champ `ouvertures` : 3 textes d'ouverture (≤ 7 mots, écran du tout début) — une question, un chiffre/enjeu, une
-  contradiction. La 1re est publiée ; les 2 autres partent en trial reels pour comparer (vues, partages, enregistrements).
+  réelle, moquerie des électeurs. Durif : son personnage public (titres autoproclamés, ovnis, candidature) seulement.
+- Test avant `--write` : un ado qui découvre la vidéo SANS LE SON comprend-il en 2 s de quoi ça parle ? Chaque
+  phrase : qu'est-ce qu'on voit pendant qu'elle est dite ? Si rien, la couper.
