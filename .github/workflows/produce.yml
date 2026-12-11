@@ -286,12 +286,28 @@ jobs:
           pattern: rendu-*
           merge-multiple: true
           path: output/morceaux
+      # Musique de fond : vrais morceaux de Kevin MacLeod (incompetech.com, CC BY 4.0, crédités dans la légende),
+      # liste dans lbf/musique_libre.py ; jamais dans git, téléchargés une fois puis gardés en cache. Si
+      # incompetech.com ne répond pas, la vidéo se fait quand même (autre morceau en cache, sinon beat synthétisé).
+      - name: Liste des musiques
+        id: musl
+        run: echo "cle=$(python -m lbf.musique_libre cle || echo aucune)" >> "$GITHUB_OUTPUT"
+      - name: Musique Kevin MacLeod en cache
+        id: mus
+        uses: actions/cache@v4
+        with:
+          path: assets/musique_libre
+          key: musique-libre-${{ steps.musl.outputs.cle }}
+      - name: Télécharger la musique manquante (incompetech.com)
+        continue-on-error: true
+        timeout-minutes: 10
+        run: python -m lbf.musique_libre telecharger
       - name: Finir (son, montage, QA, envoi)
         run: python -m lbf.cloud_studio finir
       - name: Rapport
         if: always()
         run: |
-          for r in output/episodes/*/report_final.json; do [ -f "$r" ] && python -c "import json,sys;d=json.load(open(sys.argv[1]));print(sys.argv[1],d.get('status'),d.get('steps'),d.get('render',{}).get('wall_s'),d.get('realisation'))" "$r"; done
+          for r in output/episodes/*/report_final.json; do [ -f "$r" ] && python -c "import json,sys;d=json.load(open(sys.argv[1]));print(sys.argv[1],d.get('status'),d.get('steps'),d.get('render',{}).get('wall_s'),d.get('realisation'),d.get('musique'))" "$r"; done
       - name: Enregistrer l'état
         if: always()
         run: |

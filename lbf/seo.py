@@ -98,6 +98,49 @@ def shop_line(city: str) -> str:
     return ""
 
 
+def credit_musique(piste: dict | None, long: bool = False) -> str:
+    """Crédit du morceau de Kevin MacLeod (licence CC BY 4.0, lbf/musique_libre.py) : ligne courte pour la légende
+    Instagram, complète (lien de la licence) pour la description YouTube. Vide sans morceau libre."""
+    if not piste or not piste.get("titre"):
+        return ""
+    from . import musique_libre
+    return musique_libre.attribution(piste) if long else musique_libre.credit(piste)
+
+
+def crediter(texte: str, piste: dict | None, long: bool = False) -> str:
+    """Place le crédit musical juste avant les hashtags de fin (sinon à la fin), une seule fois : une ancienne ligne de
+    crédit Kevin MacLeod est remplacée, et retirée si la vidéo n'a plus de morceau libre."""
+    from .musique_libre import MARQUE
+    ligne = credit_musique(piste, long)
+    if ligne and (texte or "").count(MARQUE) == 1 and ligne in texte.split("\n"):
+        return texte                          # déjà crédité : inchangé
+    if not ligne and MARQUE not in (texte or ""):
+        return texte                          # pas de morceau libre, rien à retirer : inchangé
+    lignes = []
+    for ln in (texte or "").split("\n"):
+        if MARQUE in ln or (not ln.strip() and lignes and not lignes[-1].strip()):
+            continue
+        lignes.append(ln)
+    while lignes and not lignes[-1].strip():
+        lignes.pop()
+    if not ligne:
+        return "\n".join(lignes)
+    if lignes and lignes[-1].split() and all(w.startswith("#") for w in lignes[-1].split()):
+        tete = lignes[:-1]
+        while tete and not tete[-1].strip():
+            tete.pop()
+        return "\n".join(tete + ["", ligne, "", lignes[-1]])
+    return "\n".join(lignes + ["", ligne])
+
+
+def avec_credit(meta: dict | None, piste: dict | None) -> dict:
+    """Copie des métadonnées SEO (seo.json) avec le crédit complet du morceau dans la description YouTube."""
+    m = dict(meta or {})
+    if m.get("yt_description"):
+        m["yt_description"] = crediter(m["yt_description"], piste, long=True)[:4900]
+    return m
+
+
 def build(ep: dict) -> dict:
     """Renvoie {caption, hashtags, yt_title, yt_description, yt_tags} pour un épisode."""
     city, key = ep["city_id"], ep["id"]
@@ -140,6 +183,8 @@ def build(ep: dict) -> dict:
             tags.append(t)
     tags = tags[:5]
     caption = "\n".join(lines) + "\n\n" + " ".join("#" + t for t in tags)
+    piste = ep.get("musique_libre")       # morceau de Kevin MacLeod (après fabrication) : crédit CC BY 4.0
+    caption = crediter(caption, piste)
     yt_title = f"{who['full']} gère une ville entière 😭 {ville}"
     if topic:
         yt_title = f"{who['full']} : {topic} 😭 humour politique"
@@ -149,6 +194,7 @@ def build(ep: dict) -> dict:
     yt_desc = "\n".join([first, "", _pick(DESCRIPTIONS, key, "d").format(**f), "",
                          "Humour politique français en animation 3D : chaque ville est gérée par un politicien. "
                          "Abonne-toi pour la ville suivante.", "", " ".join("#" + t for t in tags) + " #Shorts"])
+    yt_desc = crediter(yt_desc, piste, long=True)
     yt_tags = [who["full"], who["nom"], who["parti"], who["parti_long"], "humour politique", "politique française",
                "présidentielle 2027", "parodie politique", "animation 3D", ville] + ([topic] if topic else [])
     return {"caption": caption, "hashtags": tags, "caption_variante": variante, "yt_title": yt_title, "yt_description": yt_desc[:4900],

@@ -226,13 +226,19 @@ def verdict(st: dict, sid: str, ep_path: Path, rep: dict, t0: float) -> dict:
 
 def livrer(st: dict, sid: str, ep_path: Path, rep: dict, t0: float) -> dict:
     """Vidéo validée : envoyée dans la release « reserve » avec sa couverture et ses métadonnées."""
+    from . import seo
     pub = config.OUTPUT / "episodes" / sid / "publication"
     ep = json.loads(ep_path.read_text(encoding="utf-8"))
     manifest = json.loads((pub / "manifest.json").read_text(encoding="utf-8"))
+    caption = (pub / "caption.txt").read_text(encoding="utf-8")
+    if rep.get("musique_libre"):                  # filet : la légende publiée crédite toujours le morceau (CC BY 4.0)
+        caption = seo.crediter(caption, rep["musique_libre"])
     meta = {"episode_id": sid, "city": ep["city_id"], "title": ep["title_cover"],
-            "caption": (pub / "caption.txt").read_text(encoding="utf-8"),
+            "caption": caption,
             "credits": (pub / "CREDITS.txt").read_text(encoding="utf-8"),
-            "manifest": manifest, "seo": ep.get("seo", {}),
+            "manifest": manifest, "seo": seo.avec_credit(ep.get("seo", {}), rep.get("musique_libre")),
+            "musique": rep.get("musique"),
+            "musique_libre": rep.get("musique_libre"),   # morceau de Kevin MacLeod (CC BY 4.0), crédité en légende
             "narration": [x["text"] for x in ep["narration_segments"]],
             "premier_commentaire": ep.get("premier_commentaire"),
             "sources": ep.get("sources", []),     # source du fait réel, citée dans le commentaire auto

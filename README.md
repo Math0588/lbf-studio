@@ -20,7 +20,7 @@ La publication tourne dans le cloud, même PC éteint : **`docs/DIFFUSION_CLOUD.
 | Mise en scène automatique (plans, personnages, bulles, étiquettes) | PC | `lbf/planner_v2.py` |
 | Voix française locale (Piper, siwis, CC BY 4.0) | PC | `lbf/tts.py` |
 | Rendu 3D Blender 5.3 EEVEE (≈ 0,56 s/image en 1080×1920) | PC | `blender/engine.py` |
-| Musique originale, mixage −14 LUFS, sous-titres, montage H.264/AAC | PC | `lbf/audio.py`, `lbf/captions_v2.py`, `lbf/produce.py` |
+| Musique de fond : morceaux de Kevin MacLeod (incompetech.com, CC BY 4.0, crédités dans la légende), beat synthétisé en secours ; mixage, sous-titres, montage H.264/AAC | PC | `lbf/musique_libre.py`, `lbf/audio.py`, `lbf/captions_v2.py`, `lbf/produce.py` |
 | Contrôle qualité mesuré sur le MP4 | PC | `lbf/qa.py` |
 | Export de la réserve → dépôt GitHub | PC | `lbf/worker.py` |
 | Publication Instagram quotidienne, jeton renouvelé, métriques 24 h/72 h/7 j | **Cloud** | `cloud/publisher.py` + GitHub Actions |

@@ -1,0 +1,79 @@
+# Vérifie la musique de fond Kevin MacLeod (incompetech.com, CC BY 4.0) listée dans lbf/musique_libre.py :
+# 1. chaque mp3 se télécharge (curl -fL) : taille, durée, empreinte ;
+# 2. le code de fabrication le télécharge et le décode aussi (python -m lbf.musique_libre telecharger / verifier) ;
+# 3. mixage d'essai de chaque morceau sous une vraie narration de la chaîne (assets/voix, ElevenLabs) puis sous une
+#    voix de synthèse (espeak-ng, ramenée à la sonie d'une narration), avec une ambiance de ville : écart voix / fond
+#    quand elle parle, sonie et crête du mix.
+# Lancement manuel seulement (onglet Actions) ; ne fabrique ni ne publie rien.
+name: Musique libre (vérification)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verifier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Dépendances
+        run: |
+          pip install -q numpy
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg espeak-ng > /dev/null
+      - name: Télécharger chaque morceau (curl -fL)
+        run: |
+          mkdir -p /tmp/curl; ok=0; ko=0
+          while IFS=$'\t' read -r titre url; do
+            f="/tmp/curl/$(printf '%s' "$titre" | tr -c 'A-Za-z0-9' '_').mp3"
+            if curl -fsSL --retry 2 --max-time 120 -o "$f" "$url"; then
+              d=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$f")
+              echo "OK | $titre | $(stat -c %s "$f") octets | ${d} s | sha256 $(sha256sum "$f" | cut -c1-16) | $url"
+              ok=$((ok+1))
+            else
+              echo "ÉCHEC | $titre | $url"; ko=$((ko+1))
+            fi
+          done < <(python -m lbf.musique_libre liste)
+          echo "== $ok morceaux OK, $ko en échec =="
+      - name: Téléchargement et décodage par le code de fabrication
+        env:
+          LBF_MUSIQUE_DIR: /tmp/musique_libre
+        run: |
+          python -m lbf.musique_libre telecharger
+          python -m lbf.musique_libre verifier
+      - name: Mixage d'essai sous une vraie narration (ElevenLabs, assets/voix)
+        env:
+          LBF_MUSIQUE_DIR: /tmp/musique_libre
+          MUSIQUE_TELECHARGER: "false"
+        run: |
+          ffmpeg -y -v error -i assets/voix/mcv-m010.mp3 -ac 1 -ar 48000 -c:a pcm_s16le /tmp/narration.wav
+          python -m lbf.musique_libre essai /tmp/narration.wav /tmp/essai_narration
+      - name: Mixage d'essai sous une voix de synthèse (espeak-ng)
+        env:
+          LBF_MUSIQUE_DIR: /tmp/musique_libre
+          MUSIQUE_TELECHARGER: "false"
+        run: |
+          t="Dans cette ville, le maire a fait une loi. Une seule. Interdit de marcher à gauche du trottoir. \
+          Au début, tout le monde a ri. Puis les policiers ont sorti les mètres rubans. \
+          Les commerçants ont repeint les vitrines. Les pigeons ont été verbalisés. \
+          Le mardi, la ville entière marchait en file indienne, collée aux façades. \
+          Le maire, lui, était très fier. Il a même fait une conférence de presse. \
+          Sauf que ce matin, il sort de la mairie. Il prend à gauche. Par habitude. \
+          Et devinez qui l'attendait avec un carnet à souches. Sa propre police municipale. \
+          Il a payé l'amende. Deux fois. Parce qu'il est ressorti par la même porte."
+          espeak-ng -v fr -s 150 -g 6 -w /tmp/espeak.wav "$t"
+          python - <<'EOF'
+          import subprocess, re
+          from pathlib import Path
+          from lbf import qa
+          src = Path("/tmp/espeak.wav")
+          i = qa.loudness(src)["integrated_lufs"]
+          g = -18.7 - i                      # sonie mesurée sur une vraie narration de la chaîne (-18,7 LUFS)
+          subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(src), "-af", f"volume={g}dB,apad=pad_dur=2",
+                          "-ac", "1", "-ar", "48000", "-c:a", "pcm_s16le", "/tmp/voix.wav"], check=True)
+          print("voix de test :", qa.loudness(Path("/tmp/voix.wav")))
+          EOF
+          python -m lbf.musique_libre essai /tmp/voix.wav /tmp/essai

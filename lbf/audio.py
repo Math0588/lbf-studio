@@ -406,8 +406,13 @@ LUFS = -12
 # Niveau de la musique et force du sidechain. « film » : musique de film nettement sous la voix (~16 dB) ;
 # « groove » : beat continu à peine sous la voix (~4-6 dB), qui pompe légèrement quand elle parle (comme les reels
 # de référence mesurés par tools/son_reel.py).
+# « libre » : vrai morceau de Kevin MacLeod (lbf/musique_libre.py, niveau calé avant mixage) ~7-9 dB sous la voix
+# quand elle parle, sidechain doux (pas de pompage audible sur un vrai morceau). Mesuré (musique_libre.ecart_voix) :
+# 7,1 dB avec toute la pile son sur lsv-v001 ; les 14 vrais morceaux + ambiance (GitHub Actions) : médiane 8,9 dB
+# (7,8-10,2) sous une narration ElevenLabs, 8,1 dB (7,2-9,4) sous espeak-ng ; bruitages et whooshes : ~-0,7 dB.
 FONDS = {"film": "volume=0.32[m];[m][sc1]sidechaincompress=threshold=0.03:ratio=8:attack=20:release=350",
-         "groove": "volume=1.8[m];[m][sc1]sidechaincompress=threshold=0.05:ratio=2.5:attack=12:release=220"}
+         "groove": "volume=1.8[m];[m][sc1]sidechaincompress=threshold=0.05:ratio=2.5:attack=12:release=220",
+         "libre": "volume=1.19[m];[m][sc1]sidechaincompress=threshold=0.04:ratio=3:attack=15:release=300"}
 
 
 def mix(out: Path, total: float, fond: str = "film", voix: float = 1.0) -> dict:

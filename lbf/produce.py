@@ -347,15 +347,32 @@ def _suite(ep, tl, job, out, profile, report, ed, t, log) -> dict:
     segs = tl["segments"]
     punch = (segs[-2]["start"], segs[-2]["end"]) if len(segs) >= 3 else None   # la chute (avant-dernière phrase)
     real = ep.get("realisation") or {}
-    fond = config.get("FOND_SONORE") or "groove"        # « groove » (beat continu) ou « film » (musique de film)
+    # « libre » (vrai morceau de Kevin MacLeod, CC BY 4.0, crédité dans la légende), « groove » (beat synthétisé)
+    # ou « film » (musique de film synthétisée)
+    fond = config.get("FOND_SONORE") or "libre"
     for f in ("ambiance.wav", "foley.wav"):          # pas de reste d'un ancien montage
         (out / f).unlink(missing_ok=True)
+    report.pop("musique_libre", None)                # « finir » relit le rapport de « preparer »
+    piste = None
+    if fond == "libre":
+        try:
+            from . import musique_libre
+            piste = musique_libre.fond(tl, out / "music.wav", seed, punch, log)
+        except Exception as e:                      # la musique ne doit jamais empêcher la fabrication
+            log(f"[musique] morceau libre ignoré : {type(e).__name__} {str(e)[:200]}")
+        if piste:
+            report["musique"], report["musique_libre"] = f"libre:{piste['titre']}", piste
+            log(f"[musique] « {piste['titre']} » de Kevin MacLeod ({piste['humeur']})"
+                + (f", au lieu de « {piste['au_lieu_de']} » (absent)" if piste.get("au_lieu_de") else ""))
+        else:
+            log("[musique] aucun morceau de Kevin MacLeod disponible : beat synthétisé (groove) à la place")
+            fond = "groove"
     if real and config.get("SON_FILM") != "false":
         try:                                        # son de film : musique qui suit l'histoire, ambiance, bruitages
             from . import son
-            if fond == "groove":                    # beat continu sous la voix (préféré : reel de référence)
+            if not piste and fond == "groove":      # beat continu (FOND_SONORE=groove, ou secours du morceau libre)
                 report["musique"] = son.groove(ep, tl, out / "music.wav", seed, cuts, punch)
-            else:
+            elif not piste:
                 report["musique"] = son.musique(ep, tl, out / "music.wav", real.get("musique", "epique"), seed,
                                                 cuts, punch)
             son.ambiance(ep, tl, out, punch)
@@ -366,8 +383,10 @@ def _suite(ep, tl, job, out, profile, report, ed, t, log) -> dict:
             log(f"[son] son de film ignoré : {type(e).__name__} {str(e)[:200]}")
             for f in ("ambiance.wav", "foley.wav"):
                 (out / f).unlink(missing_ok=True)
-            report["musique"] = audio.make_music(tl["total"], out / "music.wav", seed=seed, cuts=cuts, punch=punch)
-    else:
+            if not piste:
+                report["musique"] = audio.make_music(tl["total"], out / "music.wav", seed=seed, cuts=cuts,
+                                                     punch=punch)
+    elif not piste:
         report["musique"] = audio.make_music(tl["total"], out / "music.wav", seed=seed, cuts=cuts, punch=punch)
     audio.make_whooshes(cuts, tl["total"], out / "whoosh.wav")
     audio.hook_hit(out / "whoosh.wav", at=0.4 if ep.get("format_v6") else 0.0)   # v6 : panneau qui s'écrase
@@ -378,8 +397,8 @@ def _suite(ep, tl, job, out, profile, report, ed, t, log) -> dict:
             report["sfx"] += audio.gag_cues(ep, tl)
             report["sfx"] += audio.boom_cues(ep, tl)
         audio.add_sfx(out / "whoosh.wav", report["sfx"])
-    report["loudnorm_pass1"] = audio.mix(out, tl["total"], fond="groove" if str(report.get("musique", "")).startswith(
-        "groove") else "film")
+    report["loudnorm_pass1"] = audio.mix(out, tl["total"], fond="libre" if piste else "groove" if str(
+        report.get("musique", "")).startswith("groove") else "film")
     if ep.get("caption_style", "words") == "words":
         subs = captions_v2.build(ep, tl, out / "subs.ass")
     else:
@@ -440,12 +459,14 @@ def _suite(ep, tl, job, out, profile, report, ed, t, log) -> dict:
                 except Exception as e:
                     log(f"[ouverture {i}] ignorée : {type(e).__name__} {e}")
         shutil.copy(pub_mp4, pub / "video.mp4")
-        cap = ep["caption"]
+        from . import seo
+        cap = seo.crediter(ep["caption"], piste)     # crédit du morceau de Kevin MacLeod (CC BY 4.0), avant les #
         if tl.get("voice", {}).get("engine") == "elevenlabs" and "elevenlabs" not in cap.lower():
             cap = cap.rstrip() + "\n\n" + tl["voice"]["attribution"]   # mention exigée par l'offre gratuite
         (pub / "caption.txt").write_text(cap, encoding="utf-8")
         if ep.get("seo"):
-            (pub / "seo.json").write_text(json.dumps(ep["seo"], ensure_ascii=False, indent=2), encoding="utf-8")
+            (pub / "seo.json").write_text(json.dumps(seo.avec_credit(ep["seo"], piste), ensure_ascii=False, indent=2),
+                                          encoding="utf-8")
         voice = tl["voice"]
         credits = ("Crédits et licences\n"
                    f"- {voice['attribution']}\n"
@@ -455,7 +476,9 @@ def _suite(ep, tl, job, out, profile, report, ed, t, log) -> dict:
                        "gemini": "- Synthèse vocale : Google Gemini TTS.\n",
                        "qwen3-tts": "- Synthèse vocale : Qwen3-TTS (Alibaba, Apache-2.0), moteur de Voicebox (MIT).\n"}.get(voice.get("engine"),
                                                                             "- Moteur de synthèse : Piper (piper1-gpl, GPL-3.0).\n")) +
-                   "- Musique, ambiances et bruitages : créations originales synthétisées par le projet (lbf/audio.py, lbf/son.py).\n"
+                   (f"- {piste['attribution']}.\n- Ambiances et bruitages : créations originales synthétisées par "
+                    "le projet (lbf/son.py, lbf/audio.py).\n" if piste else
+                    "- Musique, ambiances et bruitages : créations originales synthétisées par le projet (lbf/audio.py, lbf/son.py).\n") +
                    "- Fontes : Archivo Black et Anton, SIL Open Font License 1.1.\n"
                    "- Décors, personnages et mascotte : modélisés par le projet dans Blender (GPL pour le logiciel ; "
                    "les rendus appartiennent au créateur).\n")
@@ -468,6 +491,7 @@ def _suite(ep, tl, job, out, profile, report, ed, t, log) -> dict:
                     "platform_flags": {"ai_label": False, "paid_partnership": False},
                     "youtube_shorts_compatible": q["duration"] + co_s <= 180,
                     "ouvertures": (ep.get("ouvertures") or [])[:3], "variantes": variantes,
+                    "musique": report.get("musique"), "musique_libre": piste,
                     "created_at": time.strftime("%Y-%m-%dT%H:%M:%S%z")}
         (pub / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
         report["status"] = manifest["status"]

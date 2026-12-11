@@ -225,3 +225,84 @@ class UsineAGags(unittest.TestCase):
             # un même mème au plus une fois par semaine tant qu'il reste des mèmes frais
             n = len(gagmatrix.memes("bardellaville"))
             self.assertEqual(len(set(memes_week[:min(n, 25)])), min(n, 25))
+
+
+class MusiqueLibre(unittest.TestCase):
+    """Fond « libre » : morceaux de Kevin MacLeod (CC BY 4.0), choix par la graine, coupe, crédit dans la légende."""
+
+    def test_liste_et_credit(self):
+        from lbf import musique_libre as ml
+        self.assertTrue(10 <= len(ml.PISTES) <= 14)
+        self.assertEqual(len({ml.slug(p) for p in ml.PISTES}), len(ml.PISTES))
+        for p in ml.PISTES:
+            self.assertTrue(ml.url(p).startswith(ml.BASE) and ml.url(p).endswith(".mp3"))
+            self.assertNotIn(" ", ml.url(p))
+            self.assertTrue(p.get("humeur"))
+        self.assertEqual(ml.credit({"titre": "Monkeys Spinning Monkeys"}),
+                         "🎵 « Monkeys Spinning Monkeys » Kevin MacLeod (incompetech.com) · CC BY 4.0")
+        self.assertIn(ml.LICENCE_URL, ml.attribution(ml.PISTES[0]))
+
+    def test_choix_deterministe(self):
+        from lbf import musique_libre as ml
+        for seed in (0, 7, 1454, 10006):
+            self.assertEqual(ml.choisir(seed)[0], ml.PISTES[seed % len(ml.PISTES)])
+            self.assertEqual(len(ml.choisir(seed)), len(ml.PISTES))
+            self.assertEqual(ml.choisir(seed), ml.choisir(seed))
+
+    def test_legende_creditee_une_fois(self):
+        from lbf import seo
+        piste = {"titre": "Sneaky Snitch"}
+        cap = "Accroche\n\nTexte\n\n#a #b #c"
+        c = seo.crediter(cap, piste)
+        self.assertEqual(c, "Accroche\n\nTexte\n\n🎵 « Sneaky Snitch » Kevin MacLeod (incompetech.com) · CC BY 4.0"
+                            "\n\n#a #b #c")
+        self.assertEqual(seo.crediter(c, piste), c)                       # pas de doublon
+        c2 = seo.crediter(c, {"titre": "Investigations"})                 # autre morceau : remplacé
+        self.assertEqual(c2.count("Kevin MacLeod"), 1)
+        self.assertIn("« Investigations »", c2)
+        self.assertEqual(seo.crediter(c2, None), cap)                     # plus de morceau libre : retiré
+        self.assertEqual(seo.crediter(cap, None), cap)
+        ep = {"id": "mcv-v001", "city_id": "macronville", "episode_number": 1, "musique_libre": piste}
+        meta = seo.build(ep)
+        self.assertIn("« Sneaky Snitch » Kevin MacLeod (incompetech.com) · CC BY 4.0", meta["caption"])
+        self.assertIn("creativecommons.org/licenses/by/4.0", meta["yt_description"])
+
+    def _mp3(self, f: Path, dur: float) -> None:
+        import shutil
+        import subprocess
+        if not shutil.which("ffmpeg"):
+            self.skipTest("ffmpeg absent")
+        r = subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", f"sine=frequency=330:duration={dur}",
+                            "-f", "lavfi", "-i", f"anoisesrc=d={dur}:a=0.2", "-filter_complex", "amix=inputs=2",
+                            "-ac", "2", "-ar", "44100", "-c:a", "libmp3lame", "-b:a", "128k", str(f)])
+        if r.returncode:
+            self.skipTest("encodeur mp3 absent")
+
+    def test_fond_coupe_boucle_et_chute(self):
+        import numpy as np
+        from lbf import audio, musique_libre as ml
+        d = Path(tempfile.mkdtemp())
+        seed = 1454
+        p = ml.choisir(seed)[0]
+        with mock.patch.dict(os.environ, {"LBF_MUSIQUE_DIR": str(d / "mp3"), "MUSIQUE_TELECHARGER": "false"}):
+            (d / "mp3").mkdir()
+            self._mp3(ml.chemin(p), 30)
+            info = ml.fond({"total": 50.0}, d / "music.wav", seed, punch=(40.0, 42.0), log=lambda *_: None)
+        self.assertEqual(info["titre"], p["titre"])
+        self.assertTrue(info["boucle"])                                   # 30 s de morceau pour 50 s de vidéo
+        self.assertEqual(info["credit"], ml.credit(p))
+        x = audio.read_wav(d / "music.wav")
+        self.assertEqual(len(x), 50 * ml.SR)
+
+        def db(a, b):
+            return 20 * np.log10(np.sqrt((x[int(a * ml.SR):int(b * ml.SR)] ** 2).mean()) + 1e-9)
+        self.assertLess(db(40.2, 41.8), db(20, 30) - 25)                   # la chute tombe presque dans le silence
+        self.assertGreater(db(43, 45), db(20, 30) - 3)                    # puis la musique revient
+        self.assertLess(np.abs(x[-200:]).max(), 0.01)                     # fondu de sortie
+
+    def test_sans_morceau_repli(self):
+        from lbf import musique_libre as ml
+        d = Path(tempfile.mkdtemp())
+        with mock.patch.dict(os.environ, {"LBF_MUSIQUE_DIR": str(d), "MUSIQUE_TELECHARGER": "false"}):
+            self.assertIsNone(ml.fond({"total": 20.0}, d / "music.wav", 3, None, log=lambda *_: None))
+        self.assertFalse((d / "music.wav").exists())
