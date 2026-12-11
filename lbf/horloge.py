@@ -153,6 +153,9 @@ def cleanup(assets: list[dict]) -> list[dict]:
 
 
 def maybe_produce():
+    if (diff_file("state/control.json") or {}).get("paused"):
+        log("diffusion en pause : pas de fabrication automatique (vidéos test : lancer produce.yml à la main)")
+        return
     assets = release_assets()
     try:
         assets = cleanup(assets)
