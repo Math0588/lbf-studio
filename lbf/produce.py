@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -191,6 +192,11 @@ def fill_frames(frames_dir: Path) -> None:
                 have.add(n)
 
 
+# AAC sans substitution de bruit ni stéréo d'intensité, débit large : l'encodeur natif « fast » pouvait
+# faire monter la crête vraie de plusieurs dB au-dessus du mix (QA en échec : 3 fabrications perdues les 10 et 11/12).
+AAC_PRUDENT = ["-c:a", "aac", "-aac_coder", "twoloop", "-aac_pns", "0", "-aac_is", "0", "-b:a", "256k"]
+
+
 def assemble(out: Path, frames_dir: Path, mp4_name: str, fps: int = 30, pre: str = "") -> Path:
     fill_frames(frames_dir)
     fonts_rel = os.path.relpath(config.FONTS, out).replace("\\", "/")
@@ -199,28 +205,70 @@ def assemble(out: Path, frames_dir: Path, mp4_name: str, fps: int = 30, pre: str
     vf = f"scale=1080:1920:flags=lanczos,{pre}ass=subs.ass:fontsdir={fonts_rel},format=yuv420p"
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(fps), "-i", f"{frames_rel}/f_%04d.png",
                     "-i", "mix.wav", "-vf", vf, "-c:v", "libx264", "-preset", "slow", "-crf", "18",
-                    "-profile:v", "high", "-level", "4.1", "-r", str(fps), "-c:a", "aac", "-b:a", "192k",
+                    "-profile:v", "high", "-level", "4.1", "-r", str(fps), *AAC_PRUDENT,
                     "-ar", "48000", "-shortest", "-movflags", "+faststart", mp4_name], cwd=out, check=True)
     return out / mp4_name
 
 
+def _pire_crete(path: Path) -> tuple:
+    """Instant (s) et valeur (dBFS) de la plus haute crête vraie, par tranches de 100 ms : dit d'où vient le pic."""
+    p = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", str(path), "-af",
+                        "ebur128=peak=true:framelog=info", "-f", "null", "-"],
+                       capture_output=True, text=True, encoding="utf-8", errors="replace")
+    best = (None, -999.0)
+    for m in re.finditer(r"t:\s*([\d.]+).*?FTPK:\s*(-?[\d.inf]+)\s+(-?[\d.inf]+)", p.stderr):
+        try:
+            v = max(float(m.group(2)), float(m.group(3)))
+        except ValueError:
+            continue
+        if v > best[1]:
+            best = (round(float(m.group(1)), 1), round(v, 1))
+    return best
+
+
 def fix_true_peak(mp4: Path, mix_wav: Path, log=print) -> float:
     """Crête vraie après encodage AAC trop haute : on réencode l'audio seul (jamais 3 h de rendu perdues pour ça).
-    Renvoie le gain total appliqué (dB, 0 si rien à faire)."""
+    D'abord sans toucher au volume (encodeur AAC prudent, puis plafond du limiteur plus bas : la sonie reste dans
+    la fenêtre de la QA), et seulement en dernier recours en baissant le volume, sans descendre sous −15,8 LUFS.
+    Renvoie le gain appliqué (dB, 0 si le volume n'a pas bougé)."""
+    ld = qa.loudness(mp4)
+    tp = ld.get("true_peak_dbfs")
+    if tp is None or tp <= -1.2:
+        return 0.0
+    w = qa.loudness(mix_wav)
+    t, v = _pire_crete(mp4)
+    log(f"[audio] crête vraie {tp} dBFS après AAC (mix.wav : {w.get('true_peak_dbfs')} dBFS, "
+        f"{w.get('integrated_lufs')} LUFS) ; pire moment ≈ {t} s ({v} dBFS)")
+
+    def encode(gain: float, plafond: float) -> dict:
+        tmp = mp4.with_name(mp4.stem + "_tp.mp4")
+        af = (f"volume={gain}dB,lowpass=f=17500,aresample=192000,"
+              f"alimiter=limit={plafond}:attack=1:release=50:level=0,aresample=48000")
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(mp4), "-i", str(mix_wav),
+                        "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-af", af, *AAC_PRUDENT, "-ar", "48000",
+                        "-shortest", "-movflags", "+faststart", str(tmp)], check=True)
+        tmp.replace(mp4)
+        return qa.loudness(mp4)
+
+    for plafond in (0.7, 0.5, 0.35):
+        ld = encode(0.0, plafond)
+        log(f"[audio] AAC prudent, plafond {plafond} : crête {ld.get('true_peak_dbfs')} dBFS, "
+            f"{ld.get('integrated_lufs')} LUFS")
+        if (ld.get("true_peak_dbfs") or 0) <= -1.2:
+            return 0.0
     gain = 0.0
     for _ in range(3):
-        tp = qa.loudness(mp4).get("true_peak_dbfs")
+        tp, lufs = ld.get("true_peak_dbfs"), ld.get("integrated_lufs")
         if tp is None or tp <= -1.2:
             break
-        gain = round(gain - (tp + 1.6), 2)
-        log(f"[audio] crête vraie {tp} dBFS : audio réencodé à {gain} dB")
-        tmp = mp4.with_name(mp4.stem + "_tp.mp4")
-        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(mp4), "-i", str(mix_wav),
-                        "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-af",
-                        f"volume={gain}dB,aresample=192000,alimiter=limit=0.7:attack=1:release=50:level=0,"
-                        "aresample=48000", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-shortest",
-                        "-movflags", "+faststart", str(tmp)], check=True)
-        tmp.replace(mp4)
+        marge = max(0.0, (lufs or -14.0) + 15.8)          # baisse permise sans sortir de la fenêtre de sonie
+        pas = min(tp + 1.6, marge)
+        if pas <= 0.05:
+            log("[audio] crête encore trop haute, mais baisser le volume sortirait de la fenêtre de sonie")
+            break
+        gain = round(gain - pas, 2)
+        ld = encode(gain, 0.35)
+        log(f"[audio] volume {gain} dB : crête {ld.get('true_peak_dbfs')} dBFS, {ld.get('integrated_lufs')} LUFS")
     return gain
 
 

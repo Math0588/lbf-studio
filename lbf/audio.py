@@ -446,7 +446,9 @@ def mix(out: Path, total: float, fond: str = "film", voix: float = 1.0) -> dict:
     af = (f"loudnorm=I={LUFS}:TP=-2:LRA=9:measured_I={m['input_i']}:measured_TP={m['input_tp']}:"
           f"measured_LRA={m['input_lra']}:measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true,"
           # limiteur suréchantillonné ×4 : tient aussi les crêtes entre échantillons (« pop » du mot-gag, format v6)
-          "aresample=192000,alimiter=limit=0.7:attack=1:release=60:level=0,aresample=48000")
+          # passe-bas 17,5 kHz : l'AAC coupe là de toute façon, et ce qu'il enlève faisait remonter la crête
+          # fondu d'entrée de 30 ms : un départ plein pot dès le 1er échantillon faisait déborder la 1re trame AAC
+          "afade=t=in:st=0:d=0.03,lowpass=f=17500,aresample=192000,alimiter=limit=0.6:attack=1:release=60:level=0,aresample=48000")
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", raw.name, "-af", af, "-ar", str(SR), "mix.wav"],
                    cwd=out, check=True)
     return m
