@@ -24,7 +24,7 @@ RIVAL = {"melenchonville": "bardellaville", "bardellaville": "melenchonville", "
          "zemmourville": "marineville", "marineville": "zemmourville", "macronville": "bardellaville"}
 FANS = {"melenchonville": "insoumis", "bardellaville": "pro-Bardella", "macronville": "macronistes",
         "glucksmannville": "fans de Glucksmann", "zemmourville": "zemmouriens", "marineville": "pro-Marine",
-        "durifville": "disciples cosmiques", "rinerville": "fans de Teddy", "lisnardville": "pro-Lisnard"}
+        "durifville": "fans du Grand Monarque", "rinerville": "fans de Teddy", "lisnardville": "pro-Lisnard"}
 HOOKS_CAMP = ["LES {fans} VONT HURLER", "LES {fans} VONT PLEURER", "LES {fans} : RESPIREZ",
               "{fans}, NE REGARDEZ PAS", "LES {rivaux} VONT ADORER"]
 HOOKS_SHORT = [

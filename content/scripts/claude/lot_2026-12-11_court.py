@@ -36,7 +36,7 @@ EPISODES = [
             L("Personne ne vient. Avec leur couronne, ils sont tous rois.", "orbit", ["tribune", "mairie"],
               carte=("compteur", "SUJETS DU MONARQUE : 0"), maire=("shrug", "choque")),
             L("Alors il doit tout faire lui-même : le bus, le pain, les poubelles.", "street_dolly",
-              ["road", "car"], maire=("facepalm", "fatigue"), ecran="CHAUFFEUR DE BUS : LE MAIRE"),
+              ["road", "car"], maire=("facepalm", "fatigue"), ecran="BUS : LE MAIRE"),
             L("Il craque et saute dans sa soucoupe. Elle explose au décollage.", "orbit", ["mairie", "building"],
               foule=("arms_up", "content"), action="explosion"),
         ],

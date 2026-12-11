@@ -32,8 +32,8 @@ PEOPLE = {
                      "avec": "Reconquête", "tags": ["zemmour", "reconquete"]},
     "glucksmannville": {"nom": "Glucksmann", "full": "Raphaël Glucksmann", "parti": "Place publique",
                         "parti_long": "Place publique", "avec": "Place publique", "tags": ["glucksmann", "placepublique"]},
-    "durifville": {"nom": "Durif", "full": "Sylvain Durif", "parti": "candidat cosmique", "parti_long": "le Christ cosmique",
-                   "avec": "ses disciples", "tags": ["sylvaindurif", "christcosmique"]},
+    "durifville": {"nom": "Durif", "full": "Sylvain Durif", "parti": "candidat cosmique", "parti_long": "le Grand Monarque",
+                   "avec": "ses fans", "tags": ["sylvaindurif", "grandmonarque"]},
     "rinerville": {"nom": "Teddy Riner", "full": "Teddy Riner", "parti": "le judo", "parti_long": "le judo français",
                    "avec": "le tatami", "tags": ["teddyriner", "judo"]},
     "lisnardville": {"nom": "Lisnard", "full": "David Lisnard", "parti": "Nouvelle Énergie",
@@ -166,7 +166,10 @@ def build(ep: dict) -> dict:
     # Test de légende (v6, une vidéo sur deux) : B raconte le gag et promet la partie 2 (abonnement), sans empiler
     # « humour politique / présidentielle » ; A garde la légende d'origine. Comparé quand les stats Meta remontent.
     variante = "B" if ep.get("format_v6") and int(hashlib.sha1(key.encode()).hexdigest(), 16) % 2 else "A"
-    if variante == "B":
+    if ep.get("format_court"):     # « Si X était maire » : pas de partie 2 promise, la série = un maire par jour
+        lines = [first, "", "La ville applique sa loi à la lettre. Devine qui finit par se la prendre en pleine face.", "", "Un nouveau maire chaque jour : abonne-toi 🔔",
+                 _pick(QUESTIONS, key, "q").format(**f), partage]
+    elif variante == "B":
         lines = [first, "", f"À {ville}, le maire fait une loi. La ville l'applique à la lettre. Devine qui finit "
                  "par se la prendre en pleine face.", "", "La partie 2 arrive : abonne-toi pour ne pas la rater 🔔",
                  _pick(QUESTIONS, key, "q").format(**f), partage]
@@ -177,7 +180,8 @@ def build(ep: dict) -> dict:
         lines += ["", shop]
     fifth = _tag(topic) if topic and len(_tag(topic)) <= 25 else _pick(ROTATING, key, "r")
     tags = []
-    for t in [*who["tags"], *(("humour", "animation3d", "danscetteville") if variante == "B" else
+    for t in [*who["tags"], *(("humour", "animation3d", "sitetaismaire") if ep.get("format_court") else
+                              ("humour", "animation3d", "danscetteville") if variante == "B" else
                               ("humourpolitique", "politiquefrancaise", fifth))]:
         if t and t not in tags:
             tags.append(t)

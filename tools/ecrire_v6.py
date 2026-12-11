@@ -110,6 +110,11 @@ def grille_court(s: dict, e: dict) -> list[str]:
                  " ".join(plain)):
         err.append("grille : pas d'animaux")
     for i, ln in enumerate(e["lignes"]):
+        if len(ln.get("ecran") or "") > 24:
+            err.append(f"grille : écran > 24 signes, coupé à l'image : « {ln['ecran']} »")
+        for g in ln.get("gags") or []:
+            if g.get("type") == "affiche" and len(g.get("texte") or "") > 22:
+                err.append(f"grille : affiche > 22 signes, coupée à l'image : « {g['texte']} »")
         vu = (ln.get("carte") or ln.get("ecran") or ln.get("gags") or ln.get("action") or ln.get("fait")
               or any((ln.get(k) or {}).get("objet") for k in ("maire", "perso", "foule"))
               or (gag and gag in viral_lint._plain(ln["texte"])))
