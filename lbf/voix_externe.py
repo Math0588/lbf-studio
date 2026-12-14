@@ -50,6 +50,12 @@ def split(mp3: Path, n: int, out_dir: Path, weights: list | None = None) -> list
     """Découpe en n morceaux. Les coupures sont choisies parmi les silences, au plus près des frontières attendues
     (durée proportionnelle au nombre de mots de chaque phrase), en préférant les silences longs.
     None si le résultat n'est pas cohérent (on revient alors à la voix locale)."""
+    # coupures exactes fournies avec l'enregistrement (horodatage des mots renvoyé par ElevenLabs) : <id>.cuts.json
+    side = mp3.with_suffix(".cuts.json")
+    if side.exists():
+        cuts = json.loads(side.read_text(encoding="utf-8"))
+        if len(cuts) == n - 1 and cuts == sorted(cuts):
+            return _cut(mp3, [0.0] + [float(c) for c in cuts] + [None], out_dir)
     p = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", str(mp3), "-af",
                         "silencedetect=noise=-38dB:d=0.12", "-f", "null", "-"], capture_output=True, text=True)
     starts = [float(x) for x in re.findall(r"silence_start: ([\d.]+)", p.stderr)]
@@ -95,11 +101,17 @@ def split(mp3: Path, n: int, out_dir: Path, weights: list | None = None) -> list
         got, want = bounds[k + 1] - bounds[k], dur * w[k] / tot
         if not 0.5 * want <= got <= 1.9 * want:
             return None
+    return _cut(mp3, bounds, out_dir)
+
+
+def _cut(mp3: Path, bounds: list, out_dir: Path) -> list[Path]:
+    """Un fichier par phrase entre deux bornes (la dernière borne None = jusqu'à la fin), silences rognés."""
     out_dir.mkdir(parents=True, exist_ok=True)
     files = []
-    for i in range(n):
+    for i in range(len(bounds) - 1):
         f = out_dir / f"ext_{i}.wav"
-        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{bounds[i]:.3f}", "-to", f"{bounds[i + 1]:.3f}",
+        fin = [] if bounds[i + 1] is None else ["-to", f"{bounds[i + 1]:.3f}"]
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{bounds[i]:.3f}", *fin,
                         "-i", str(mp3), "-af",
                         "silenceremove=start_periods=1:start_threshold=-45dB,areverse,"
                         "silenceremove=start_periods=1:start_threshold=-45dB,areverse,atempo=1.07",
