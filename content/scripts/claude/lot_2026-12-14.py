@@ -1,0 +1,115 @@
+# Format court « Si X était maire » : Glucksmann (le parapluie nucléaire, meeting du 6 décembre),
+# Zemmour (500 parrainages, il en annonce 300 à 350), Lisnard (le « président punk »).
+
+SRC_TOUTELEUROPE = ("https://www.touteleurope.eu/vie-politique-des-etats-membres/programmes-de-la-presidentielle-2027-"
+                    "l-europe-puissante-de-raphael-glucksmann/")
+# 2e source Glucksmann : https://lcp.fr/actualites/presidentielle-raphael-glucksmann-devoile-les-premieres-lignes-de-son-possible-programme
+SRC_ZEMMOUR = "https://www.lagazettefrance.fr/article/presidentielle-c-est-ma-derniere-campagne-annonce-zemmour"
+# 2e source Zemmour : https://www.letribunaldunet.fr/politique/zemmour-candidature-presidentielle-2027-20h-tf1.html
+SRC_PUNK = "https://www.lagazettefrance.fr/article/david-lisnard-le-maire-liberal-qui-aspire-a-devenir-un-president-punk"
+
+EPISODES = [
+    {
+        "id": "glv-v102", "format": "court", "city": "glucksmannville", "titre": "Le parapluie",
+        "mot_gag": "parapluie", "tenue": "haut_de_forme",
+        "partage": "ton pote qui ne partage jamais son parapluie",
+        "ouvertures": ["Si Glucksmann était maire", "Un parapluie pour toute la rue", "Le maire reste sous l'orage"],
+        "situation": "Si Glucksmann était maire, chaque parapluie serait partagé avec tous les voisins ; la ville "
+                     "s'entasse dessous, et le maire finit dehors, sous l'orage.",
+        "buzz": "À son meeting du 6 décembre, Raphaël Glucksmann propose d'étendre le parapluie nucléaire français "
+                "aux partenaires européens.",
+        "sujet": {"fait": "Pourquoi ? Il veut étendre le parapluie nucléaire français à ses voisins européens.",
+                  "source": SRC_TOUTELEUROPE},
+        "lignes": [
+            L("Si Glucksmann était maire, chaque parapluie serait partagé avec tous les voisins.", "drone",
+              ["mairie", "tribune"], maire=("arms_up", "fier", "micro"), foule=("cross_arms", "fier"),
+              gags=["panneau:PARTAGEZ VOTRE PARAPLUIE"]),
+            L("Pourquoi ? Il veut étendre le parapluie nucléaire français à ses voisins européens.", "dolly_in",
+              ["tribune", "screen"], fait=True, ecran="PARAPLUIE NUCLÉAIRE", maire=("point", "fier", "micro")),
+            L("Résultat : un seul parapluie pour toute la rue. Et il pleut.", "street_dolly", ["road", "shop"],
+              foule=("shrug", "fatigue"), carte=("compteur", "PARAPLUIES : 1 / 300")),
+            L("Le chauffeur de bus partage le sien avec quarante passagers. Tous trempés.", "street_dolly",
+              ["road", "car"], perso=("facepalm", "fatigue"), carte=("compteur", "PASSAGERS TREMPÉS : 40")),
+            L("Pire : la boulangère vend des baguettes mouillées. Molles comme des éponges.", "closeup", ["shop"],
+              perso=("shrug", "choque"), carte=("compteur", "BAGUETTES MOLLES : 200")),
+            L("Le prof fait cours sous le parapluie commun. Trente élèves, un mètre carré.", "closeup",
+              ["building"], perso=("facepalm", "blase"), carte=("compteur", "ÉLÈVES PAR M² : 30")),
+            L("Puis le maire ouvre un parapluie géant. Pour toute l'Europe.", "dolly_in", ["tribune", "mairie"],
+              maire=("arms_up", "fier", "micro"), gags=["affiche:UN PARAPLUIE POUR TOUS"]),
+            L("Mais sa loi l'oblige à le partager. Toute la ville se serre dessous.", "orbit",
+              ["mairie", "tribune"], foule=("arms_up", "content"), carte=("loi", "PARTAGEZ VOTRE PARAPLUIE")),
+            L("Plus de place pour le maire. Il reste dehors, sous l'orage.", "closeup", ["mairie"],
+              maire=("facepalm", "choque"), carte=("compteur", "PLACES LIBRES : 0")),
+            L("La foudre frappe le parapluie géant. Qui explose.", "orbit", ["mairie", "building"],
+              foule=("arms_up", "content"), action="explosion"),
+        ],
+    },
+    {
+        "id": "zmv-v102", "format": "court", "city": "zemmourville", "titre": "500 signatures",
+        "mot_gag": "signatures", "tenue": "cravate",
+        "partage": "ton pote qui fait signer une pétition pour choisir le resto",
+        "ouvertures": ["Si Zemmour était maire", "500 signatures pour une baguette", "Il en a 350"],
+        "situation": "Si Zemmour était maire, il faudrait cinq cents signatures pour tout faire ; quand la mairie "
+                     "prend feu, il en manque cent cinquante pour appeler les pompiers.",
+        "buzz": "Candidat pour 2027, Éric Zemmour reconnaît ne pas avoir encore ses 500 parrainages : il en "
+                "annonce 300 à 350.",
+        "sujet": {"fait": "Pourquoi ? Il lui faut 500 parrainages. Il en annonce 300 à 350.",
+                  "source": SRC_ZEMMOUR},
+        "lignes": [
+            L("Si Zemmour était maire, il faudrait cinq cents signatures pour tout.", "drone", ["mairie", "tribune"],
+              maire=("point", "fier", "micro"), foule=("cross_arms", "fier"),
+              gags=["panneau:500 SIGNATURES POUR TOUT"]),
+            L("Pourquoi ? Il lui faut 500 parrainages. Il en annonce 300 à 350.", "dolly_in",
+              ["tribune", "screen"], fait=True, ecran="PARRAINAGES : 350 / 500", maire=("shrug", "fier", "micro")),
+            L("Résultat : acheter une baguette ? Cinq cents signatures.", "street_dolly", ["shop", "road"],
+              foule=("facepalm", "fatigue"), carte=("compteur", "SIGNATURES : 0 / 500")),
+            L("Le chauffeur de bus fait signer chaque passager. Départ dans trois semaines.", "street_dolly",
+              ["road", "car"], perso=("shrug", "blase"), carte=("compteur", "DÉPART : 3 SEMAINES")),
+            L("Pire : le prof doit réunir cinq cents signatures pour ouvrir son cahier.", "closeup", ["building"],
+              perso=("facepalm", "choque"), carte=("compteur", "CAHIERS OUVERTS : 0")),
+            L("Toute la ville signe du matin au soir. Douze millions de signatures.", "orbit", ["road", "shop"],
+              foule=("cross_arms", "fatigue"), carte=("compteur", "SIGNATURES : 12 000 000")),
+            L("Puis la mairie prend feu. Le maire veut appeler les pompiers.", "dolly_in", ["mairie", "tribune"],
+              maire=("arms_up", "choque", "micro"), gags=["affiche:AU FEU"]),
+            L("Mais sa loi l'exige : cinq cents signatures pour les pompiers.", "closeup", ["mairie"],
+              maire=("facepalm", "choque"), carte=("loi", "500 SIGNATURES POUR TOUT")),
+            L("Il en obtient trois cent cinquante. Pour l'instant.", "closeup", ["tribune"],
+              maire=("shrug", "fatigue"), carte=("compteur", "SIGNATURES : 350 / 500")),
+            L("Les pompiers attendent, bras croisés. La mairie explose.", "orbit", ["mairie", "building"],
+              foule=("cross_arms", "content"), action="explosion"),
+        ],
+    },
+    {
+        "id": "lsv-v102", "format": "court", "city": "lisnardville", "titre": "Président punk",
+        "mot_gag": "punk", "tenue": "lunettes_soleil",
+        "partage": "ton pote qui se dit rebelle mais rentre à vingt-deux heures",
+        "ouvertures": ["Si Lisnard était maire", "Douze mille punks", "Ni chef ni maire"],
+        "situation": "Si Lisnard était maire, toute la ville serait punk ; quand il impose un couvre-feu, douze "
+                     "mille punks refusent d'obéir au maire et le poursuivent.",
+        "buzz": "David Lisnard, le maire libéral qui aspire à devenir un « président punk ».",
+        "sujet": {"fait": "Pourquoi ? La presse le décrit comme un futur « président punk ».", "source": SRC_PUNK},
+        "lignes": [
+            L("Si Lisnard était maire, toute la ville serait punk. Même la mairie.", "drone",
+              ["mairie", "tribune"], maire=("arms_up", "fier", "micro"), foule=("arms_up", "content"),
+              gags=["panneau:VILLE 100 % PUNK"]),
+            L("Pourquoi ? La presse le décrit comme un futur « président punk ».", "dolly_in",
+              ["tribune", "screen"], fait=True, ecran="LE PRÉSIDENT PUNK", maire=("point", "fier", "micro")),
+            L("Résultat : douze mille punks en lunettes noires. Concert à sept heures.", "street_dolly",
+              ["road", "shop"], foule=("arms_up", "content"), carte=("compteur", "DÉCIBELS : 130")),
+            L("Le chauffeur de bus refuse tous les arrêts. Trop conformiste.", "street_dolly", ["road", "car"],
+              perso=("cross_arms", "fier"), carte=("compteur", "ARRÊTS : 0")),
+            L("Pire : la boulangère vend des baguettes déchirées. Avec des épingles.", "closeup", ["shop"],
+              perso=("shrug", "content"), carte=("compteur", "BAGUETTE PUNK : 9 €")),
+            L("Le prof interdit les règles. Même la règle de trois.", "closeup", ["building"],
+              perso=("point", "fier"), carte=("compteur", "RÈGLES : INTERDITES")),
+            L("Puis le maire impose un couvre-feu à vingt-deux heures.", "dolly_in", ["tribune", "mairie"],
+              maire=("point", "fier", "micro"), gags=["affiche:COUVRE-FEU 22 H"]),
+            L("Mais une ville punk n'obéit à personne. Surtout pas au maire.", "orbit", ["road", "mairie"],
+              foule=("cross_arms", "fier"), carte=("loi", "VILLE 100 % PUNK")),
+            L("Douze mille punks le poursuivent jusqu'à la fontaine.", "street_dolly", ["road", "fountain"],
+              maire=("arms_up", "choque"), action="poursuite"),
+            L("Il plonge dedans. Elle explose. Les punks applaudissent.", "orbit", ["fountain", "building"],
+              foule=("arms_up", "content"), action="explosion"),
+        ],
+    },
+]
