@@ -7,10 +7,10 @@ on:
     inputs:
       script:
         description: "Script lu pour l'essai"
-        default: "content/scripts/bank_v6/rinerville/rnv-v001.json"
+        default: "content/scripts/bank_v6/durifville/dfv-v101.json"
       phrases:
         description: "Nombre de phrases lues par candidat"
-        default: "8"
+        default: "12"
       mesure_seule:
         description: "Seulement mesurer la diction des échantillons déjà publiés"
         type: boolean
@@ -45,16 +45,20 @@ jobs:
           mkdir -p essai
           python3 - <<'PY'
           import json
-          ref = ("Dans cette ville, c'est interdit de rire après vingt heures. Et moi ? Je suis cuit. "
-                 "Mon prof de maths a une tête de patate. Mais attendez. J'avais un plan.")
+          # Format court « Si X était maire » : narrateur à la 3e personne, JT faussement sérieux puis chute.
+          ref = ("Si le maire était roi, chaque habitant porterait une couronne. Pourquoi ? Il l'a promis à la "
+                 "télé. Résultat : douze mille couronnes. Puis la mairie explose.")
           cands = {
-            "A": "Teenage boy, 15 years old, native French speaker from Paris, no foreign accent. Narrating a funny "
-                 "animated story on TikTok: fast, lively, deadpan and a bit sarcastic, clear articulation, "
-                 "short pauses before punchlines.",
-            "B": "Young man, 20 years old, native French speaker from France, no foreign accent. Viral YouTube Shorts "
-                 "storyteller: energetic, playful, mocking tone, quick pace, very clear and natural.",
-            "C": "Young man, 25 years old, native French speaker from France, no foreign accent. Dry deadpan humor, "
-                 "calm but punchy delivery, slightly low voice, natural conversational French.",
+            "D": "Man in his early 30s, native French speaker from Paris, no foreign accent. Satirical news anchor "
+                 "reading absurd breaking news with a perfectly straight face: warm, confident, slightly deep voice, "
+                 "fast but crystal-clear articulation, ironic stress on the last word of each sentence, short "
+                 "pause before the punchline.",
+            "E": "Woman in her late 20s, native French speaker from Paris, no foreign accent. Witty viral storyteller "
+                 "on Instagram Reels: bright, expressive, amused and mocking tone, fast pace, very clear "
+                 "articulation, punchy stress on key words.",
+            "F": "Man, 40 years old, native French speaker from France, no foreign accent. Epic movie-trailer "
+                 "narrator used for comedy: deep, powerful, theatrical, building tension, then a dry deadpan "
+                 "punchline, very clear diction, not too slow.",
           }
           json.dump({"mode": "design", "model": "Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign", "seed": 7,
                      "items": [{"text": ref, "instruct": d, "out": f"essai/ref_{k}.wav"} for k, d in cands.items()]},
@@ -72,19 +76,22 @@ jobs:
           s = json.load(open(sys.argv[1], encoding="utf-8"))
           lines = [clean(n["text"]) for n in s["narration_segments"]][: int(sys.argv[2])]
           ref = open("essai/ref.txt").read()
-          for k in "ABC":
+          import shutil
+          shutil.copyfile("content/voix/narrateur.wav", "essai/ref_A.wav")      # témoin : narrateur actuel
+          refs = {"A": open("content/voix/narrateur.txt", encoding="utf-8").read().strip()}
+          for k in "ADEF":
               json.dump({"mode": "clone", "model": "Qwen/Qwen3-TTS-12Hz-1.7B-Base", "seed": 7, "batch": 4,
-                         "ref": f"essai/ref_{k}.wav", "ref_text": ref,
+                         "ref": f"essai/ref_{k}.wav", "ref_text": refs.get(k, ref),
                          "items": [{"text": t, "out": f"essai/{k}_{i}.wav"} for i, t in enumerate(lines)]},
                         open(f"essai/clone_{k}.json", "w"), ensure_ascii=False)
           json.dump(lines, open("essai/lines.json", "w"), ensure_ascii=False)
           PY
-          for k in A B C; do /opt/qwen/bin/python tools/qwen_worker.py essai/clone_$k.json || echo "::warning::clonage $k en échec"; done
+          for k in A D E F; do /opt/qwen/bin/python tools/qwen_worker.py essai/clone_$k.json || echo "::warning::clonage $k en échec"; done
       - name: Échantillons déjà publiés
         if: ${{ inputs.mesure_seule }}
         run: |
           mkdir -p essai && cd essai
-          for k in A B C; do gh release download bench -p "voix_qwen_$k.mp3" --clobber && ffmpeg -y -loglevel error -i voix_qwen_$k.mp3 -ar 24000 -ac 1 extrait_$k.wav; done
+          for k in A D E F; do gh release download bench -p "voix_qwen_$k.mp3" --clobber && ffmpeg -y -loglevel error -i voix_qwen_$k.mp3 -ar 24000 -ac 1 extrait_$k.wav; done
           python3 - "${{ inputs.script }}" "${{ inputs.phrases }}" <<'PY'
           import json, sys
           sys.path.insert(0, "..")
@@ -97,17 +104,24 @@ jobs:
           pip install -q faster-whisper "av<14" soundfile numpy
           python3 - <<'PY'
           import glob, re, numpy as np, soundfile as sf
-          for k in "ABC":
+          import subprocess
+          trim = "silenceremove=start_periods=1:start_threshold=-45dB"
+          for f in glob.glob("essai/[ADEF]_*.wav"):      # même traitement qu'en production (tts_qwen._finish)
+              subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", f, "-af",
+                              f"{trim},areverse,{trim},areverse,atempo=1.08", "-ar", "24000", "-ac", "1",
+                              f + ".p.wav"], check=True)
+              subprocess.run(["mv", f + ".p.wav", f], check=True)
+          for k in "ADEF":
               fs = sorted(glob.glob(f"essai/{k}_*.wav"), key=lambda f: int(re.findall(r"_(\d+)\.wav", f)[0]))
               if not fs:
                   continue
               parts, sr = [], None
               for f in fs:
                   d, sr = sf.read(f, dtype="float32")
-                  parts += [d if d.ndim == 1 else d.mean(axis=1), np.zeros(int(0.35 * sr), dtype="float32")]
+                  parts += [d if d.ndim == 1 else d.mean(axis=1), np.zeros(int(0.12 * sr), dtype="float32")]
               sf.write(f"essai/extrait_{k}.wav", np.concatenate(parts), sr)
           PY
-          for k in A B C; do
+          for k in A D E F; do
             [ -f essai/extrait_$k.wav ] && ffmpeg -y -loglevel error -i essai/extrait_$k.wav -b:a 160k essai/voix_qwen_$k.mp3
             [ -f essai/ref_$k.wav ] && ffmpeg -y -loglevel error -i essai/ref_$k.wav -b:a 160k essai/ref_qwen_$k.mp3
           done
@@ -128,13 +142,14 @@ jobs:
                       p, d[j] = d[j], min(d[j] + 1, d[j - 1] + 1, p + (x != y))
               return d[len(b)] / max(1, len(a))
           ref = norm(" ".join(lines))
-          for k in "ABC":
+          for k in "ADEF":
               f = pathlib.Path(f"essai/extrait_{k}.wav")
               if not f.exists():
                   continue
               segs, info = m.transcribe(str(f), language="fr", beam_size=5)
               hyp = " ".join(s.text for s in segs)
-              print(f"[{k}] durée {info.duration:.1f} s, erreurs de mots {wer(ref, norm(hyp)):.1%} : {hyp[:300]}", flush=True)
+              print(f"[{k}] durée {info.duration:.1f} s, {len(ref) / info.duration:.2f} mots/s, erreurs de mots "
+                    f"{wer(ref, norm(hyp)):.1%} : {hyp[:300]}", flush=True)
               _, li = m.transcribe(str(f), beam_size=1)
               print(f"[{k}] langue détectée : {li.language} ({li.language_probability:.2f})", flush=True)
           PY
@@ -143,5 +158,5 @@ jobs:
         run: |
           ls -la essai/*.mp3 essai/ref_*.wav 2>/dev/null || exit 0
           gh release view bench >/dev/null 2>&1 || gh release create bench --title "Essais" --notes "Essais techniques" --latest=false
-          for k in A B C; do [ -f essai/ref_$k.wav ] && cp essai/ref_$k.wav essai/narrateur_$k.wav; done
+          for k in D E F; do [ -f essai/ref_$k.wav ] && cp essai/ref_$k.wav essai/narrateur_$k.wav; done
           gh release upload bench essai/*.mp3 essai/narrateur_*.wav essai/ref.txt --clobber
