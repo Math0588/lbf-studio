@@ -44,6 +44,29 @@ jobs:
           URL: ${{ inputs.url }}
           COMPARER_VIDEO: /tmp/cmp/${{ inputs.comparer }}
         run: python -m tools.lire_reel "$URL"
+      - name: Planches d'images (artefact privé, gardé 1 jour, jamais commité)
+        if: always()
+        env:
+          COMPARER_VIDEO: /tmp/cmp/${{ inputs.comparer }}
+        run: |
+          mkdir -p /tmp/planches
+          for d in /tmp/reel/*/ocr; do
+            [ -d "$d" ] || continue
+            c=$(basename "$(dirname "$d")")
+            ffmpeg -y -loglevel error -pattern_type glob -i "$d/f_*.png" \
+              -vf "scale=240:-2,tile=6x5:padding=4" -frames:v 1 "/tmp/planches/${c}_planche.jpg" || true
+          done
+          if [ -f "$COMPARER_VIDEO" ]; then
+            ffmpeg -y -loglevel error -i "$COMPARER_VIDEO" -vf "fps=2/3,scale=240:-2,tile=6x5:padding=4" \
+              -frames:v 1 /tmp/planches/lbf_planche.jpg || true
+          fi
+          ls -la /tmp/planches
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: planches
+          path: /tmp/planches
+          retention-days: 1
       - name: Ranger le résultat
         run: |
           git config user.name "LBF"
