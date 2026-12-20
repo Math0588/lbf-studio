@@ -116,10 +116,14 @@ def scene(ctx: dict, sc: dict, k: int, cx: float, cy: float) -> None:
                           "name": (sc.get("ecran") or "GUICHET").upper()[:16] if long_ else "BOULANGERIE",
                           "color": "#E9EEF5" if long_ else "#F3E4C8"})
             n = 12 if long_ else 7
-            extra.append({"type": "crowd", "id": f"{pre}_queue", "at": [cx - (8.5 if long_ else 3.0), cy - 0.5],
+            # la file est centrée sur « at » : celle du guichet déborde à gauche du cadre (elle n'en finit pas)
+            extra.append({"type": "crowd", "id": f"{pre}_queue", "at": [cx - (2.5 if long_ else 3.0), cy - 1.2],
                           "count": n, "cols": n, "dx": 0.95 if long_ else 1.05, "dy": 1.0, "rot": 80,
                           "faces": [visage or "blase"], "seed": k + 5})
-            keys, lens = _push(cx, cy + 1.5, 2.2, 11.0, 3.2, 28, dx=2.0), 28
+            if long_:
+                keys, lens = _push(cx - 1.0, cy + 0.5, 1.9, 10.0, 2.8, 26, dx=3.5), 26
+            else:
+                keys, lens = _push(cx, cy + 1.5, 2.2, 11.0, 3.2, 28, dx=2.0), 28
         elif arg == "assemblee":
             extra.append({"type": "hemicycle", "id": f"{pre}_hemi", "at": [cx, cy]})
             z, d, cz, lens = CADRE["hemicycle"]
