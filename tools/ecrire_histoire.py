@@ -49,7 +49,8 @@ def _banque() -> list[dict]:
 
 
 def _chiffres(t: str) -> set[str]:
-    return set(re.findall(r"\d+(?:[,.]\d+)?", str(t).replace("\u202f", "").replace(" ", "")))
+    t = re.sub(r"(?<=\d)[ \u202f\u00a0](?=\d{3}(?!\d))", "", str(t))     # « 450 000 » = un seul nombre
+    return set(re.findall(r"\d+(?:[,.]\d+)?", t))
 
 
 def variete(e: dict, sid: str, banque: list[dict]) -> tuple[list[str], list[str]]:
@@ -121,7 +122,7 @@ def build(e: dict, banque: list[dict]) -> tuple[dict, list, list]:
             if not ln.get("fait"):
                 err.append(f"réplique {i + 1} : panneau de fait sans « fait= » (le fait sourcé qu'il affiche)")
             pan.setdefault("source", re.sub(r"^https?://(www\.)?([^/]+).*$", r"\2", f.get("source", "")).upper())
-            vus = _chiffres(" ".join([str(pan.get("titre", "")), str(pan.get("chiffre", "")), str(pan.get("detail", "")),
+            vus = _chiffres(" | ".join([str(pan.get("titre", "")), str(pan.get("chiffre", "")), str(pan.get("detail", "")),
                                       *map(str, pan.get("lignes") or [])]))
             manque = vus - _chiffres(f.get("fait", ""))
             if manque:
