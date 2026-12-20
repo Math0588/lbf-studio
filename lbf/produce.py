@@ -349,7 +349,8 @@ def _suite(ep, tl, job, out, profile, report, ed, t, log) -> dict:
     real = ep.get("realisation") or {}
     # « libre » (vrai morceau de Kevin MacLeod, CC BY 4.0, crédité dans la légende), « groove » (beat synthétisé)
     # ou « film » (musique de film synthétisée)
-    fond = config.get("FOND_SONORE") or "libre"
+    # format histoire : pas de morceau, une note de basse tenue + un pouls lent (son.nappe), comme les reels de référence
+    fond = config.get("FOND_SONORE") or ("nappe" if ep.get("format_histoire") else "libre")
     for f in ("ambiance.wav", "foley.wav"):          # pas de reste d'un ancien montage
         (out / f).unlink(missing_ok=True)
     report.pop("musique_libre", None)                # « finir » relit le rapport de « preparer »
@@ -367,10 +368,20 @@ def _suite(ep, tl, job, out, profile, report, ed, t, log) -> dict:
         else:
             log("[musique] aucun morceau de Kevin MacLeod disponible : beat synthétisé (groove) à la place")
             fond = "groove"
+    if fond == "nappe":
+        try:
+            from . import son
+            report["musique"] = son.nappe(ep, tl, out / "music.wav", seed, cuts, punch)
+            log(f"[musique] nappe de basse « {report['musique']} » (aucun morceau tiers, pas de crédit)")
+        except Exception as e:                      # la musique ne doit jamais empêcher la fabrication
+            log(f"[musique] nappe ignorée : {type(e).__name__} {str(e)[:200]} : beat synthétisé à la place")
+            fond = "groove"
     if real and config.get("SON_FILM") != "false":
         try:                                        # son de film : musique qui suit l'histoire, ambiance, bruitages
             from . import son
-            if not piste and fond == "groove":      # beat continu (FOND_SONORE=groove, ou secours du morceau libre)
+            if fond == "nappe":
+                pass
+            elif not piste and fond == "groove":      # beat continu (FOND_SONORE=groove, ou secours du morceau libre)
                 report["musique"] = son.groove(ep, tl, out / "music.wav", seed, cuts, punch)
             elif not piste:
                 report["musique"] = son.musique(ep, tl, out / "music.wav", real.get("musique", "epique"), seed,
@@ -383,12 +394,17 @@ def _suite(ep, tl, job, out, profile, report, ed, t, log) -> dict:
             log(f"[son] son de film ignoré : {type(e).__name__} {str(e)[:200]}")
             for f in ("ambiance.wav", "foley.wav"):
                 (out / f).unlink(missing_ok=True)
-            if not piste:
+            if not piste and fond != "nappe":
                 report["musique"] = audio.make_music(tl["total"], out / "music.wav", seed=seed, cuts=cuts,
                                                      punch=punch)
-    elif not piste:
+    elif not piste and fond != "nappe":
         report["musique"] = audio.make_music(tl["total"], out / "music.wav", seed=seed, cuts=cuts, punch=punch)
-    audio.make_whooshes(cuts, tl["total"], out / "whoosh.wav")
+    if ep.get("format_histoire"):                   # un plan par phrase : un whoosh à chaque coupe saturait ;
+        kinds = {sc.get("id"): sc.get("image") for sc in ep.get("scenes", [])}   # les faits ont déjà leur coup grave
+        wc = [s["start"] for s in tl["shots"][1:] if kinds.get(s.get("id")) not in ("fait", "perso", "maire")]
+        audio.make_whooshes(wc[::2], tl["total"], out / "whoosh.wav")
+    else:
+        audio.make_whooshes(cuts, tl["total"], out / "whoosh.wav")
     audio.hook_hit(out / "whoosh.wav", at=0.4 if ep.get("format_v6") else 0.0)   # v6 : panneau qui s'écrase
     if config.get("MEME_SFX") != "false":
         qc = [tuple(c) for c in tl.get("quote_cues", [])]
@@ -397,8 +413,8 @@ def _suite(ep, tl, job, out, profile, report, ed, t, log) -> dict:
             report["sfx"] += audio.gag_cues(ep, tl)
             report["sfx"] += audio.boom_cues(ep, tl)
         audio.add_sfx(out / "whoosh.wav", report["sfx"])
-    report["loudnorm_pass1"] = audio.mix(out, tl["total"], fond="libre" if piste else "groove" if str(
-        report.get("musique", "")).startswith("groove") else "film")
+    report["loudnorm_pass1"] = audio.mix(out, tl["total"], fond="libre" if piste else "nappe" if fond == "nappe"
+                                         else "groove" if str(report.get("musique", "")).startswith("groove") else "film")
     if ep.get("caption_style", "words") == "words":
         subs = captions_v2.build(ep, tl, out / "subs.ass")
     else:

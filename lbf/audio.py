@@ -412,7 +412,9 @@ LUFS = -12
 # (7,8-10,2) sous une narration ElevenLabs, 8,1 dB (7,2-9,4) sous espeak-ng ; bruitages et whooshes : ~-0,7 dB.
 FONDS = {"film": "volume=0.32[m];[m][sc1]sidechaincompress=threshold=0.03:ratio=8:attack=20:release=350",
          "groove": "volume=1.8[m];[m][sc1]sidechaincompress=threshold=0.05:ratio=2.5:attack=12:release=220",
-         "libre": "volume=1.19[m];[m][sc1]sidechaincompress=threshold=0.04:ratio=3:attack=15:release=300"}
+         "libre": "volume=1.19[m];[m][sc1]sidechaincompress=threshold=0.04:ratio=3:attack=15:release=300",
+         # « nappe » (format histoire, son.nappe) : note de basse tenue + pouls, sidechain doux et lent (pas de pompage)
+         "nappe": "volume=1.3[m];[m][sc1]sidechaincompress=threshold=0.05:ratio=2:attack=40:release=600"}
 
 
 def mix(out: Path, total: float, fond: str = "film", voix: float = 1.0) -> dict:
@@ -533,8 +535,12 @@ def meme_cues(ep: dict, timeline: dict) -> list:
     bank = meme_bank()
     city = ep.get("city_id") or ep.get("city")
 
+    # format histoire : plus d'explosion systématique à la chute (retour du 20/12 : « ya tjrs un truc qui explose »)
+    calme = {"vine_boom", "et_bim", "macron_explosion", "ca_va_peter"} if ep.get("format_histoire") else set()
+
     def pick(role, salt):
-        c = [m for m in bank if role in m.get("role", []) and (not m.get("cities") or city in m["cities"])]
+        c = [m for m in bank if role in m.get("role", []) and (not m.get("cities") or city in m["cities"])
+             and m["key"] not in calme]
         own = [m for m in c if m.get("cities")]          # son propre à la ville en priorité (ex. Macron explosion)
         c = own or c
         return ("clip:" + c[(h >> salt) % len(c)]["file"]) if c else None
@@ -564,7 +570,8 @@ def meme_cues(ep: dict, timeline: dict) -> list:
                     cues.append((seg["end"] + 0.04, cand[h % len(cand)]))
                 break
     punch = segs[-2]
-    cues.append((punch["end"] + 0.05, pick("chute", 1) or ["boom", "explosion", "trombone", "boom"][h % 4]))
+    cues.append((punch["end"] + 0.05, pick("chute", 1) or (["trombone", "scratch"][h % 2] if calme else
+                                                           ["boom", "explosion", "trombone", "boom"][h % 4])))
     if used_times:
         return cues
     if (h >> 3) % 2 == 0:

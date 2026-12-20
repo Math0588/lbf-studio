@@ -949,3 +949,144 @@ def groove(ep: dict, tl: dict, path: Path, seed: int, cuts: list, punch: tuple |
     st = np.tanh(st / 0.6) * 0.6                          # crêtes adoucies (kick, crash)
     audio.write_wav(path, st.astype(np.float32))
     return f"groove-{pal}-{bpm}"
+
+
+# --------------------------------------------------------------------------- format « histoire » : nappe de basse
+# Les reels de référence (content/veille/reels/DhIUX4eBJSx.md) n'ont presque pas de « musique » : une note grave tenue,
+# un pouls lent (~67 bpm) présent les 2/3 du temps et coupé vers la fin, un son mono et tonal à 4 dB sous la voix.
+# Ici : bourdon sur la tonique (sous-basse + scie filtrée dont le filtre respire), pouls « cœur » (grosse caisse ronde
+# + note de basse), quinte ajoutée et coup grave sur les panneaux « C'EST ARRIVÉ EN VRAI » (pouls coupé), et une fin
+# en suspens : le pouls s'arrête et la basse descend d'une tierce sous la question (« à suivre »).
+
+def _bourdon(n: int, f: float, fc: np.ndarray, seed: int, harm: int = 9) -> np.ndarray:
+    """Scie grave adoucie, deux voix désaccordées (battement lent), passe-bas variable fc (Hz, par échantillon)."""
+    tt = np.arange(n) / SR
+    rng = np.random.default_rng(seed)
+    y = np.zeros(n, dtype=np.float32)
+    for det in (1.0, 1.0012):
+        ph = 2 * np.pi * f * det * tt + rng.uniform(0, 2 * np.pi)
+        for k in range(1, harm + 1):
+            a = (1.0 / k) / (1.0 + (k * f / fc) ** 4)
+            y += (a * np.sin(k * ph)).astype(np.float32)
+    return y * 0.5
+
+
+def _coup_grave(d: float = 2.4, f: float = 52, seed: int = 0) -> np.ndarray:
+    """Impact grave de bande-annonce : sinus qui plonge + souffle sourd, longue queue."""
+    tt = _t(d)
+    fr = f * (0.62 + 0.38 * np.exp(-tt * 6)) * (1 + 0.5 * np.exp(-tt * 40))
+    s = np.sin(2 * np.pi * np.cumsum(fr) / SR) * np.exp(-tt * 1.6)
+    s += _bruit(len(tt), 60, 700, seed) * np.exp(-tt * 9) * 0.35
+    s *= np.minimum(1, tt / 0.003)
+    return _reverb(np.tanh(s * 1.5).astype(np.float32) * 0.8, sec=2.2, wet=0.35, seed=seed, sombre=1500)
+
+
+def _aspiration(d: float, f: float, seed: int) -> np.ndarray:
+    """Montée « réverbération à l'envers » qui aspire vers le coup (coupée net)."""
+    tt = _t(d)
+    env = (tt / d) ** 3
+    s = (np.sin(2 * np.pi * f * 2 * tt) + 0.5 * np.sin(2 * np.pi * f * 3 * tt)) * 0.5
+    s = s + _bruit(len(tt), 180, 1400, seed) * 0.6
+    return (s * env).astype(np.float32)
+
+
+def _coeur(f: float, fort: float = 1.0) -> np.ndarray:
+    """Un battement : « boum » rond (grosse caisse + note de basse) puis « bam » plus doux."""
+    d = 0.75
+    tt = _t(d)
+    fr = 58 * (1 + 0.9 * np.exp(-tt * 28))
+    k = np.sin(2 * np.pi * np.cumsum(fr) / SR) * np.exp(-tt * 9) * np.minimum(1, tt / 0.002)
+    k += np.sin(2 * np.pi * 196 * tt) * np.exp(-tt * 28) * 0.45          # « toc » du fût : s'entend sur un téléphone
+    k += _bruit(len(tt), 600, 2500, 7) * np.exp(-tt * 160) * 0.12         # attaque feutrée
+    b = _basse(f, d, sale=1.3)
+    y = (k * 0.9 + b * 0.55).astype(np.float32)
+    k2 = np.zeros_like(y)
+    o = int(0.23 * SR)
+    k2[o:] = (k * 0.45)[: len(y) - o]
+    return (y + k2) * fort
+
+
+def nappe(ep: dict, tl: dict, path: Path, seed: int, cuts: list, punch: tuple | None) -> str:
+    """Fond sonore du format histoire (mono) : une note de basse tenue qui respire, un pouls lent qui vient et part,
+    un coup grave sur chaque fait réel, la basse qui descend sous la question finale. Aucun morceau tiers."""
+    total = float(tl["total"])
+    n = int(total * SR)
+    rng = np.random.default_rng(seed)
+    tr = (-2, 0, 1)[seed % 3]                           # ré, mi ou fa : pas toutes les vidéos dans la même tonalité
+    bpm = int(rng.integers(64, 71))
+    beat = 60.0 / bpm
+    shots = tl.get("shots") or []
+    kinds = {s.get("id"): str(s.get("image") or "") for s in ep.get("scenes", [])}
+    faits = [(float(s["start"]), float(s["start"]) + float(s["dur"])) for s in shots
+             if kinds.get(s.get("id")) == "fait"]
+    tardifs = [float(s["start"]) for s in shots[1:] if float(s["start"]) >= 0.74 * total]
+    fin_t = tardifs[0] if tardifs else (float(shots[-1]["start"]) if len(shots) > 2 else total * 0.8)
+    fin_t = min(fin_t, total - 2.5) if total > 8 else total
+    intro = min(2.6, float(shots[1]["start"]) if len(shots) > 1 else 2.6)
+
+    def plage(a, b, val=1.0, g=None):
+        g = np.zeros(n, dtype=np.float32) if g is None else g
+        ka, kb = max(0, int(a * SR)), min(n, int(b * SR))
+        if kb > ka:
+            g[ka:kb] = val
+        return g
+
+    lent = int(0.5 * SR)                               # fondus enchaînés entre les notes
+    # notes : tonique (tout le long sauf la fin), quinte (sur les faits), sixte mineure en dessous (la fin)
+    g_ton = _lisse(plage(0, fin_t), lent)
+    g_qui = np.zeros(n, dtype=np.float32)
+    for a, b in faits:
+        plage(a, b, 1.0, g_qui)
+    g_qui = _lisse(g_qui, lent)
+    g_fin = _lisse(plage(fin_t, total + 1), lent)
+    souffle = _env(n, 0.13, seed + 1, 0.78, 1.0)       # la nappe respire (volume)
+    fc = 340 + 220 * _env(n, 0.09, seed + 2) + 200 * g_qui + 80 * g_fin   # le filtre s'ouvre sur les faits
+
+    f_ton, f_qui, f_fin = hz("E2", tr), hz("B2", tr), hz("C2", tr)
+    tt = np.arange(n) / SR
+    y = np.zeros(n, dtype=np.float32)
+    y += _bourdon(n, f_ton, fc, seed) * g_ton
+    y += (np.sin(2 * np.pi * f_ton / 2 * tt) * 0.4).astype(np.float32) * g_ton               # sous-basse
+    y += _bourdon(n, f_ton * 2, fc * 1.6, seed + 6, harm=6) * g_ton * 0.6                    # octave : téléphone
+    y += _bourdon(n, f_qui * 2, fc * 2.0, seed + 7, harm=4) * g_ton * 0.18                   # quinte haute, discrète
+    y += _bourdon(n, f_qui, fc, seed + 3, harm=6) * g_qui * 0.45
+    y += _bourdon(n, f_fin, fc, seed + 4) * g_fin * 1.05
+    y += (np.sin(2 * np.pi * f_fin / 2 * tt) * 0.4).astype(np.float32) * g_fin
+    y += _bourdon(n, f_ton * 2, fc * 1.6, seed + 5, harm=4) * g_fin * 0.22   # la tierce reste, en haut : suspens
+    y = np.tanh(y * souffle * 1.8).astype(np.float32)   # harmoniques : la basse s'entend sur un téléphone
+
+    # pouls : après l'accroche, coupé sur les faits, la chute et la fin
+    pouls = np.zeros(n, dtype=np.float32)
+    pompe = np.zeros(n, dtype=np.float32)              # la nappe se creuse à chaque battement puis remonte
+    tc = _t(beat * 0.95)
+    creux = (np.minimum(1, tc / 0.012) * np.exp(-tc / 0.28)).astype(np.float32)
+    coupe = [(a - 0.15, b) for a, b in faits] + ([(punch[0] - 0.2, punch[1] + 0.05)] if punch else [])
+    t, i, actifs = intro, 0, 0
+    while t < fin_t - 0.3:
+        if not any(a <= t < b for a, b in coupe):
+            fort = min(1.0, 0.45 + 0.2 * i) * (0.92 + 0.08 * ((i % 4) == 0))   # entrée progressive, 1er temps appuyé
+            _place(pouls, _coeur(f_ton, fort), t)
+            _place(pompe, creux * fort, t)
+            i += 1
+            actifs += 1
+        else:
+            i = 0                                         # il revient doucement après chaque coupure
+        t += beat
+    y *= 1 - 0.5 * np.clip(pompe, 0, 1)                 # la nappe s'efface un instant à chaque battement : ça respire
+    y += pouls * 1.4
+
+    # coups graves : chaque fait réel (aspiré par une montée), et l'entrée dans la fin
+    coups = [(a, 1.0) for a, _ in faits if a > 0.8] + [(fin_t, 0.7)]
+    for k, (a, g) in enumerate(coups):
+        asp = _aspiration(0.9, f_ton, seed + 10 + k) * 0.22 * g
+        _place(y, asp, a - 0.9)
+        _place(y, _coup_grave(seed=seed + k, f=hz("E1", tr) * 1.25) * g, a)
+
+    fi, fo = int(0.25 * SR), int(1.2 * SR)
+    y[:fi] *= np.linspace(0, 1, fi, dtype=np.float32)
+    y[-fo:] *= np.linspace(1, 0, fo, dtype=np.float32) ** 1.5
+    y *= 0.06 / (np.sqrt((y ** 2).mean()) + 1e-9)       # même volume moyen d'une vidéo à l'autre
+    y = np.tanh(y / 0.7) * 0.7
+    audio.write_wav(path, y.astype(np.float32))
+    part = actifs * beat / max(1.0, total)
+    return f"nappe-{('re', 'mi', 'fa')[(-2, 0, 1).index(tr)]}-{bpm}bpm-pouls{round(100 * part)}%-{len(faits)}faits"

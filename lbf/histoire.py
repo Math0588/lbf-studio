@@ -203,4 +203,4 @@ def scene(ctx: dict, sc: dict, k: int, cx: float, cy: float) -> None:
     shots.append({"id": sid, "narration_ids": list(sc.get("narration_ids") or []), "keys": keys, "lens": lens,
                   "lead_in": 0.08 if shots else 0.05, "tail": 0.12, "dof": dof, "fstop": 2.8,
                   "comic_action": sc.get("comic_action", ""),
-                  "cadre_voulu": kind in ("fait", "objet")})   # l'objet remplit l'image exprès : pas de recadrage auto
+                  "cadre_voulu": kind in ("fait", "objet"), "image": kind})   # l'objet remplit l'image exprès : pas de recadrage auto
