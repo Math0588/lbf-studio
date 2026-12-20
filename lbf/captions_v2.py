@@ -61,7 +61,10 @@ WORD_Y = 1340  # centre vertical des mots (1920 px de haut ; boutons et légende
 
 def word_cards(text: str) -> list[str]:
     """Mots affichés un par un ; les petits mots sont collés au suivant pour éviter le clignotement."""
-    raw = text.replace("«", "").replace("»", "").replace("“", "").replace("”", "").split()
+    import re
+    text = re.sub(r"(?<=\d)[ \u202f\u00a0](?=\d{3}\b)", "\u00a0", text)   # « 450 000 » reste un seul carton
+    raw = [w.replace("\u00a0", " ") for w in
+           text.replace("«", "").replace("»", "").replace("“", "").replace("”", "").split(" ") if w.strip()]
     cards, buf = [], ""
     for w in raw:
         if not w.strip(",.:;!?…—-–") and (cards or buf):   # ponctuation isolée (« télé : ») : collée au mot d'avant
@@ -72,6 +75,10 @@ def word_cards(text: str) -> list[str]:
             continue
         cur = (buf + " " + w).strip() if buf else w
         bare = w.lower().strip(",.:;!?…")
+        if bare.isdigit() and len(bare) <= 2 and cards and not buf and cards[-1][:1].isupper() \
+                and not cards[-1].endswith((".", ",", ":", "?", "!")):     # « France 2 », « Partie 3 » : un seul carton
+            cards[-1] += " " + w
+            continue
         if (bare in SHORT or len(bare) <= 2) and len(cur) < 14 and not w.endswith((".", "?", "!", ":", ",")):
             buf = cur
             continue
@@ -201,8 +208,8 @@ def build(ep: dict, timeline: dict, out_path: Path) -> dict:
         except StopIteration:
             continue
         txt = str(bd["text"]).upper()[:40]
-        k = min(100, int(100 * 900 / max(1, text_width(txt) * 40 / 60)))
-        ev.append((11, "Badge", a, b, "{\\an5\\pos(540,250)\\fscx%d\\fscy%d\\fad(120,0)}%s" % (k, k, txt)))
+        k = min(100, int(100 * 900 / max(1, text_width(txt) * 56 / 60)))
+        ev.append((11, "Badge", a, b, "{\\an5\\pos(540,300)\\fscx%d\\fscy%d\\fad(120,0)}%s" % (k, k, txt)))
     for t_b, txt_b in bursts(ep, timeline):    # onomatopées de BD (BOUM !, POUF !…) : rien n'est jamais figé
         ev.append((10, "Burst", t_b, t_b + 0.75,
                    "{\\an5\\pos(540,640)\\frz-9\\fscx30\\fscy30\\t(0,110,\\fscx118\\fscy118)"
@@ -298,7 +305,7 @@ def build(ep: dict, timeline: dict, out_path: Path) -> dict:
         f"Style: CarteTemps,{FONT_NAME},64,&H00FFFFFF,&H00FFFFFF,&H00111111,&H00000000,0,0,0,0,100,100,1,0,3,24,0,5,0,0,0,1",
         f"Style: CarteCompteur,{FONT_NAME},84,{GREEN},{GREEN},&H00000000,&H64000000,0,0,0,0,100,100,1,0,1,9,4,5,0,0,0,1",
         f"Style: Burst,{FONT_NAME},132,{YEL},{YEL},{RED},&H64000000,0,0,0,0,100,100,2,0,1,12,6,5,0,0,0,1",
-        f"Style: Badge,{FONT_NAME},40,&H00FFFFFF,&H00FFFFFF,&H40301A0B,&H00000000,0,0,0,0,100,100,1,0,3,14,0,5,0,0,0,1",
+        f"Style: Badge,{FONT_NAME},56,&H00FFFFFF,&H00FFFFFF,&H203D26D7,&H00000000,0,0,0,0,100,100,1,0,3,16,0,5,0,0,0,1",
         f"Style: CarteLoi,{FONT_NAME},62,&H00FFFFFF,&H00FFFFFF,&H003D26D7,&H00000000,0,0,0,0,100,100,1,0,3,22,0,5,0,0,0,1",
         "", "[Events]", "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
     ]

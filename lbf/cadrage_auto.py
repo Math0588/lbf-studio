@@ -93,7 +93,8 @@ def corriger(job_path: Path, log=print) -> dict:
         return shots[sid] if i is None else shots[sid]["plans"][i]
     base = job_path.parent / "cadrage"
     scores = _stills(job, list(un), base / "t0", log)
-    bad = [s for s, v in scores.items() if v > SEUIL]
+    # format histoire : un insert (téléphone géant, panneau de fait, trophée…) remplit l'image exprès
+    bad = [s for s, v in scores.items() if v > SEUIL and not shots[un[s][0]].get("cadre_voulu")]
     rep = {"plans": len(un), "bouches": {s: round(scores[s], 2) for s in bad}, "corriges": {},
            "max": sorted(((round(v, 2), s) for s, v in scores.items()), reverse=True)[:6]}
     for i in range(4):

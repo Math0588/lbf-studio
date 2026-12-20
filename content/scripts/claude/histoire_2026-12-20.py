@@ -10,6 +10,8 @@ SRC_ANTIDOTE = ("https://www.dhnet.be/dernieres-depeches/2026/12/10/presidentiel
 
 EPISODES = [
     {
+        # lsv-v105 = 1re fabrication de test (plans avant corrections, gardée hors publication) ; version corrigée :
+        "id": "lsv-v106",
         "city": "lisnardville", "serie": "Lisnardville", "partie": 1, "titre": "Le dernier guichet",
         "trame": "promesse", "fin": "a_suivre",
         "question": "Et toi, si ta mairie ne gardait qu'un seul guichet, tu garderais lequel ?",

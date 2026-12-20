@@ -80,7 +80,7 @@ def apply(ep: dict) -> dict:
         # série : « PARTIE 2 · LA GRANDE PANNE » + la ville, lisible son coupé ; fin : la suite de la série
         part = ep.get("partie")
         ep["hook_overlay"] = {"text": title, "sub": (f"{ville} · partie {part}" if part else ville).upper(),
-                             "until": 2.6}
+                             "until": 2.6, "big": True}     # le titre de l'épisode en très gros, sur 2 lignes
         ep["endcard"] = {"title": "Abonne-toi", "sub": "POUR LA SUITE DE L'HISTOIRE", "at": 0.35}
     elif ep.get("format_court"):
         # format court (11/12, retour du propriétaire : « l'intro n'a aucun sens ») : la 1re image dit QUI et QUOI,

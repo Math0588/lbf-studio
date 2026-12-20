@@ -29,7 +29,7 @@ def build_job(ep: dict, timeline: dict, out: Path, profile: str) -> Path:
     dur = {s["id"]: s["dur"] for s in timeline["shots"]}
     shots = []
     for sc in ep["scenes"]:
-        shots.append({k: sc[k] for k in ("id", "keys", "lens", "parent", "dof", "fstop", "interp", "plans") if k in sc}
+        shots.append({k: sc[k] for k in ("id", "keys", "lens", "parent", "dof", "fstop", "interp", "plans", "cadre_voulu") if k in sc}
                      | {"dur": dur[sc["id"]]})
     job = {"out_dir": str(out / f"render_{profile}"), "profile": profile, "mood": city.get("mood", {}),
            "set": city["set"] + ep.get("extra_set", []), "shots": shots, "events": ep.get("events", []),
