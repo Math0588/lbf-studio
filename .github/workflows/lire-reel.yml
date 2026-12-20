@@ -54,19 +54,21 @@ jobs:
             [ -d "$d" ] || continue
             c=$(basename "$(dirname "$d")")
             ffmpeg -y -loglevel error -pattern_type glob -i "$d/f_*.png" \
-              -vf "scale=240:-2,tile=6x5:padding=4" -frames:v 1 "/tmp/planches/${c}_planche.jpg" || true
+              -vf "scale=180:-2,tile=8x6:padding=4" -frames:v 1 "/tmp/planches/${c}_planche.jpg" || true
           done
           if [ -f "$COMPARER_VIDEO" ]; then
-            ffmpeg -y -loglevel error -i "$COMPARER_VIDEO" -vf "fps=2/3,scale=240:-2,tile=6x5:padding=4" \
+            ffmpeg -y -loglevel error -i "$COMPARER_VIDEO" -vf "fps=2/3,scale=180:-2,tile=8x6:padding=4" \
               -frames:v 1 /tmp/planches/lbf_planche.jpg || true
           fi
           ls -la /tmp/planches
-      - uses: actions/upload-artifact@v4
+      - name: Planches en release brouillon (visible des seuls membres du dépôt, supprimée après lecture)
         if: always()
-        with:
-          name: planches
-          path: /tmp/planches
-          retention-days: 1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls /tmp/planches/*.jpg >/dev/null 2>&1 || exit 0
+          gh release create "planches-${{ github.run_id }}" --draft --title "planches (temporaire)" \
+            --notes "Planches d'analyse, à supprimer après lecture." /tmp/planches/*.jpg
       - name: Ranger le résultat
         run: |
           git config user.name "LBF"
