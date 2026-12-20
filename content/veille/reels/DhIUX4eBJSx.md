@@ -97,12 +97,12 @@ pourla)prochaine)histoire
 
 ### Reel DhIUX4eBJSx
 
-- Durée 74.6 s · 28 coupes (3.8 / 10 s) · 41 coups sonores (5.5 / 10 s)
-- Niveaux médians (dBFS) : mix -16.6, fond -21.9, voix -19.8, batterie_basse -28.4, autre -42.7
-- Fond sous la voix (quand elle parle) : 3.8 dB · rythme (batterie+basse) présent 67 % du temps, ~67 bpm
-- Rythme coupé : [(41.8, 42.7), (50.8, 52.1), (52.2, 62.8), (63.0, 67.1), (67.3, 70.9), (71.0, 74.5)]
+- Durée 74.6 s · 28 coupes (3.8 / 10 s) · 40 coups sonores (5.4 / 10 s)
+- Niveaux médians (dBFS) : mix -16.6, fond -21.9, voix -19.9, batterie_basse -29.4, autre -41.6
+- Fond sous la voix (quand elle parle) : 3.9 dB · rythme (batterie+basse) présent 65 % du temps, ~67 bpm
+- Rythme coupé : [(41.8, 42.8), (45.7, 47.3), (50.6, 62.8), (63.0, 67.1), (67.3, 70.8), (71.0, 74.5)]
 - Reste (hors voix et rythme) : bruit d'ambiance 1 % du temps, tonal 96 % (planéité médiane 0.001)
-- Le fond change aux coupes : 0.114 (hors coupes : 0.109) · saut de niveau 6.5 dB · coupes avec un coup sonore : 18 %
+- Le fond change aux coupes : 0.114 (hors coupes : 0.109) · saut de niveau 6.6 dB · coupes avec un coup sonore : 18 %
 - Silences (< -45 dB) : [] · fond quasi absent : []
 - Largeur stéréo : 0.0
 
@@ -111,10 +111,10 @@ pourla)prochaine)histoire
 ### LBF dfv-v104.mp4
 
 - Durée 43.1 s · 42 coupes (9.8 / 10 s) · 27 coups sonores (6.3 / 10 s)
-- Niveaux médians (dBFS) : mix -16.4, fond -24.5, voix -18.4, batterie_basse -29.2, autre -30.8
-- Fond sous la voix (quand elle parle) : 7.2 dB · rythme (batterie+basse) présent 98 % du temps, ~75 bpm
-- Rythme coupé : [(35.3, 36.1)]
+- Niveaux médians (dBFS) : mix -16.4, fond -24.3, voix -18.4, batterie_basse -29.3, autre -30.7
+- Fond sous la voix (quand elle parle) : 7.1 dB · rythme (batterie+basse) présent 94 % du temps, ~75 bpm
+- Rythme coupé : [(35.3, 36.4), (37.9, 38.4), (38.6, 39.3)]
 - Reste (hors voix et rythme) : bruit d'ambiance 0 % du temps, tonal 87 % (planéité médiane 0.026)
-- Le fond change aux coupes : 0.166 (hors coupes : 0.142) · saut de niveau 3.6 dB · coupes avec un coup sonore : 26 %
+- Le fond change aux coupes : 0.162 (hors coupes : 0.139) · saut de niveau 3.5 dB · coupes avec un coup sonore : 26 %
 - Silences (< -45 dB) : [] · fond quasi absent : []
 - Largeur stéréo : 0.149
