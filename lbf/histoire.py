@@ -23,7 +23,7 @@ _SPEC = importlib.util.spec_from_file_location("lbf_objets", Path(__file__).reso
 _OBJ = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(_OBJ)
 OBJETS = set(_OBJ.OBJETS) - {"fait"}
-LIEUX = {"rue", "boulangerie", "assemblee", "plateau_tv", "ecole", "chantier", "place"}
+LIEUX = {"rue", "boulangerie", "guichet", "assemblee", "plateau_tv", "ecole", "chantier", "place"}
 SIMPLES = {"fait", "perso", "maire", "rival", "foule", "ville"}
 
 # cadrage des inserts : hauteur visée, distance, hauteur caméra, focale, et figurants autour
@@ -110,11 +110,15 @@ def scene(ctx: dict, sc: dict, k: int, cx: float, cy: float) -> None:
                 extra.append(_char(f"{pre}_pres", [cx, cy + 0.5], 0, rnd, ["sourire_pro", "parle"],
                                    suit=True, shirt="#22306B", pants="#22306B"))
     elif kind == "lieu":
-        if arg == "boulangerie":
-            extra.append({"type": "shop", "id": f"{pre}_shop", "at": [cx, cy + 5], "name": "BOULANGERIE",
-                          "color": "#F3E4C8"})
-            extra.append({"type": "crowd", "id": f"{pre}_queue", "at": [cx - 3.0, cy - 0.5], "count": 7, "cols": 7,
-                          "dx": 1.05, "dy": 1.0, "rot": 80, "faces": [visage or "blase"], "seed": k + 5})
+        if arg in ("boulangerie", "guichet"):   # une boutique (ou le guichet de la mairie) et la file devant
+            long_ = arg == "guichet"
+            extra.append({"type": "shop", "id": f"{pre}_shop", "at": [cx, cy + 5],
+                          "name": (sc.get("ecran") or "GUICHET").upper()[:16] if long_ else "BOULANGERIE",
+                          "color": "#E9EEF5" if long_ else "#F3E4C8"})
+            n = 12 if long_ else 7
+            extra.append({"type": "crowd", "id": f"{pre}_queue", "at": [cx - (8.5 if long_ else 3.0), cy - 0.5],
+                          "count": n, "cols": n, "dx": 0.95 if long_ else 1.05, "dy": 1.0, "rot": 80,
+                          "faces": [visage or "blase"], "seed": k + 5})
             keys, lens = _push(cx, cy + 1.5, 2.2, 11.0, 3.2, 28, dx=2.0), 28
         elif arg == "assemblee":
             extra.append({"type": "hemicycle", "id": f"{pre}_hemi", "at": [cx, cy]})
@@ -129,10 +133,10 @@ def scene(ctx: dict, sc: dict, k: int, cx: float, cy: float) -> None:
         elif arg == "ecole":
             extra.append({"type": "tableau", "id": f"{pre}_tab", "at": [cx, cy + 3.0],
                           "lignes": [x for x in [sc.get("ecran")] if x] or ["LEÇON DU JOUR"]})
-            extra.append({"type": "crowd", "id": f"{pre}_eleves", "at": [cx, cy - 0.5], "count": 8, "cols": 4,
-                          "dx": 1.6, "dy": 1.5, "rot": 180, "faces": [visage or "blase"], "seed": k + 7})
-            keys, lens = [{"t": 0, "loc": [cx + 0.5, cy - 7.5, 3.6], "look": [cx, cy + 3, 2.4], "lens": 30},
-                          {"t": 1, "loc": [cx + 0.3, cy - 6.2, 3.3], "look": [cx, cy + 3, 2.5], "lens": 30}], 30
+            extra.append({"type": "crowd", "id": f"{pre}_eleves", "at": [cx, cy - 1.2], "count": 6, "cols": 3,
+                          "dx": 1.7, "dy": 1.6, "rot": 180, "faces": [visage or "blase"], "seed": k + 7})
+            keys, lens = [{"t": 0, "loc": [cx + 0.4, cy - 6.4, 5.2], "look": [cx, cy + 3, 2.6], "lens": 28},
+                          {"t": 1, "loc": [cx + 0.2, cy - 5.0, 4.7], "look": [cx, cy + 3, 2.6], "lens": 28}], 28
         elif arg == "chantier":
             extra.append({"type": "travaux", "id": f"{pre}_trav", "at": [cx, cy + 1], "texte": sc.get("ecran") or "TRAVAUX"})
             for i in range(3):
@@ -148,7 +152,7 @@ def scene(ctx: dict, sc: dict, k: int, cx: float, cy: float) -> None:
                 extra.append({"type": "car", "id": f"{pre}_car{i}", "at": [cx + (-7 if i else 7), cy + 4 + 3 * i],
                               "rot": 90, "color": rnd.choice(["#EF233C", "#1649FF", "#F2B134", "#FFFFFF"])})
             deco_fond(4)
-            keys, lens = _push(cx, cy + 3, 1.9, 13.0, 3.6, 28, dx=2.5), 28
+            keys, lens = _push(cx, cy + 1.5, 1.7, 8.5, 2.9, 30, dx=1.5), 30
         dof = False
     elif kind in ("maire", "rival"):
         ville = (sc.get("rival") or ctx.get("rival") or city) if kind == "rival" else city
@@ -158,7 +162,7 @@ def scene(ctx: dict, sc: dict, k: int, cx: float, cy: float) -> None:
                       "color": "#1649FF" if kind == "maire" else "#5A1E2C",
                       "label": "MAIRE" if kind == "maire" else "VILLE D'À CÔTÉ"})
         extra.append({"type": "char", "id": f"{pre}_maire", "at": [cx, cy + 2.0], "rot": 0, **md})
-        extra.append(affiche(ville if ville in MAYORS else city, f"{pre}_aff", [cx + 3.6, cy + 5.0]))
+        extra.append(affiche(ville if ville in MAYORS else city, f"{pre}_aff", [cx - 1.8, cy + 9.0]))
         deco_fond(3)
         keys, lens = _push(cx, cy + 2.0, 3.0, 4.3, 2.6, 38, dx=0.5), 38
         events.append({"type": "talk", "target": f"{pre}_maire", "rest": md["faces"][0], "open": "parle",
@@ -172,11 +176,11 @@ def scene(ctx: dict, sc: dict, k: int, cx: float, cy: float) -> None:
                       "faces": [visage or rnd.choice(["colere", "choque", "content"])], "hand_up_ratio": 0.35,
                       "seed": k + 11})
         deco_fond(4)
-        keys, lens, dof = [{"t": 0, "loc": [cx + 4, cy - 13, 5.0], "look": [cx, cy + 2, 1.8], "lens": 30},
-                           {"t": 1, "loc": [cx + 2.5, cy - 11, 4.2], "look": [cx, cy + 2, 1.9], "lens": 30}], 30, False
+        keys, lens, dof = [{"t": 0, "loc": [cx + 2.5, cy - 9.5, 3.8], "look": [cx, cy + 2, 2.0], "lens": 30},
+                           {"t": 1, "loc": [cx + 1.5, cy - 7.8, 3.3], "look": [cx, cy + 2, 2.1], "lens": 30}], 30, False
     elif kind == "ville":
-        keys = [{"t": 0, "loc": [cx + 10, cy - 40, 14], "look": [cx, cy - 10, 3]},
-                {"t": 1, "loc": [cx + 12, cy - 62, 46], "look": [cx, cy - 5, 2]}]
+        keys = [{"t": 0, "loc": [10, -40, 14], "look": [0, -10, 3]},
+                {"t": 1, "loc": [12, -62, 46], "look": [0, -5, 2]}]
         lens, dof = 24, False
     else:                           # perso : un habitant en gros plan, deux autres derrière (profondeur)
         extra.append(_char(f"{pre}_hero", [cx, cy], 0, rnd, list(dict.fromkeys([visage or "choque", "blase"])),

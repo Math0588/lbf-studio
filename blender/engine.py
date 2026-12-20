@@ -627,8 +627,9 @@ def p_shop(p):
         box(pid + f"_aw{i}", (w / 9, 1.6, 0.12), (-w / 2 + w / 18 + i * w / 9, -d / 2 - 0.8, h * 0.78),
             mat(c, 0.7), parent=r, rot=(-18, 0, 0))
     box(pid + "_signbg", (w * 0.7, 0.2, 1.1), (0, -d / 2 - 0.12, h - 0.7), mat(PAL["blue"], 0.5), parent=r)
-    text(pid + "_sign", p.get("name", "BOUTIQUE"), 0.75, (0, -d / 2 - 0.25, h - 0.7), mat(PAL["white"], 0.4, 1.5),
-         parent=r)
+    nm = str(p.get("name", "BOUTIQUE"))
+    text(pid + "_sign", nm, min(0.75, (w * 0.7 - 0.4) / (0.72 * max(1, len(nm)))), (0, -d / 2 - 0.25, h - 0.7),
+         mat(PAL["white"], 0.4, 1.5), parent=r)
     area_light(pid + "_inner", 900, 4, (r.location.x, r.location.y - d / 2 - 3, h * 0.9),
                (r.location.x, r.location.y - d / 2 + 0.5, 1.5), "#FFF3E0")
 

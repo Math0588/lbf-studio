@@ -379,7 +379,7 @@ def o_tableau(p, E):
     E.box(pid + "_ardoise", (4.3, 0.22, 2.5), (0, 0, z), E.mat("#2F5D46", 0.95), r)
     lignes = [str(x)[:22] for x in (p.get("lignes") or [p.get("texte", "2 + 2 = 4")])][:3]
     for i, ln in enumerate(lignes):
-        E.text(f"{pid}_l{i}", ln, 0.36, (0, -0.13, z + 0.6 - i * 0.6), E.mat("#F4F1E8", 0.9, 0.3), r,
+        E.text(f"{pid}_l{i}", ln, min(0.62, 3.9 / (0.55 * max(1, len(ln)))) if len(lignes) == 1 else 0.36, (0, -0.13, z + 0.6 - i * 0.6), E.mat("#F4F1E8", 0.9, 0.3), r,
                fontname="Anton-Regular.ttf")
     E.box(pid + "_rebord", (4.4, 0.3, 0.08), (0, -0.2, z - 1.3), E.mat("#8B5A2B", 0.6), r)
     for x in (-1.9, 1.9):
@@ -431,7 +431,8 @@ def o_trophee(p, E):
     for x in (-1, 1):
         E.torus(f"{pid}_anse{x}", 0.35, 0.08, (x * 0.95, 0, 2.4), o, r, rot=(90, 0, 0), ring=8)
     if p.get("texte"):
-        E.text(pid + "_t", str(p["texte"]).upper()[:12], 0.18, (0, -0.72, 0.4), E.mat("#E8B923", 0.3, metal=0.9), r)
+        t = str(p["texte"]).upper()[:16]
+        E.text(pid + "_t", t, min(0.2, 1.25 / (0.7 * max(1, len(t)))), (0, -0.72, 0.4), E.mat("#E8B923", 0.3, metal=0.9), r)
 
 
 def o_micro(p, E):
