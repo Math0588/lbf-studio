@@ -763,7 +763,8 @@ def appliquer(ep: dict, tl: dict, log=print) -> dict:
         if sid not in durs:
             continue
         d = durs[sid]
-        if idx == 0 or idx == len(shots) - 1 or sid in bulles or not sh.get("narration_ids"):
+        if idx == 0 or idx == len(shots) - 1 or sid in bulles or not sh.get("narration_ids") \
+                or ep.get("format_histoire"):     # format histoire : un plan tenu par réplique (pas de rafale)
             n_plans += 1
             continue
         scene_id = re.sub(r"[a-h]$", "", sid)

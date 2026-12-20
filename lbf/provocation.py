@@ -76,7 +76,13 @@ def apply(ep: dict) -> dict:
     rival = RIVAL.get(city, NEXT.get(city, city))
     tag = _pick(HOOKS_CAMP, key, "t").format(fans=FANS.get(city, nom).upper(), rivaux=FANS.get(rival, "").upper())
     ep["hook_overlay"] = {"text": title, "tag": tag, "sub": ville.upper(), "until": 2.8}
-    if ep.get("format_court"):
+    if ep.get("format_histoire"):
+        # série : « PARTIE 2 · LA GRANDE PANNE » + la ville, lisible son coupé ; fin : la suite de la série
+        part = ep.get("partie")
+        ep["hook_overlay"] = {"text": title, "sub": (f"{ville} · partie {part}" if part else ville).upper(),
+                             "until": 2.6}
+        ep["endcard"] = {"title": "Abonne-toi", "sub": "POUR LA SUITE DE L'HISTOIRE", "at": 0.35}
+    elif ep.get("format_court"):
         # format court (11/12, retour du propriétaire : « l'intro n'a aucun sens ») : la 1re image dit QUI et QUOI,
         # son coupé, sans rien savoir de nous : « SI DURIF ÉTAIT MAIRE » + la loi sur un bandeau rouge.
         ep["hook_overlay"] = {"text": f"Si {nom} était maire", "tag": ep.get("loi") or title, "until": 3.4,

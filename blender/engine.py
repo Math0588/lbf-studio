@@ -21,6 +21,7 @@ from mathutils import Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import monde  # noqa: E402  (villes des candidats, style briques)
+import objets  # noqa: E402  (inserts du format histoire : boussole, éolienne, urne…)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FONT_DIR = os.path.join(ROOT, "assets", "fonts")
@@ -1377,6 +1378,7 @@ PROPS = {
     "bus": p_bus, "router_lectern": p_router_lectern, "gps": p_gps, "table": p_table, "scroll": p_scroll,
     "arch": p_arch, "char": p_char, "crowd": p_crowd, "house": p_house, "flag": p_flag, "poster": p_poster,
     "counter": p_counter, "wall": p_wall, "monde": lambda p: monde.construire(p, E),
+    **{k: (lambda p, f=f: f(p, E)) for k, f in objets.OBJETS.items()},
 }
 E = types.SimpleNamespace()     # utilitaires du moteur passés à blender/monde.py (rempli dans main)
 
@@ -1872,6 +1874,37 @@ def gesture(ev, f0, f1):
             o.keyframe_insert("rotation_euler", index=0, frame=f1)
 
 
+def seul_plan(seuls, starts):
+    """Cache chaque décor « seul_plan » hors de son plan : plusieurs scènes du format histoire partagent un même
+    emplacement de la ville, leurs objets ne doivent jamais apparaître dans le plan d'une autre. Les objets déjà
+    animés (visages qui parlent) gardent leurs clés dans le plan et sont forcés cachés en dehors."""
+    for sid, noms in seuls:
+        if sid not in starts:
+            continue
+        f0, n = starts[sid]
+        f1 = f0 + n
+        for nom in noms:
+            o = bpy.data.objects.get(nom)
+            if o is None:
+                continue
+            fc = next((c for c in _fcurves(o) if c.data_path == "hide_render"), None)
+            v0 = bool(fc.evaluate(f0) > 0.5) if fc else False
+            if fc:
+                for kp in fc.keyframe_points:
+                    if kp.co[0] < f0 or kp.co[0] >= f1:
+                        kp.co[1] = 1.0
+            if f0 > 1:
+                o.hide_render = True
+                o.keyframe_insert("hide_render", frame=1)
+            o.hide_render = v0
+            o.keyframe_insert("hide_render", frame=f0)
+            o.hide_render = True
+            o.keyframe_insert("hide_render", frame=f1)
+            if fc:
+                for kp in fc.keyframe_points:
+                    kp.interpolation = "CONSTANT"
+
+
 def apply_events(events, starts):
     shown = {}
     for ev in sorted(events, key=lambda e: shot_frame(starts, e)):
@@ -2230,11 +2263,15 @@ def main():
     STYLE["brique"] = job.get("mood", {}).get("style") == "brique"
     E.__dict__.update({k: v for k, v in globals().items() if not k.startswith("__")})
     setup_world(job.get("mood", {}), profile)
+    seuls = []                 # format histoire : décor visible seulement pendant son plan (« seul_plan »)
     for p in job["set"]:
         fn = PROPS.get(p["type"])
         if fn is None:
             raise ValueError(f"Prop inconnu (refusé) : {p['type']}")
+        avant = set(bpy.data.objects.keys()) if p.get("seul_plan") else None
         fn(p)
+        if avant is not None:
+            seuls.append((p["seul_plan"], [n for n in bpy.data.objects.keys() if n not in avant]))
     if STYLE["brique"]:
         monde.finition(E, job.get("mood", {}).get("ville", ""))
     FILL["energie"] = float(os.environ.get("LBF_FILL", job.get("mood", {}).get("fill", 20.0)))
@@ -2243,6 +2280,7 @@ def main():
     apply_orbits(total)
     fix_swap_initial(job.get("events", []))
     apply_events(job.get("events", []), starts)
+    seul_plan(seuls, starts)
     try:                                       # personnages jamais figés
         for oid, o in list(OBJ.items()):
             if f"{oid}.legs" not in SUB:

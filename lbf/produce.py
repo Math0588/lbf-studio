@@ -439,7 +439,7 @@ def _suite(ep, tl, job, out, profile, report, ed, t, log) -> dict:
                          pub / "cover.jpg", variant=ep.get("cover_variant", 0))
         pub_mp4, co_s = mp4, 0.0
         # format court : l'intro est le titre « SI X ÉTAIT MAIRE » sur la 1re image, pas un extrait de la fin
-        if config.get("COLD_OPEN") != "false" and not ep.get("format_court"):   # ouverture sur l'explosion
+        if config.get("COLD_OPEN") != "false" and not ep.get("format_court") and not ep.get("format_histoire"):   # ouverture sur l'explosion
             try:
                 from . import coldopen
                 co = coldopen.build(ep, tl, out, frames, mp4)

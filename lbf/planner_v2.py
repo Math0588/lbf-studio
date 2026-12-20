@@ -562,6 +562,10 @@ def plan(script: dict) -> dict:
     cartes = []
     n_sc = len(script["scenes"])
     first_close_done = False
+    histoire = bool(script.get("format_histoire"))     # format histoire (20/12) : un plan = ce que dit la voix
+    badges = []
+    ctx_h = {"city": city, "rnd": rnd, "extra": extra, "events": events, "bubbles": bubbles, "badges": badges,
+             "shots": shots, "hero_look": hero_look, "rival": script.get("rival")}
     for k, sc in enumerate(script["scenes"]):
         is_cta = k == n_sc - 1
         spot = SPOTS[k % len(SPOTS)]
@@ -571,6 +575,13 @@ def plan(script: dict) -> dict:
         if unknown:
             warnings.append(f"{sc['id']} : accessoires hors catalogue ignorés {unknown}")
         text_all = " ".join(segs[n]["text"] for n in sc["narration_ids"] if n in segs)
+        if histoire:
+            from . import histoire as H
+            H.scene(ctx_h, sc, k, cx, cy)
+            ca = sc.get("carte")
+            if isinstance(ca, dict) and ca.get("type") in CARTES and ca.get("texte"):
+                cartes.append({"style": ca["type"], "text": str(ca["texte"]).upper()[:30], "scene": sc["id"]})
+            continue
         has_mayor = bool({"tribune", "lift_tribune", "mairie"} & set(props)) or re.search(r"\bmaire\b", text_all, re.I)
         # décor de la scène : 1 à 2 accessoires du catalogue derrière les personnages
         for i, pn in enumerate([p for p in props if p in CATALOG and p not in
@@ -848,8 +859,9 @@ def plan(script: dict) -> dict:
     if not v6:
         stickers.append({"text": "CE T-SHIRT EXISTE VRAIMENT", "shot": "sprod", "at": 0.05, "x": 540, "y": 430, "rot": -6})
         stickers.append({"text": "LIEN EN BIO", "shot": "sprod", "at": 0.35, "x": 560, "y": 560, "rot": 5})
-    shots[-1]["keys"] = [{"t": 0, "loc": [10, -40, 14], "look": [0, -10, 3]}, {"t": 1, "loc": [12, -62, 46], "look": [0, -5, 2]}]
-    shots[-1]["lens"] = 24
+    if not histoire:
+        shots[-1]["keys"] = [{"t": 0, "loc": [10, -40, 14], "look": [0, -10, 3]}, {"t": 1, "loc": [12, -62, 46], "look": [0, -5, 2]}]
+        shots[-1]["lens"] = 24
     shots[-1]["tail"] = 1.0
     num = re.search(r"(\d+)$", script["id"])
     ep = {
@@ -866,13 +878,18 @@ def plan(script: dict) -> dict:
                     else {"title": "Abonne-toi", "sub": f"prochaine ville : {NEXT_CITY[city]} · t-shirt en bio", "at": 0.35}),
         "format_v5": bool(script.get("format_v5")), "style_voix": script.get("style_voix"),
         "format_v6": v6, "format_court": bool(script.get("format_court")), "tenue": script.get("tenue"),
+        "format_histoire": histoire, "badges": badges, "partie": script.get("partie"),
+        "serie": script.get("serie"), "question": script.get("question"), "reperes": script.get("reperes", []),
         "mot_gag": script.get("mot_gag") if v6 else None, "cartes": cartes,
         "heros": heros if v6 else None,
         "partage": script.get("partage") if v6 else None,
         "ouvertures": [str(x).strip()[:60] for x in (script.get("ouvertures") or []) if str(x).strip()][:3] if v6 else [],
         "loi": next((g.get("texte") for g in (script["scenes"][0].get("gags") or []) if g.get("type") == "panneau"), None)
         if v6 and script.get("scenes") else None,
-        "stills": [_cover_still(script, shots, events) if v6 else {"name": "still_cover", "shot": shots[0]["id"], "at": 0.6}],
+        "stills": [({"name": "still_cover", "shot": next((sh["id"] for sh, sc_ in zip(shots, script["scenes"])
+                                                          if str(sc_.get("image", "")).startswith(("objet", "lieu"))),
+                                                         shots[0]["id"]), "at": 0.6} if histoire else
+                    _cover_still(script, shots, events)) if v6 else {"name": "still_cover", "shot": shots[0]["id"], "at": 0.6}],
         "cover_still": "still_cover", "cover_variant": sum(map(ord, script["id"])) % 12,
         "cta_primary": script.get("cta_primary"), "cta_commercial": script.get("cta_commercial"),
         "sources": script.get("sources", []), "claims": script.get("claims", []), "product_ids": [PRODUCT],

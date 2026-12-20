@@ -29,6 +29,8 @@ def check(script: dict, strict: bool | None = None) -> dict:
     if not segs:
         return {"ok": False, "blocking": ["aucune narration"], "warnings": []}
     first, last = segs[0]["text"], segs[-1]["text"]
+    if script.get("format_histoire"):
+        return _check_histoire(script, segs, block, warn)
     if script.get("format_court"):
         return _check_court(script, segs, block, warn)
     if script.get("format_v6"):
@@ -249,5 +251,67 @@ def _check_court(script: dict, segs: list, block: list, warn: list) -> dict:
     if reels and not (script.get("claims") and script.get("sources")):
         block.append("fait présenté comme réel sans source")
     if re.search(r"\bsuicid", said, re.I):
+        block.append("mot bridé par Instagram (suicide)")
+    return {"ok": not block, "blocking": block, "warnings": warn}
+
+
+IMAGES_H = re.compile(r"^(fait|perso|maire|rival|foule|ville|objet:[a-z_]+|lieu:[a-z_]+)$")
+CLICHES = re.compile(r"mais sa loi est claire|qui explose|la boulang[eè]re .{0,40}le prof|tout explose", re.I)
+
+
+def _check_histoire(script: dict, segs: list, block: list, warn: list) -> dict:
+    """Format « histoire » (20/12, après « trop vide, toujours le même scénario, toujours un truc qui explose ») :
+    une histoire de ville en parties, 40-75 s, où CHAQUE phrase a son image (objet, lieu, perso qui parle, vrai
+    fait sur un grand panneau). 2 à 4 vrais faits datés et sourcés, des bulles de dialogue, une question finale.
+    Fins variées : l'explosion n'est plus la chute par défaut."""
+    n = len(segs)
+    if not 10 <= n <= 20:
+        block.append(f"rythme : {n} répliques (10 à 20, une image par réplique)")
+    words = sum(mots(x["text"]) for x in segs)
+    if not 100 <= words <= 200:
+        block.append(f"longueur : {words} mots (100 à 200, soit 40-75 s)")
+    if mots(segs[0]["text"]) > 18:
+        block.append("accroche : la 1re phrase fait au plus 18 mots")
+    long = [x["id"] for x in segs if mots(x["text"]) > 18]
+    if long:
+        block.append(f"phrases trop longues (> 18 mots) : {long}")
+    scenes = script.get("scenes", [])
+    if len(scenes) != n:
+        block.append(f"{len(scenes)} scènes pour {n} répliques (une scène, donc une image, par réplique)")
+    imgs = [sc.get("image") or "" for sc in scenes]
+    bad = [i for i, im in enumerate(imgs) if not IMAGES_H.match(im)]
+    if bad:
+        block.append(f"image absente ou inconnue aux répliques {bad} (fait, perso, maire, rival, foule, ville, "
+                     "objet:<nom>, lieu:<nom>)")
+    faits = [sc for sc in scenes if sc.get("image") == "fait"]
+    if not 2 <= len(faits) <= 4:
+        block.append(f"{len(faits)} panneaux de vrais faits (2 à 4, datés et sourcés)")
+    for sc in faits:
+        fc = sc.get("fait_carte") or {}
+        if not (fc.get("titre") and (fc.get("chiffre") or fc.get("lignes")) and fc.get("source")):
+            block.append(f"panneau de fait {sc.get('id')} incomplet (titre + chiffre ou lignes + source)")
+    claims, sources = script.get("claims") or [], script.get("sources") or []
+    if len(claims) < len(faits) or not sources:
+        block.append("chaque vrai fait affiché a son affirmation sourcée (claims + sources)")
+    objets = {im for im in imgs if im.startswith(("objet:", "lieu:"))}
+    if len(objets) < 3:
+        block.append(f"{len(objets)} objets ou lieux différents (au moins 3 : on doit VOIR ce qui est dit)")
+    for i in range(len(imgs) - 2):
+        if imgs[i] == imgs[i + 1] == imgs[i + 2]:
+            block.append(f"même image trois fois de suite (répliques {i}-{i + 2})")
+            break
+    bulles = [sc for sc in scenes if sc.get("bulle")]
+    if not 2 <= len(bulles) <= 6:
+        block.append(f"{len(bulles)} bulles de dialogue (2 à 6)")
+    if any(len(str(sc.get("bulle"))) > 40 for sc in bulles):
+        block.append("bulle trop longue (40 signes max)")
+    said = " ".join(x["text"] for x in segs)
+    if CLICHES.search(said):
+        block.append("tournure usée de l'ancien format (« mais sa loi est claire », « qui explose »…)")
+    if not script.get("question") or "?" not in str(script.get("question")):
+        block.append("question au public absente (« Et toi, tu … ? »)")
+    if not script.get("partie") or not script.get("serie"):
+        warn.append("ni série ni numéro de partie")
+    if re.search(r"\bsuicid", _plain(said)):
         block.append("mot bridé par Instagram (suicide)")
     return {"ok": not block, "blocking": block, "warnings": warn}

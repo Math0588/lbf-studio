@@ -194,6 +194,15 @@ def build(ep: dict, timeline: dict, out_path: Path) -> dict:
             else:
                 lines_b[-1] = (lines_b[-1] + " " + w_).strip()
         ev.append((5, "Bubble", a, b, "{\\an5\\pos(%d,%d)\\fad(80,0)}%s" % (x, y, "\\N".join(lines_b[:3]))))
+    for bd in ep.get("badges") or []:          # format histoire : petit bandeau de contexte en haut (« C'EST ARRIVÉ EN VRAI »)
+        try:
+            a = _shot_time(timeline, bd["shot"], bd.get("at", 0.0))
+            b = _shot_time(timeline, bd.get("until_shot", bd["shot"]), bd.get("until", 1.0))
+        except StopIteration:
+            continue
+        txt = str(bd["text"]).upper()[:40]
+        k = min(100, int(100 * 900 / max(1, text_width(txt) * 40 / 60)))
+        ev.append((11, "Badge", a, b, "{\\an5\\pos(540,250)\\fscx%d\\fscy%d\\fad(120,0)}%s" % (k, k, txt)))
     for t_b, txt_b in bursts(ep, timeline):    # onomatopées de BD (BOUM !, POUF !…) : rien n'est jamais figé
         ev.append((10, "Burst", t_b, t_b + 0.75,
                    "{\\an5\\pos(540,640)\\frz-9\\fscx30\\fscy30\\t(0,110,\\fscx118\\fscy118)"
@@ -289,6 +298,7 @@ def build(ep: dict, timeline: dict, out_path: Path) -> dict:
         f"Style: CarteTemps,{FONT_NAME},64,&H00FFFFFF,&H00FFFFFF,&H00111111,&H00000000,0,0,0,0,100,100,1,0,3,24,0,5,0,0,0,1",
         f"Style: CarteCompteur,{FONT_NAME},84,{GREEN},{GREEN},&H00000000,&H64000000,0,0,0,0,100,100,1,0,1,9,4,5,0,0,0,1",
         f"Style: Burst,{FONT_NAME},132,{YEL},{YEL},{RED},&H64000000,0,0,0,0,100,100,2,0,1,12,6,5,0,0,0,1",
+        f"Style: Badge,{FONT_NAME},40,&H00FFFFFF,&H00FFFFFF,&H40301A0B,&H00000000,0,0,0,0,100,100,1,0,3,14,0,5,0,0,0,1",
         f"Style: CarteLoi,{FONT_NAME},62,&H00FFFFFF,&H00FFFFFF,&H003D26D7,&H00000000,0,0,0,0,100,100,1,0,3,22,0,5,0,0,0,1",
         "", "[Events]", "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
     ]

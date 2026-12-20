@@ -28,7 +28,9 @@ def check(ep: dict) -> dict:
     if ep.get("format_v6"):
         lo, hi = 130, 225          # histoire « Dans cette ville » de 55 à 80 s (recette des vidéos à 2 M de vues)
     if ep.get("format_court"):
-        lo, hi = 70, 135           # « Si X était maire » : 25-40 s (+ la phrase de partage)
+        lo, hi = 70, 135
+    if ep.get("format_histoire"):
+        lo, hi = 100, 200           # histoire en série : 40-75 s
     if (ep.get("narration_segments") or [{}])[0].get("role") in ("teaser", "accroche"):
         hi += 10   # accroche v3 : le teaser d'ouverture (≤ 10 mots) s'ajoute au format habituel
     if not lo <= words <= hi:

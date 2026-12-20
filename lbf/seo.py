@@ -166,7 +166,14 @@ def build(ep: dict) -> dict:
     # Test de légende (v6, une vidéo sur deux) : B raconte le gag et promet la partie 2 (abonnement), sans empiler
     # « humour politique / présidentielle » ; A garde la légende d'origine. Comparé quand les stats Meta remontent.
     variante = "B" if ep.get("format_v6") and int(hashlib.sha1(key.encode()).hexdigest(), 16) % 2 else "A"
-    if ep.get("format_court"):     # « Si X était maire » : pas de partie 2 promise, la série = un maire par jour
+    if ep.get("format_histoire"):  # format histoire (20/12) : la série, les vrais repères sourcés, une question
+        part = ep.get("partie")
+        titre = f"{ep.get('serie') or ville}" + (f", partie {part}" if part else "") + f" : {ep.get('title_cover', '')}"
+        reperes = [f"• {r['texte']} ({r['source']})" for r in (ep.get("reperes") or []) if r.get("texte") and r.get("source")]
+        lines = [titre + " 😭", ""] + (["Les vrais repères :", *reperes, ""] if reperes else []) + [
+            "(Fiction humoristique : la ville et l'histoire sont inventées, les repères ci-dessus sont réels.)", "",
+            ep.get("question") or _pick(QUESTIONS, key, "q").format(**f), "Abonne-toi pour la suite de l'histoire 🔔"]
+    elif ep.get("format_court"):     # « Si X était maire » : pas de partie 2 promise, la série = un maire par jour
         lines = [first, "", "La ville applique sa loi à la lettre. Devine qui finit par se la prendre en pleine face.", "", "Un nouveau maire chaque jour : abonne-toi 🔔",
                  _pick(QUESTIONS, key, "q").format(**f), partage]
     elif variante == "B":
@@ -180,7 +187,8 @@ def build(ep: dict) -> dict:
         lines += ["", shop]
     fifth = _tag(topic) if topic and len(_tag(topic)) <= 25 else _pick(ROTATING, key, "r")
     tags = []
-    for t in [*who["tags"], *(("humour", "animation3d", "sitetaismaire") if ep.get("format_court") else
+    for t in [*who["tags"], *(("humour", "animation3d", "politiquefrancaise") if ep.get("format_histoire") else
+                              ("humour", "animation3d", "sitetaismaire") if ep.get("format_court") else
                               ("humour", "animation3d", "danscetteville") if variante == "B" else
                               ("humourpolitique", "politiquefrancaise", fifth))]:
         if t and t not in tags:
@@ -194,6 +202,9 @@ def build(ep: dict) -> dict:
         yt_title = f"{who['full']} : {topic} 😭 humour politique"
     if ep.get("format_v6") and ep.get("narration_segments"):      # titre = la loi absurde (l'accroche)
         yt_title = f"{who['nom']} : {ep['narration_segments'][0]['text']} 😭"
+    if ep.get("format_histoire"):
+        yt_title = f"{ep.get('serie') or ville}" + (f", partie {ep['partie']}" if ep.get("partie") else "") + \
+            f" : {ep.get('title_cover', '')} 😭"
     yt_title = (yt_title[:90].rstrip() + " #Shorts")[:100]
     yt_desc = "\n".join([first, "", _pick(DESCRIPTIONS, key, "d").format(**f), "",
                          "Humour politique français en animation 3D : chaque ville est gérée par un politicien. "

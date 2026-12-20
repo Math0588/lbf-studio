@@ -17,6 +17,9 @@ on:
       batch:
         description: "Série (permet de relancer une série pendant qu'une autre tourne)"
         default: "a"
+      formats:
+        description: "Formats fabriqués (court, histoire ; séparés par des virgules ; vide : variable FORMATS ou court)"
+        default: ""
   push:
     branches: [main]
     paths: [".github/workflows/produce.yml"]
@@ -36,6 +39,7 @@ jobs:
       n: ${{ steps.prep.outputs.n }}
     env:
       SLOT: ${{ inputs.slot || '0' }}
+      FORMATS: ${{ inputs.formats || vars.FORMATS || 'court' }}
       GH_TOKEN: ${{ github.token }}
       RENDER_QUALITY: ${{ vars.RENDER_QUALITY || 'fast' }}
       RENDER_CHUNKS: ${{ vars.RENDER_CHUNKS || '8' }}
@@ -153,6 +157,7 @@ jobs:
         morceau: ${{ fromJSON(needs.preparer.outputs.morceaux) }}
     env:
       SLOT: ${{ inputs.slot || '0' }}
+      FORMATS: ${{ inputs.formats || vars.FORMATS || 'court' }}
       GH_TOKEN: ${{ github.token }}
       RENDER_QUALITY: ${{ vars.RENDER_QUALITY || 'fast' }}
       RENDER_CHUNKS: ${{ vars.RENDER_CHUNKS || '8' }}
@@ -242,6 +247,7 @@ jobs:
     timeout-minutes: 120
     env:
       SLOT: ${{ inputs.slot || '0' }}
+      FORMATS: ${{ inputs.formats || vars.FORMATS || 'court' }}
       GH_TOKEN: ${{ github.token }}
       RENDER_QUALITY: ${{ vars.RENDER_QUALITY || 'fast' }}
       RENDER_CHUNKS: ${{ vars.RENDER_CHUNKS || '8' }}
