@@ -23,7 +23,12 @@ def chain(ep: dict, timeline: dict, fps: int = 30, size: str = "1080x1920") -> s
             last = t
     # chocs : l'impact du panneau, puis chaque explosion (secousse + flash + coup de zoom)
     starts = {sh["id"]: (sh["start"], sh["dur"]) for sh in timeline.get("shots", [])}
-    chocs = [IMPACT] + [round(starts[e["shot"]][0] + e.get("at", 0.3) * starts[e["shot"]][1] + 0.2, 2)
+    histoire = bool(ep.get("format_histoire"))
+    if histoire:        # aucun flash ni secousse gratuits : seulement quand un objet s'écrase vraiment à l'écran
+        chocs = [round(starts[e["shot"]][0] + e.get("at", 0.0) * starts[e["shot"]][1] + e.get("dur", 0.4), 2)
+                 for e in ep.get("events", []) if e.get("type") == "drop" and e.get("lourd") and e.get("shot") in starts]
+    else:
+        chocs = [IMPACT] + [round(starts[e["shot"]][0] + e.get("at", 0.3) * starts[e["shot"]][1] + 0.2, 2)
                         for e in ep.get("events", []) if e.get("type") == "explosion" and e.get("shot") in starts]
     terms, sx, sy, flashes = [], [], [], []
     for a in chocs:
@@ -32,7 +37,8 @@ def chain(ep: dict, timeline: dict, fps: int = 30, size: str = "1080x1920") -> s
         terms.append(f"0.08*{dec}")
         sx.append(f"16*sin(in_time*97)*{dec}")
         sy.append(f"12*cos(in_time*83)*{dec}")
-        flashes.append(f"between(t,{a},{a + 0.07:.2f})")
+        if not histoire:
+            flashes.append(f"between(t,{a},{a + 0.07:.2f})")
     terms += [f"0.05*between(in_time,{g},{g + 0.16:.2f})" for g in gags]
     # réalisation (lbf/realisation.py) : flou de bougé sur les panoramiques filés, petit coup sur les coups de zoom
     racc = (ep.get("realisation") or {}).get("raccords", [])
@@ -42,8 +48,11 @@ def chain(ep: dict, timeline: dict, fps: int = 30, size: str = "1080x1920") -> s
     if whips:
         parts.append("dblur=angle=0:radius=38:enable='" +
                      "+".join(f"between(t,{w - 0.04:.2f},{w + 0.1:.2f})" for w in whips) + "'")
+    if not terms:
+        return ",".join(parts)
     z = "1+" + "+".join(terms)
-    parts.append(f"zoompan=z='{z}':x='iw/2-(iw/zoom/2)+{'+'.join(sx)}':y='ih/2-(ih/zoom/2)+{'+'.join(sy)}'"
+    parts.append(f"zoompan=z='{z}':x='iw/2-(iw/zoom/2)+{'+'.join(sx) or 0}':y='ih/2-(ih/zoom/2)+{'+'.join(sy) or 0}'"
                  f":d=1:s={size}:fps={fps}")
-    parts.append(f"drawbox=x=0:y=0:w=iw:h=ih:color=white@0.55:t=fill:enable='{'+'.join(flashes)}'")
+    if flashes:
+        parts.append(f"drawbox=x=0:y=0:w=iw:h=ih:color=white@0.55:t=fill:enable='{'+'.join(flashes)}'")
     return ",".join(parts)

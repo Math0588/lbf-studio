@@ -21,7 +21,9 @@ def main() -> int:
     shots = [{"id": sc["id"], "dur": round(0.4 + sum(words.get(i, 0) for i in sc.get("narration_ids", [])) / 2.9, 2)
               if sc.get("narration_ids") else sc.get("dur", 1.5)} for sc in ep["scenes"]]
     ep["stills"] = [{"shot": sh["id"], "at": at, "name": f"{k:02d}_{sh['id']}_{tag}.png"}
-                    for k, sh in enumerate(shots) for tag, at in (("a", 0.12), ("b", 0.88))]
+                    for k, (sh, sc) in enumerate(zip(shots, ep["scenes"]))
+                    for tag, at in ([(f"p{i}", round(p["a"] + 0.6 * (p["b"] - p["a"]), 4)) for i, p in enumerate(sc["plans"])]
+                                    if sc.get("plans") else (("a", 0.12), ("b", 0.88)))]
     job = produce.build_job(ep, {"shots": shots}, out, "final")
     if "auto" in sys.argv[3:]:            # essai du cadrage automatique de la fabrication (lbf/cadrage_auto.py)
         from lbf import cadrage_auto

@@ -2197,15 +2197,46 @@ def apply_events(events, starts):
                 o.rotation_euler = (rr.uniform(4, 16), rr.uniform(4, 16), rr.uniform(0, 8))
                 o.keyframe_insert("rotation_euler", frame=f + dur)
             set_interp("BEZIER")
+        elif t == "pluie":          # il pleut des feuilles (tickets, cartes, bulletins, formulaires…) pendant le plan
+            import random as _rnd
+            rr = _rnd.Random(ev.get("seed", 7))
+            cx, cy = ev["pos"][0], ev["pos"][1]
+            mats = [mat(c, 0.5, 0.25) for c in (ev.get("couleurs") or ["#FFFDF7", "#F4E9CF", "#DDE6F0"])]
+            w, h = ev.get("taille") or (0.42, 0.6)
+            fin = shot_frame(starts, {"shot": ev["shot"], "at": ev.get("until", 1.0)})
+            set_interp("LINEAR")
+            for i in range(int(ev.get("n", 60))):
+                o = box(f"pluie_{f}_{i}", (w, 0.02, h), (0, 0, -40), rr.choice(mats))
+                dur = int(rr.uniform(1.1, 1.9) * FPS)
+                f0 = f + int(rr.uniform(-0.6, max(0.1, (fin - f) / FPS - 0.6)) * FPS)   # déjà en l'air à la 1re image
+                x, y = cx + rr.uniform(-3.4, 3.4), cy + rr.uniform(-3.2, 2.6)
+                x2, y2, z1 = x + rr.uniform(-1, 1), y + rr.uniform(-0.6, 0.6), rr.uniform(6.5, 8.5)
+                r0, r1 = [rr.uniform(0, 6) for _ in range(3)], [rr.uniform(-7, 7) for _ in range(3)]
+                fd = max(1, f0)
+                q = min(1.0, max(0.0, (fd - f0) / dur))
+                o.keyframe_insert("location", frame=max(1, fd - 1) if fd > 1 else 1)
+                o.location = (x + (x2 - x) * q, y + (y2 - y) * q, z1 + (0.05 - z1) * q)
+                o.rotation_euler = [a + b * q for a, b in zip(r0, r1)]
+                o.keyframe_insert("location", frame=fd)
+                o.keyframe_insert("rotation_euler", frame=fd)
+                o.location = (x2, y2, 0.05)
+                o.rotation_euler = (math.radians(90), 0, r0[2] + r1[2])
+                o.keyframe_insert("location", frame=max(fd + 1, f0 + dur))
+                o.keyframe_insert("rotation_euler", frame=max(fd + 1, f0 + dur))
+                o.keyframe_insert("location", frame=max(fd + 2, f0 + dur, fin - 1))
+                o.location = (0, 0, -40)
+                o.keyframe_insert("location", frame=max(fd + 3, f0 + dur + 1, fin))
+            set_interp("BEZIER")
         elif t == "move":
             o = OBJ[ev["target"]]
-            set_interp("BEZIER")
+            set_interp(ev.get("interp", "BEZIER"))
             here = o.location.copy()
             if ev["target"] in POS:
                 o.location.x, o.location.y = POS[ev["target"]]
             o.keyframe_insert("location", frame=f)
             o.location = ev["to"]
             o.keyframe_insert("location", frame=f + int(ev.get("dur", 1.0) * FPS))
+            set_interp("BEZIER")
             POS[ev["target"]] = (ev["to"][0], ev["to"][1])
             o.location = here
 
@@ -2257,7 +2288,7 @@ def main():
         profile = dict(PROFILES[job["quality"]])
     if job.get("res"):                     # planche de cadrage : petite résolution, rendu rapide
         profile["res"] = tuple(job["res"])
-        profile["samples"] = min(profile.get("samples", 16), 8)
+        profile["samples"] = int(job.get("samples") or min(profile.get("samples", 16), 8))
     t0 = time.time()
 
     bpy.ops.wm.read_factory_settings(use_empty=True)

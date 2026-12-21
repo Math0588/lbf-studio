@@ -393,9 +393,9 @@ def o_telephone(p, E):
     E.box(pid + "_coque", (1.7, 0.22, 3.3), (0, 0, z), E.mat("#111827", 0.3), r, bevel=0.18)
     E.box(pid + "_ecran", (1.5, 0.05, 3.0), (0, -0.12, z), E.mat(p.get("fond", "#1E2A44"), 0.2, 1.4), r)
     E.box(pid + "_encoche", (0.5, 0.06, 0.12), (0, -0.15, z + 1.38), E.mat("#111827", 0.3), r)
-    lignes = [str(x)[:12] for x in (p.get("lignes") or [p.get("texte", "0 VUE")])][:3]
+    lignes = [str(x)[:16] for x in (p.get("lignes") or [p.get("texte", "0 VUE")])][:3]
     for i, ln in enumerate(lignes):
-        E.text(f"{pid}_l{i}", ln, 0.24 if i else 0.3, (0, -0.16, z + 0.5 - i * 0.55),
+        E.text(f"{pid}_l{i}", ln, _tient(ln, 0.24 if i else 0.3, 1.34), (0, -0.16, z + 0.5 - i * 0.55),
                E.mat("#FFFDF7" if i else "#F2B134", 0.3, 2.0), r)
     E.box(pid + "_support", (0.8, 0.6, 0.12), (0, 0.15, 0.06), E.mat("#2B2F36", 0.5), r)
 
@@ -431,8 +431,9 @@ def o_trophee(p, E):
     for x in (-1, 1):
         E.torus(f"{pid}_anse{x}", 0.35, 0.08, (x * 0.95, 0, 2.4), o, r, rot=(90, 0, 0), ring=8)
     if p.get("texte"):
-        t = str(p["texte"]).upper()[:16]
-        E.text(pid + "_t", t, min(0.2, 1.25 / (0.7 * max(1, len(t)))), (0, -0.72, 0.4), E.mat("#E8B923", 0.3, metal=0.9), r)
+        t = str(p["texte"]).upper()[:18]          # plaque plus large que le socle : lisible sur un téléphone
+        E.box(pid + "_plaque", (2.3, 0.1, 0.62), (0, -0.76, 0.42), E.mat("#111827", 0.4), r, bevel=0.03)
+        E.text(pid + "_t", t, _tient(t, 0.4, 2.1), (0, -0.83, 0.42), E.mat("#F2B134", 0.4, 1.2), r)
 
 
 def o_micro(p, E):
@@ -456,8 +457,16 @@ def o_travaux(p, E):
         E.cyl(f"{pid}_cone{i}", 0.3, 0.8, (x, y, 0.4), E.mat("#FF6A13", 0.5), r, r2=0.04)
         E.torus(f"{pid}_bande{i}", 0.2, 0.04, (x, y, 0.45), E.mat("#FFFDF7", 0.5), r, ring=6)
     E.cyl(pid + "_mat", 0.06, 2.2, (0, 0.4, 1.1), E.mat("#5B6068", 0.5, metal=0.5), r)
-    E.prism(pid + "_pan", 1.6, 1.4, 0.08, (0, 0.35, 2.0), E.mat("#F2B134", 0.5), r)
-    E.text(pid + "_t", str(p.get("texte", "TRAVAUX")).upper()[:10], 0.22, (0, 0.29, 2.4), E.mat("#111827", 0.5), r)
+    E.prism(pid + "_pan", 1.6, 1.4, 0.08, (0, 0.35, 2.75), E.mat("#F2B134", 0.5), r)
+    E.text(pid + "_ex", "!", 0.8, (0, 0.29, 3.2), E.mat("#111827", 0.5), r)
+    t = str(p.get("texte", "TRAVAUX")).upper()[:18]            # le texte sur une vraie plaque, sous le triangle
+    E.box(pid + "_plaque", (2.9, 0.1, 0.66), (0, 0.33, 2.3), E.mat("#F2B134", 0.5), r, bevel=0.04)
+    E.text(pid + "_t", t, _tient(t, 0.42, 2.65), (0, 0.26, 2.3), E.mat("#111827", 0.5), r)
+
+
+def _tient(txt, base, largeur):
+    """Taille de police (Archivo Black, ≈ 0,72 × taille par signe) qui fait tenir le texte dans la largeur utile."""
+    return min(base, largeur / max(1, 0.72 * len(txt)))
 
 
 def _taille(txt, base, largeur):
@@ -496,6 +505,211 @@ def o_fait(p, E):
         z -= s * 0.55
         E.text(f"{pid}_l{i}", t, s, (0, -0.17, z), E.mat(col, 0.4, em), r, extrude=0.01)
         z -= s * 0.9
+
+
+def o_gateau(p, E):
+    """Pièce montée géante ; « texte » sur la plaque de devant."""
+    pid, r = E.root(p, "gateau")
+    creme, rose = E.mat("#FFF4E0", 0.45), E.mat("#F78FB3", 0.4)
+    z = 0.0
+    E.cyl(pid + "_plat", 1.95, 0.1, (0, 0, 0.05), E.mat("#B8C0CC", 0.25, metal=0.9), r)
+    for i, (R, h) in enumerate(((1.7, 1.05), (1.25, 0.9), (0.8, 0.75))):
+        E.cyl(f"{pid}_et{i}", R, h, (0, 0, 0.1 + z + h / 2), creme, r, seg=48)
+        E.torus(f"{pid}_gl{i}", R, 0.11, (0, 0, 0.1 + z + h), rose, r, ring=8, seg=40)
+        z += h
+    for i in range(5):
+        a = 2 * math.pi * i / 5
+        x, y = 0.5 * math.cos(a), 0.5 * math.sin(a)
+        E.cyl(f"{pid}_bg{i}", 0.05, 0.5, (x, y, 0.35 + z), E.mat(("#1649FF", "#FFFDF7", "#EF233C")[i % 3], 0.5), r)
+        fl = E.sphere(f"{pid}_fl{i}", 0.07, (x, y, 0.68 + z), E.mat("#FFB347", 0.3, 10.0), r, scale=(1, 1, 1.8))
+        _flotte(E, fl, amp=0.02, periode_f=11 + i * 2)
+    if p.get("texte"):
+        t = str(p["texte"]).upper()[:18]
+        E.box(pid + "_plaque", (2.7, 0.12, 0.72), (0, -1.78, 0.66), E.mat("#5A2E1E", 0.35), r, bevel=0.06)
+        E.text(pid + "_t", t, _tient(t, 0.5, 2.45), (0, -1.86, 0.66), E.mat("#FFFDF7", 0.4, 1.0), r)
+
+
+def _dinde(E, pid, z, r, k=1.0):
+    """Dinde rôtie posée sur son plat (k : échelle)."""
+    peau, os_ = E.mat("#B5651D", 0.25), E.mat("#FFF4E0", 0.5)
+    b = E.empty(pid + "_d", (0, 0, z), 0, r)
+    b.scale = (k, k, k)
+    E.cyl(pid + "_plat", 1.9, 0.12, (0, 0, 0.06), E.mat("#B8C0CC", 0.2, metal=0.9), b, seg=48)
+    E.sphere(pid + "_corps", 1.0, (0, 0, 0.95), peau, b, scale=(1.35, 1.1, 0.88))
+    for x in (-1, 1):
+        cu = E.sphere(f"{pid}_cuisse{x}", 0.55, (x * 0.85, -0.75, 1.0), peau, b, scale=(0.72, 1.25, 0.72))
+        cu.rotation_euler = (_rad(-28), 0, _rad(x * 14))
+        o = E.cyl(f"{pid}_os{x}", 0.11, 0.7, (x * 0.98, -1.45, 1.36), os_, b, rot=(62, 0, 0))
+        o.rotation_euler.z = _rad(x * 14)
+        E.sphere(f"{pid}_bout{x}", 0.19, (x * 1.05, -1.78, 1.52), os_, b)
+        E.sphere(f"{pid}_aile{x}", 0.42, (x * 1.28, 0.1, 0.95), peau, b, scale=(0.5, 1.2, 0.7))
+    rnd = random.Random(pid)
+    for i in range(12):
+        a = 2 * math.pi * i / 12
+        E.sphere(f"{pid}_g{i}", rnd.uniform(0.16, 0.24), (1.62 * math.cos(a), 1.5 * math.sin(a), 0.22),
+                 E.mat(rnd.choice(["#D7263D", "#4FA35A", "#F2B134"]), 0.4), b)
+    return b
+
+
+def o_dinde(p, E):
+    """Dinde géante ; « texte » sur un petit drapeau planté dedans."""
+    pid, r = E.root(p, "dinde")
+    _dinde(E, pid, 0.0, r, 1.25)
+    if p.get("texte"):
+        t = str(p["texte"]).upper()[:16]
+        E.cyl(pid + "_mat", 0.05, 2.0, (0, -0.1, 2.9), E.mat("#5B6068", 0.4, metal=0.6), r)
+        E.box(pid + "_drap", (2.9, 0.08, 0.85), (0, -0.12, 3.6), E.mat("#EF233C", 0.5), r, bevel=0.03)
+        E.text(pid + "_t", t, _tient(t, 0.55, 2.65), (0, -0.18, 3.6), E.mat("#FFFDF7", 0.4, 0.8), r)
+
+
+def o_cartes(p, E):
+    """Éventail de cartes d'un jeu des familles : « titre » (bandeau) et « nom » sur la carte du milieu."""
+    pid, r = E.root(p, "cartes")
+    z = 2.3
+    cols = ("#1649FF", "#2ECC71", "#EF233C", "#F2B134", "#8E44AD")
+    for i, a in enumerate((-34, 34, -17, 17, 0)):
+        piv = E.empty(f"{pid}_piv{i}", (0, 0.10 * (4 - i) * 0.5, z - 1.9), 0, r)
+        piv.rotation_euler = (0, _rad(a), 0)
+        E.box(f"{pid}_c{i}", (1.9, 0.05, 2.8), (0, 0, 1.9), E.mat("#FFFDF7", 0.4), piv, bevel=0.05)
+        E.box(f"{pid}_b{i}", (1.66, 0.06, 0.56), (0, -0.01, 2.86), E.mat(cols[(i + 2) % 5], 0.4), piv)
+        E.quad(f"{pid}_v{i}", 1.0, 1.0, (0, -0.045, 1.95), E.face_mat(("blase", "colere", "fier", "choque",
+               p.get("visage") or "blase")[i], "brun"), piv)
+    t, n = str(p.get("titre", "FAMILLE")).upper()[:14], str(p.get("nom", "OUI MAIS…")).upper()[:16]
+    E.text(pid + "_t", t, _tient(t, 0.34, 1.5), (0, -0.09, z + 0.96), E.mat("#FFFDF7", 0.4, 0.8), r)
+    E.text(pid + "_n", n, _tient(n, 0.4, 1.7), (0, -0.09, z - 0.9), E.mat("#111827", 0.5), r)
+
+
+def o_vaisselle(p, E):
+    """La montagne d'assiettes sales."""
+    pid, r = E.root(p, "vaisselle")
+    rnd = random.Random(pid)
+    E.box(pid + "_evier", (3.6, 1.5, 1.0), (0, 0, 0.5), E.mat("#9AA3AF", 0.25, metal=0.8), r, bevel=0.04)
+    for k, (x, n) in enumerate(((-1.1, 17), (0.0, 26), (1.1, 13))):
+        for i in range(n):
+            E.cyl(f"{pid}_a{k}_{i}", 0.52, 0.05, (x + rnd.uniform(-0.05, 0.05) + 0.05 * math.sin(i * 0.5),
+                  rnd.uniform(-0.04, 0.04), 1.05 + i * 0.085), E.mat(("#FFFDF7", "#DDE6F0", "#F7E3C5")[i % 3], 0.2), r, r2=0.6)
+    for i in range(26):
+        E.sphere(f"{pid}_m{i}", rnd.uniform(0.08, 0.2), (rnd.uniform(-1.6, 1.6), rnd.uniform(-0.75, -0.3), 1.05),
+                 E.mat("#FFFFFF", 0.1), r)
+
+
+def o_feu(p, E):
+    """Feu tricolore. etat : rouge, vert, eteint."""
+    pid, r = E.root(p, "feu")
+    E.cyl(pid + "_mat", 0.12, 2.6, (0, 0, 1.3), E.mat("#3B3F46", 0.4, metal=0.5), r)
+    E.box(pid + "_boite", (1.0, 0.6, 2.5), (0, 0, 3.5), E.mat("#1F2329", 0.4), r, bevel=0.08)
+    et = p.get("etat", "rouge")
+    for i, (nom, col) in enumerate((("rouge", "#EF233C"), ("orange", "#F2B134"), ("vert", "#2ECC71"))):
+        on = nom == et
+        E.sphere(f"{pid}_l{i}", 0.32, (0, -0.24, 4.28 - i * 0.78), E.mat(col if on else "#4A4F57", 0.3, 5.0 if on else 0.0), r)
+        E.cyl(f"{pid}_v{i}", 0.4, 0.24, (0, -0.36, 4.28 - i * 0.78), E.mat("#111827", 0.5), r, rot=(90, 0, 0), r2=0.36)
+
+
+def o_panneaux(p, E):
+    """Trois panneaux de règles plantés dans le trottoir : « textes » (une règle par panneau, lisible)."""
+    pid, r = E.root(p, "panneaux")
+    tx = [str(x).upper() for x in (p.get("textes") or ["INTERDIT"])][:3]
+    cols = ("#EF233C", "#1649FF", "#F2B134")
+    for i, t in enumerate(tx):
+        g = E.empty(f"{pid}_g{i}", (0, 0.25 * i, 0), 0, r)
+        z = 3.9 - i * 1.25
+        E.cyl(f"{pid}_mat{i}", 0.07, z, ((-1) ** i * 1.05, 0.1, z / 2), E.mat("#9AA3AF", 0.4, metal=0.6), g)
+        b = E.empty(f"{pid}_rot{i}", (0, 0, z), 0, g)
+        b.rotation_euler = (0, _rad((-3, 4, -2)[i]), 0)
+        E.box(f"{pid}_pan{i}", (3.1, 0.1, 1.05), (0, 0, 0), E.mat("#FFFDF7", 0.4), b, bevel=0.05)
+        E.box(f"{pid}_fond{i}", (2.94, 0.12, 0.89), (0, -0.005, 0), E.mat(cols[i % 3], 0.4), b, bevel=0.04)
+        ws, l1, l2 = t.split(), t, ""
+        if len(t) > 13 and len(ws) > 1:
+            c = min(range(1, len(ws)), key=lambda j: abs(len(" ".join(ws[:j])) - len(" ".join(ws[j:]))))
+            l1, l2 = " ".join(ws[:c]), " ".join(ws[c:])
+        for j, ln in enumerate([x for x in (l1, l2) if x]):
+            E.text(f"{pid}_t{i}_{j}", ln, _tient(ln, 0.34 if l2 else 0.46, 2.7), (0, -0.09, (0.2 - 0.4 * j) if l2 else 0),
+                   E.mat("#111827" if i % 3 == 2 else "#FFFDF7", 0.4, 0.0 if i % 3 == 2 else 0.7), b)
+
+
+def o_addition(p, E):
+    """La note : un ticket de caisse géant qui se déroule. « lignes » [libellé, …] et « total »."""
+    pid, r = E.root(p, "addition")
+    pap = E.mat("#FFFDF7", 0.7)
+    E.box(pid + "_pap", (2.6, 0.05, 4.6), (0, 0, 2.4), pap, r)
+    for i in range(9):          # bas du ticket qui traîne par terre vers la caméra
+        E.box(f"{pid}_v{i}", (2.6, 0.5, 0.05), (0, -0.25 - i * 0.48, 0.1 + 0.09 * math.sin(i * 1.3)), pap, r)
+    enc = E.mat("#111827", 0.6)
+    t = str(p.get("titre", "ADDITION")).upper()[:14]
+    E.text(pid + "_ti", t, _tient(t, 0.42, 2.3), (0, -0.06, 4.3), enc, r)
+    for i, ln in enumerate([str(x).upper()[:20] for x in (p.get("lignes") or [])][:4]):
+        E.text(f"{pid}_l{i}", ln, _tient(ln, 0.25, 2.3), (0, -0.06, 3.65 - i * 0.42), enc, r)
+    E.box(pid + "_trait", (2.2, 0.06, 0.04), (0, -0.01, 1.98), enc, r)
+    tot = str(p.get("total", "")).upper()[:16]
+    if tot:
+        E.text(pid + "_tt", "TOTAL", 0.3, (0, -0.06, 1.68), enc, r)
+        E.text(pid + "_to", tot, _tient(tot, 0.6, 2.35), (0, -0.06, 1.2), E.mat("#D7263D", 0.4, 0.6), r)
+
+
+def _sapin(E, pid, x, y, r, k=1.0):
+    g = E.empty(pid, (x, y, 0), 0, r)
+    g.scale = (k, k, k)
+    E.cyl(pid + "_tr", 0.18, 0.6, (0, 0, 0.3), E.mat("#6B4423", 0.7), g)
+    rnd = random.Random(pid)
+    for i, (R, h, z) in enumerate(((1.35, 1.7, 1.3), (1.05, 1.5, 2.3), (0.72, 1.3, 3.2))):
+        E.cyl(f"{pid}_c{i}", R, h, (0, 0, z), E.mat("#1E7A46", 0.6), g, r2=0.08, seg=10)
+        for j in range(6):
+            a = 2 * math.pi * j / 6 + i
+            E.sphere(f"{pid}_b{i}{j}", 0.1, (R * 0.72 * math.cos(a), R * 0.72 * math.sin(a), z - h * 0.24),
+                     E.mat(rnd.choice(["#EF233C", "#F2B134", "#1649FF", "#FFFDF7"]), 0.2, 2.2), g)
+    E.sphere(pid + "_et", 0.17, (0, 0, 3.95), E.mat("#FFD166", 0.2, 6.0), g)
+
+
+def o_salon(p, E):
+    """Fond de pièce (plancher, mur, et selon « piece » : noel = sapin, guirlande ; mairie = drapeaux, cadre).
+    Remplace la rue derrière les personnages : toute la scène se passe dedans, sans trou vide."""
+    pid, r = E.root(p, "salon")
+    noel = p.get("piece", "noel") == "noel"
+    y = 3.4
+    E.box(pid + "_sol", (13, 15, 0.2), (0, -3.0, 0.04), E.mat("#9C6B3F" if noel else "#C9B38C", 0.5), r)
+    for i in range(12):
+        E.box(f"{pid}_lat{i}", (0.03, 15, 0.21), (-6 + i * 1.09, -3.0, 0.04), E.mat("#7A4E2D" if noel else "#A8926B", 0.6), r)
+    E.box(pid + "_mur", (15, 0.2, 12.0), (0, y, 6.0), E.mat("#A83244" if noel else "#DDE3EA", 0.8), r)
+    E.box(pid + "_plinthe", (13, 0.26, 0.9), (0, y - 0.03, 0.45), E.mat("#FFF4E0" if noel else "#3A4A68", 0.6), r)
+    if noel:
+        _sapin(E, pid + "_sapin", 2.75, y - 1.35, r, 1.1)
+        cols = ("#FFD166", "#EF233C", "#2ECC71", "#4DA3FF")
+        for i in range(19):
+            x = -4.5 + i * 0.5
+            E.sphere(f"{pid}_g{i}", 0.08, (x, y - 0.2, 4.55 - 0.32 * abs(math.sin(i * math.pi / 6))), E.mat(cols[i % 4], 0.3, 6.0), r)
+        E.box(pid + "_fen", (1.9, 0.08, 2.1), (-2.5, y - 0.12, 3.0), E.mat("#16305C", 0.3, 0.35), r)
+        for (sx, sz, dx, dz) in ((2.1, 0.12, 0, 1.05), (2.1, 0.12, 0, -1.05), (0.12, 2.1, -1.0, 0), (0.12, 2.1, 1.0, 0),
+                                 (0.08, 2.1, 0, 0), (1.9, 0.08, 0, 0)):
+            E.box(f"{pid}_mt{dx}{dz}{sx}", (sx, 0.12, sz), (-2.5 + dx, y - 0.16, 3.0 + dz), E.mat("#FFF4E0", 0.5), r)
+        E.point_light(pid + "_lum", 420, (0, -0.6, 4.6), color="#FFC98A", radius=0.8, parent=r)
+    else:
+        for i, x in enumerate((-2.9, 2.9)):
+            E.cyl(f"{pid}_hp{i}", 0.05, 4.2, (x, y - 0.5, 2.1), E.mat("#C9A227", 0.3, metal=0.9), r)
+            for j, c in enumerate(("#1649FF", "#FFFDF7", "#EF233C")):
+                E.box(f"{pid}_dr{i}{j}", (0.34, 0.05, 1.7), (x + 0.24 + j * 0.34, y - 0.5, 3.2), E.mat(c, 0.6), r)
+        E.box(pid + "_cadre", (1.7, 0.08, 2.0), (0, y - 0.14, 4.4), E.mat("#C9A227", 0.3, metal=0.8), r)
+        E.box(pid + "_toile", (1.45, 0.1, 1.75), (0, y - 0.15, 4.4), E.mat("#24406E", 0.6), r)
+        E.point_light(pid + "_lum", 300, (0, -0.8, 4.8), color="#FFF1DA", radius=0.8, parent=r)
+
+
+def o_table_noel(p, E):
+    """Table du réveillon : nappe, dinde, bougies, assiettes, verres (les convives sont posés derrière)."""
+    pid, r = E.root(p, "table_noel")
+    E.box(pid + "_nappe", (5.6, 1.7, 1.02), (0, 0, 0.51), E.mat("#FFFDF7", 0.7), r, bevel=0.04)
+    E.box(pid + "_chemin", (5.62, 0.6, 1.03), (0, 0, 0.515), E.mat("#C8102E", 0.6), r)
+    _dinde(E, pid, 1.03, r, 0.42)
+    for i, x in enumerate((-1.35, 1.35)):
+        E.cyl(f"{pid}_bg{i}", 0.06, 0.62, (x, 0.05, 1.34), E.mat("#FFF4E0", 0.6), r)
+        fl = E.sphere(f"{pid}_fl{i}", 0.06, (x, 0.05, 1.72), E.mat("#FFB347", 0.3, 12.0), r, scale=(1, 1, 1.9))
+        _flotte(E, fl, amp=0.02, periode_f=12 + i * 3)
+    for i, (x, y, s_, c, c2) in enumerate(((-1.35, -1.5, 0.8, "#1649FF", "#F2B134"), (-0.35, -1.85, 0.62, "#2ECC71", "#EF233C"),
+                                           (0.62, -1.6, 0.9, "#EF233C", "#FFFDF7"), (1.6, -1.8, 0.66, "#8E44AD", "#F2B134"))):
+        g = E.box(f"{pid}_ca{i}", (s_, s_ * 0.9, s_ * 0.8), (x, y, 0.12 + s_ * 0.4), E.mat(c, 0.35), r, bevel=0.03)
+        E.box(f"{pid}_ru{i}", (s_ * 0.16, s_ * 0.92, s_ * 0.82), (0, 0, 0), E.mat(c2, 0.35), g)
+        E.box(f"{pid}_rv{i}", (s_ * 1.02, s_ * 0.16, s_ * 0.82), (0, 0, 0), E.mat(c2, 0.35), g)
+    for i, x in enumerate((-2.2, -0.95, 0.95, 2.2)):
+        E.cyl(f"{pid}_as{i}", 0.36, 0.04, (x, -0.45, 1.06), E.mat("#DDE6F0", 0.2), r)
+        E.cyl(f"{pid}_ve{i}", 0.09, 0.3, (x + 0.42, -0.3, 1.2), E.mat("#8E1B32", 0.1), r, r2=0.12)
 
 
 OBJETS = {k[2:]: v for k, v in globals().items() if k.startswith("o_")}

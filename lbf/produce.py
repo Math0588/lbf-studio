@@ -405,7 +405,8 @@ def _suite(ep, tl, job, out, profile, report, ed, t, log) -> dict:
         audio.make_whooshes(wc[::2], tl["total"], out / "whoosh.wav")
     else:
         audio.make_whooshes(cuts, tl["total"], out / "whoosh.wav")
-    audio.hook_hit(out / "whoosh.wav", at=0.4 if ep.get("format_v6") else 0.0)   # v6 : panneau qui s'écrase
+    if not ep.get("format_histoire"):               # histoire : pas de « boum » sans rien à l'écran ; un objet qui
+        audio.hook_hit(out / "whoosh.wav", at=0.4 if ep.get("format_v6") else 0.0)   # tombe a son bruit (son.bruitages)
     if config.get("MEME_SFX") != "false":
         qc = [tuple(c) for c in tl.get("quote_cues", [])]
         report["sfx"] = [c for c in audio.meme_cues(ep, tl) if c[1] not in {q[1] for q in qc}] + qc

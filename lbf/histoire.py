@@ -4,47 +4,85 @@ et ya tjrs un truc qui explose ») — modèle : les reels « une ville par cand
 
 Une réplique = une image (champ « image » du script) :
   fait            grand panneau « c'est arrivé en vrai » (titre, lignes, chiffre, source) — les vrais repères
-  objet:<nom>     insert sur un objet qui illustre la phrase (boussole, éolienne, urne, billets… blender/objets.py)
-  lieu:<nom>      un lieu habité (rue, boulangerie, assemblée, plateau télé, école, chantier, place)
-  perso           un habitant en gros plan, sa réplique dans une bulle (« QUELQU'UN A UN CHARGEUR ? »)
-  maire           le maire (caricature du candidat) à sa tribune, bulle possible
+  objet:<nom>     insert sur un objet qui illustre la phrase (boussole, urne, gâteau, dinde… blender/objets.py)
+  lieu:<nom>      un lieu habité (rue, boulangerie, assemblée, plateau télé, école, chantier, place, réveillon…)
+  perso           un habitant (qui="mamie", "boulanger"…), sa réplique dans une bulle
+  maire           le maire (caricature du candidat) à sa tribune
   rival           le maire de la ville d'à côté (un autre candidat, sa vraie position)
   foule           la ville entière (pancartes)
-  ville           plan aérien de la ville (fin)
-Un seul plan par réplique, tenu (pas de découpage en rafale : 3-4 coupes / 10 s comme la référence), caméra qui
-avance doucement. Petit bandeau en haut (« C'EST ARRIVÉ EN VRAI », « PENDANT CE TEMPS… ») : champ « badge ».
+  ville           plan aérien de la ville
+
+v8 (21/12, « arrête de faire l'explosion tout le temps, on sait pas pourquoi elle est là ») :
+  - une réplique de plus de 2,5 s est montrée sous 2 ou 3 angles (large, serré, contre-champ), jamais une image fixe ;
+  - tout le monde JOUE : entrées, gestes, foule qui réagit, file qui avance, voitures qui traversent ;
+  - « effet » fait arriver quelque chose d'énorme SANS explosion : tombe, pluie, envol, geant, course, confettis ;
+  - « decor » d'épisode (noel, mairie) : les scènes d'intérieur se passent dans une vraie pièce.
 """
 from __future__ import annotations
 
 import importlib.util
+import math
 from pathlib import Path
 
 _SPEC = importlib.util.spec_from_file_location("lbf_objets", Path(__file__).resolve().parents[1] / "blender" / "objets.py")
 _OBJ = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(_OBJ)
-OBJETS = set(_OBJ.OBJETS) - {"fait"}
-LIEUX = {"rue", "boulangerie", "guichet", "assemblee", "plateau_tv", "ecole", "chantier", "place"}
+OBJETS = set(_OBJ.OBJETS) - {"fait", "salon", "table_noel"}
+LIEUX = {"rue", "boulangerie", "guichet", "assemblee", "plateau_tv", "ecole", "chantier", "place", "reveillon"}
 SIMPLES = {"fait", "perso", "maire", "rival", "foule", "ville"}
+EFFETS = {"tombe", "pluie", "envol", "geant", "course", "confettis"}
+DECORS = {"noel", "mairie"}
+GESTES = {"point", "wave", "cheer", "facepalm", "shrug", "jump", "fall", "spin", "bow", "nod", "shake", "clap",
+          "arms_up", "cross_arms", "look_l", "look_r", "lean", "panic"}
 
-# cadrage des inserts : hauteur visée, distance, hauteur caméra, focale, et figurants autour
+# habitants récurrents (qui=…) : reconnaissables d'une vidéo à l'autre
+QUI = {
+    "mamie": {"hair": "chignon", "hair_color": "#D9D9D9", "glasses": True, "shirt": "#9B72CF", "pants": "#5B4A7A",
+              "skin": "#F1C9A5", "iris": "bleu"},
+    "papi": {"hair": "chauve_cotes", "hair_color": "#D9D9D9", "shirt": "#7A5C3E", "pants": "#4A3A2A", "skin": "#F1C9A5",
+             "glasses": True},
+    "petit_fils": {"hair": "herisse", "hair_color": "#1C1C1C", "shirt": "#F2B134", "pants": "#2B3A55", "skin": "#F1C9A5"},
+    "tonton": {"hair": "chauve_cotes", "hair_color": "#6B4423", "shirt": "#C8102E", "pants": "#2B2B33", "skin": "#E8B98F",
+               "beard": True, "beard_color": "#6B4423"},
+    "gendre": {"hair": "meche", "hair_color": "#3A2A1F", "suit": True, "shirt": "#22306B", "pants": "#22306B",
+               "tie": "#F2B134", "skin": "#C68642"},
+    "tante": {"hair": "long", "hair_color": "#B5542C", "shirt": "#2EC4B6", "pants": "#2B3A55", "skin": "#F1C9A5"},
+    "boulanger": {"hair": "beret", "hair_color": "#FFFDF7", "shirt": "#FFFDF7", "pants": "#5B6068", "skin": "#E8B98F",
+                  "beard": True, "beard_color": "#3A2A1F"},
+    "facteur": {"hair": "casquette", "hair_color": "#F2B134", "shirt": "#1B3A8C", "pants": "#1B2A4A", "skin": "#8D5524"},
+    "agent": {"hair": "court", "hair_color": "#6B4423", "shirt": "#8FB8DE", "pants": "#2B3A55", "skin": "#E0AC7E",
+              "glasses": True},
+    "comptable": {"hair": "plaque", "hair_color": "#1C1C1C", "suit": True, "shirt": "#5B6068", "pants": "#3B3F46",
+                  "tie": "#2ECC71", "glasses": True, "skin": "#F1C9A5"},
+    "eleve": {"hair": "herisse", "hair_color": "#C9A15B", "shirt": "#EF6F6C", "pants": "#2B3A55", "skin": "#F1C9A5",
+              "scale": 0.8},
+    "touriste": {"hair": "casquette", "hair_color": "#FFFDF7", "shirt": "#F78FB3", "pants": "#E6C79C", "skin": "#F6D7B0",
+                 "glasses": True},
+}
+
+# cadrage des inserts : hauteur visée, distance, hauteur caméra, focale
 CADRE = {
-    "boussole": (3.2, 6.6, 3.2, 35), "horloge": (4.0, 7.0, 3.6, 35), "ampoule": (3.6, 5.8, 3.3, 35),
-    "bougies": (1.7, 4.6, 2.4, 35), "urne": (2.0, 5.0, 2.6, 35), "billets": (1.0, 5.4, 3.0, 32),
-    "piece": (1.8, 4.6, 2.0, 35), "calendrier": (2.8, 5.0, 2.8, 35), "valise": (1.1, 4.6, 1.9, 32),
-    "cartons": (1.3, 5.6, 2.3, 32), "fusee": (4.5, 11.0, 2.0, 30), "ovni": (4.6, 12.0, 1.8, 28),
-    "tableau": (2.5, 5.6, 2.6, 33), "telephone": (2.4, 4.6, 2.4, 35), "caddie": (1.4, 4.6, 2.2, 33),
-    "trophee": (1.9, 4.6, 2.1, 35), "micro": (2.1, 3.6, 2.3, 38), "travaux": (1.3, 6.2, 2.0, 30),
+    "boussole": (2.9, 6.6, 3.2, 35), "horloge": (3.6, 7.0, 3.6, 35), "ampoule": (3.2, 5.8, 3.3, 35),
+    "bougies": (1.4, 4.6, 2.4, 35), "urne": (1.6, 5.0, 2.6, 35), "billets": (0.8, 5.4, 3.0, 32),
+    "piece": (1.6, 4.8, 2.0, 35), "calendrier": (2.4, 5.4, 2.8, 35), "valise": (0.9, 4.6, 1.9, 32),
+    "cartons": (1.1, 5.6, 2.3, 32), "fusee": (4.2, 11.0, 2.0, 30), "ovni": (4.4, 12.0, 1.8, 28),
+    "tableau": (2.2, 6.4, 2.6, 30), "telephone": (2.2, 5.0, 2.4, 35), "caddie": (1.2, 4.8, 2.2, 33),
+    "trophee": (1.5, 5.2, 2.1, 34), "micro": (1.9, 3.8, 2.3, 38), "travaux": (1.7, 6.8, 2.0, 30),
     "panneau_solaire": (1.0, 9.0, 4.6, 28), "eolienne": (7.0, 16.0, 2.2, 28), "centrale": (7.0, 26.0, 3.0, 30),
-    "pylones": (6.0, 10.0, 2.0, 26), "plateau_tv": (2.1, 6.6, 2.4, 30), "hemicycle": (2.5, 6.0, 5.5, 24),
+    "pylones": (6.0, 10.0, 2.0, 26), "plateau_tv": (2.0, 6.6, 2.4, 30), "hemicycle": (2.5, 6.0, 5.5, 24),
+    "gateau": (1.5, 7.0, 2.4, 33), "dinde": (1.9, 8.6, 2.4, 32), "cartes": (1.9, 6.2, 2.2, 32),
+    "vaisselle": (1.5, 6.4, 2.2, 32), "feu": (3.0, 7.4, 2.2, 32), "panneaux": (2.3, 7.4, 2.2, 30),
+    "addition": (2.2, 7.0, 2.6, 30),
 }
 FIGURANTS = {"bougies": 2, "panneau_solaire": 2, "valise": 1, "caddie": 1, "tableau": 1, "ovni": 4, "urne": 1,
-             "travaux": 2, "billets": 0, "telephone": 0}
-
-
-def _push(cx, cy, look_z, d, cam_z, lens, dx=0.6, recul=1.12):
-    """Travelling avant lent face au sujet (la caméra ne coupe pas : elle s'approche)."""
-    return [{"t": 0, "loc": [cx + dx, cy - d * recul, cam_z + 0.15], "look": [cx, cy, look_z], "lens": lens},
-            {"t": 1, "loc": [cx + dx * 0.6, cy - d * 0.94, cam_z], "look": [cx, cy, look_z], "lens": lens}]
+             "travaux": 2, "gateau": 2, "dinde": 2, "trophee": 2, "vaisselle": 1, "cartons": 1, "addition": 2, "feu": 2}
+# objets qui portent un texte : les autres angles restent presque de face (toujours lisible)
+TEXTE = {"tableau", "telephone", "calendrier", "gateau", "dinde", "cartes", "travaux", "trophee", "panneaux",
+         "addition", "caddie", "piece", "boussole", "horloge", "plateau_tv", "billets"}
+REACTION = {"choque": ["panic", "facepalm", "arms_up"], "colere": ["shake", "point", "arms_up"],
+            "blase": ["shrug", "facepalm", "nod"], "content": ["cheer", "clap", "wave"], "fier": ["cross_arms", "nod"],
+            "fatigue": ["lean", "facepalm"], "neutre": ["look_l", "shrug"], "dort": ["nod"],
+            "sourire_pro": ["wave", "nod"], "parle": ["point", "shrug"], "parle_fier": ["point", "arms_up"]}
 
 
 def valide(image: str) -> bool:
@@ -52,155 +90,314 @@ def valide(image: str) -> bool:
     return (k in SIMPLES and not a) or (k == "objet" and a in OBJETS) or (k == "lieu" and a in LIEUX)
 
 
+def nb_angles(mots: int, vues: int) -> int:
+    """Combien d'angles pour une réplique : ~2,4 s chacun à 2,9 mots par seconde (la référence coupe toutes les 2,6 s)."""
+    return max(1, min(vues, int(mots / 2.9 / 2.4 + 0.6)))
+
+
+def _vue(x, y, z, az, d, h, lens, az2=None, d2=None, h2=None, z2=None, dx2=0.0, **kw):
+    """Une prise de vue autour du point visé (x, y, z) : azimut en degrés (0 = de face), distance, hauteur caméra.
+    Toujours en mouvement : par défaut la caméra s'approche de 11 %."""
+    az2, d2 = az if az2 is None else az2, d * 0.89 if d2 is None else d2
+    h2, z2 = h if h2 is None else h2, z if z2 is None else z2
+
+    def loc(a, r, hh, dx):
+        a = math.radians(a)
+        return [round(x + dx + r * math.sin(a), 3), round(y - r * math.cos(a), 3), round(hh, 3)]
+    return {"keys": [{"t": 0, "loc": loc(az, d, h, 0.0), "look": [x, y, z]},
+                     {"t": 1, "loc": loc(az2, d2, h2, dx2), "look": [x + dx2, y, z2]}], "lens": lens, **kw}
+
+
+def _tete(d, lens, haut=0.24, z=2.49):
+    """Hauteur visée pour que la tête soit au tiers supérieur de l'image (le bas n'est jamais une route vide)."""
+    return round(z - haut * d * 18.0 / lens, 3)
+
+
+def _portrait(x, y, az, d, lens, h=2.55, haut=0.24, ech=1.0, **kw):
+    return _vue(x, y, _tete(d, lens, haut, 2.49 * ech), az, d, h * ech, lens, z2=_tete(d * 0.89, lens, haut, 2.49 * ech), **kw)
+
+
 def scene(ctx: dict, sc: dict, k: int, cx: float, cy: float) -> None:
-    """Pose le décor et LE plan de la réplique k (ids « <scène>a », éléments « <scène>_… »)."""
+    """Pose le décor, le jeu et les prises de vue de la réplique k (plan « <scène>a », éléments « <scène>_… »)."""
     from .planner_v2 import MAYORS, _char, affiche
     city, rnd = ctx["city"], ctx["rnd"]
     extra, events, bubbles, badges, shots = ctx["extra"], ctx["events"], ctx["bubbles"], ctx["badges"], ctx["shots"]
     sid, pre = f"{sc['id']}a", sc["id"]
     image = sc.get("image") or "perso"
     kind, _, arg = image.partition(":")
-    look = dict(ctx.get("hero_look") or {})
-    keys, lens, dof = None, 35, True
+    dof = True
     n_avant = len(extra)
     visage = (sc.get("visage") or "").strip() or None
+    effet, _, effet_arg = str(sc.get("effet") or "").partition(":")
+    decor = sc.get("decor") or ctx.get("decor")
+    dedans = decor in DECORS and kind in ("perso", "objet", "maire") and arg not in (
+        "eolienne", "centrale", "pylones", "fusee", "ovni", "panneau_solaire", "feu", "panneaux", "travaux", "hemicycle",
+        "plateau_tv", "caddie")
+    params = dict(sc.get("objet_params") or {})
 
-    def figurant(n, x, y, rot=0, faces=("blase",), **kw):
+    def joue(cible, geste, at=0.12, until=0.9):
+        if geste in GESTES:
+            events.append({"type": "gesture", "target": f"{pre}_{cible}", "kind": geste, "shot": sid, "at": at, "until": until})
+
+    def reaction(v):
+        return rnd.choice(REACTION.get(v or "neutre", ["shrug"]))
+
+    def figurant(n, x, y, rot=0, faces=("blase",), geste=None, **kw):
         extra.append(_char(f"{pre}_f{n}", [x, y], rot, rnd, list(faces), **kw))
+        joue(f"f{n}", geste or reaction(faces[0]), at=round(rnd.uniform(0.08, 0.35), 2), until=round(rnd.uniform(0.8, 0.97), 2))
 
-    def deco_fond(n=4):
+    def parle(cible, repos, ouvert="parle", at=0.05, until=0.9):
+        events.append({"type": "talk", "target": f"{pre}_{cible}", "rest": repos, "open": ouvert, "shot": sid,
+                       "at": at, "until": until})
+
+    def fond(n=4):
+        """Derrière le sujet : la pièce (decor) ou la rue."""
+        if dedans:
+            extra.append({"type": "salon", "id": f"{pre}_salon", "at": [cx, cy + 0.6], "piece": decor})
+            return
         for i in range(n):
             side = -1 if i % 2 else 1
             kd = ("tree", "lamp", "flag", "bench")[i % 4]
-            d = {"type": kd, "id": f"{pre}_deco{i}", "at": [round(cx + side * rnd.uniform(4.5, 8.5), 2),
-                                                            round(cy + rnd.uniform(5.0, 10.0), 2)]}
+            d = {"type": kd, "id": f"{pre}_deco{i}", "at": [round(cx + side * rnd.uniform(3.2, 6.5), 2),
+                                                            round(cy + rnd.uniform(4.5, 8.5), 2)]}
             if kd == "tree":
                 d.update(height=round(rnd.uniform(3.5, 5.5), 1), color=rnd.choice(["#4FA35A", "#6BBF59", "#3E8E4F"]))
             extra.append(d)
 
+    principal = None                # l'élément qui tombe ou s'envole (effet)
     if kind == "fait":
         fc = sc.get("fait_carte") or {}
         extra.append({"type": "fait", "id": f"{pre}_fait", "at": [cx, cy + 1.0], **{k_: fc[k_] for k_ in
                       ("titre", "lignes", "chiffre", "detail", "source", "bg", "accent") if fc.get(k_)}})
-        deco_fond(4)
-        keys, lens, dof = _push(cx, cy + 1.0, 3.2, 8.0, 3.0, 24, dx=0.0, recul=1.06), 24, False  # panneau de 5,5 m en entier
+        principal = f"{pre}_fait"
+        fond(4)
+        events.append({"type": "drop", "target": principal, "shot": sid, "at": 0.0, "height": 7.0, "dur": 0.26})
+        # le panneau s'abat, puis on s'approche en biais : le chiffre reste entier dans le cadre
+        vues = [_vue(cx, cy + 1.0, 2.6, 0, 7.8, 3.0, 24, d2=7.0),
+                _vue(cx, cy + 1.0, 2.75, -17, 7.1, 1.9, 24, az2=-10, d2=6.7)]
+        dof = False
         badges.append({"text": fc.get("badge") or "C'EST ARRIVÉ EN VRAI", "shot": sid})
     elif kind == "objet":
-        o = {"type": arg, "id": f"{pre}_obj", "at": [cx, cy]}
-        o.update({k_: v for k_, v in (sc.get("objet_params") or {}).items() if k_ not in ("type", "id", "at")})
+        principal = f"{pre}_obj"
+        o = {"type": arg, "id": principal, "at": [cx, cy]}
+        o.update({k_: v for k_, v in params.items() if k_ not in ("type", "id", "at")})
         if arg == "eolienne":       # un champ d'éoliennes, pas une seule
             for i, (dx, dy) in enumerate(((-6, 4), (3, 10), (11, 18))):
                 extra.append({"type": "eolienne", "id": f"{pre}_obj{i}", "at": [cx + dx, cy + dy], "phase": i * 0.7})
+            principal = None
         else:
             extra.append(o)
         z, d, cz, lens = CADRE.get(arg, (2.0, 5.5, 2.4, 33))
+        ecart = {"dinde": 2.7, "gateau": 2.45, "addition": 2.0, "feu": 1.6, "tableau": 2.4}.get(arg, 1.9)
         for i in range(FIGURANTS.get(arg, 0)):
             side = -1 if i % 2 == 0 else 1
-            figurant(i, cx + side * (1.9 + 0.5 * i), cy + 1.2 + 0.4 * i, rot=-side * 20,
+            figurant(i, cx + side * (ecart + 0.3 * i), cy + 0.7 + 0.4 * i, rot=-side * 20,
                      faces=[visage or rnd.choice(["choque", "blase", "content"])])
         if arg not in ("hemicycle", "plateau_tv", "centrale", "pylones", "eolienne"):
-            deco_fond(3)
-        keys = _push(cx, cy, z, d, cz, lens, dx=0.4)
+            fond(3)
+        a = 13 if arg in TEXTE else 27
+        vues = [_vue(cx, cy, z, 2, d * 1.1, cz, lens, d2=d * 0.95),
+                _vue(cx, cy, z + 0.1, -a, d * 0.92, max(0.9, cz * 0.62), lens, az2=-a * 0.4, d2=d * 0.86),
+                _vue(cx, cy, z, a * 1.3, d * 0.95, cz * 1.25, lens, az2=a * 0.6, d2=d * 0.84)]
         dof = d < 8
         if arg == "plateau_tv":     # le présentateur (ou le maire) derrière le bureau
             if sc.get("qui") == "maire":
                 md = dict(MAYORS[city])
                 extra.append({"type": "char", "id": f"{pre}_maire", "at": [cx, cy + 0.5], "rot": 0, **md})
+                parle("maire", md["faces"][0])
             else:
                 extra.append(_char(f"{pre}_pres", [cx, cy + 0.5], 0, rnd, ["sourire_pro", "parle"],
                                    suit=True, shirt="#22306B", pants="#22306B"))
+                parle("pres", "sourire_pro")
     elif kind == "lieu":
+        dof = False
         if arg in ("boulangerie", "guichet"):   # une boutique (ou le guichet de la mairie) et la file devant
             long_ = arg == "guichet"
             extra.append({"type": "shop", "id": f"{pre}_shop", "at": [cx, cy + 5],
                           "name": (sc.get("ecran") or "GUICHET").upper()[:16] if long_ else "BOULANGERIE",
                           "color": "#E9EEF5" if long_ else "#F3E4C8"})
-            n = 12 if long_ else 7
-            # la file est centrée sur « at » : celle du guichet déborde à gauche du cadre (elle n'en finit pas)
-            extra.append({"type": "crowd", "id": f"{pre}_queue", "at": [cx - (2.5 if long_ else 3.0), cy - 1.2],
-                          "count": n, "cols": n, "dx": 0.95 if long_ else 1.05, "dy": 1.0, "rot": 80,
-                          "faces": [visage or "blase"], "seed": k + 5})
-            if long_:
-                keys, lens = _push(cx - 1.0, cy + 0.5, 1.9, 10.0, 2.8, 26, dx=3.5), 26
-            else:
-                keys, lens = _push(cx, cy + 1.5, 2.2, 11.0, 3.2, 28, dx=2.0), 28
+            n, pas, qx = (12, 0.95, cx - 2.5) if long_ else (7, 1.05, cx - 1.6)
+            extra.append({"type": "crowd", "id": f"{pre}_queue", "at": [qx, cy - 1.2], "count": n, "cols": n, "dx": pas,
+                          "dy": 1.0, "rot": 62, "faces": [visage or "blase"], "seed": k + 5})
+            if visage in ("choque", "colere"):   # la file dégénère
+                joue("queue", "panic" if visage == "choque" else "shake", at=0.1, until=0.95)
+            else:                                 # la file avance d'un pas
+                events.append({"type": "walk", "target": f"{pre}_queue", "shot": sid, "at": 0.3, "by": [0.55, 0],
+                               "dur": 0.7, "turn": False})
+            vues = [_vue(cx - 0.4, cy + 0.5, 2.0, 16, 9.6, 3.1, 27, az2=8, d2=8.4),
+                    _vue(qx - 1.6, cy - 1.2, _tete(3.9, 34, 0.2), 6, 3.9, 2.6, 34, az2=6, d2=3.7, dx2=2.6),
+                    _vue(cx - 1.5, cy - 1.2, 1.9, 62, 5.6, 2.3, 30, az2=54, d2=5.0)]
         elif arg == "assemblee":
             extra.append({"type": "hemicycle", "id": f"{pre}_hemi", "at": [cx, cy]})
-            z, d, cz, lens = CADRE["hemicycle"]
-            keys = _push(cx, cy + 6, z, d + 6, cz, lens, dx=0.0)
+            vues = [_vue(cx, cy + 6, 2.2, 0, 12.4, 5.5, 24), _vue(cx, cy + 6, 2.4, -18, 9.6, 3.4, 28, az2=-8)]
         elif arg == "plateau_tv":
             extra.append({"type": "plateau_tv", "id": f"{pre}_plat", "at": [cx, cy],
                           "texte": sc.get("ecran") or "FLASH SPÉCIAL"})
             extra.append(_char(f"{pre}_pres", [cx, cy + 0.5], 0, rnd, ["sourire_pro", "parle"]))
-            z, d, cz, lens = CADRE["plateau_tv"]
-            keys = _push(cx, cy, z, d, cz, lens, dx=0.0)
+            parle("pres", "sourire_pro")
+            vues = [_vue(cx, cy, 2.0, 0, 7.2, 2.4, 30), _portrait(cx, cy + 0.5, -14, 3.9, 36)]
         elif arg == "ecole":
             extra.append({"type": "tableau", "id": f"{pre}_tab", "at": [cx, cy + 3.0],
                           "lignes": [x for x in [sc.get("ecran")] if x] or ["LEÇON DU JOUR"]})
             extra.append({"type": "crowd", "id": f"{pre}_eleves", "at": [cx, cy - 1.2], "count": 6, "cols": 3,
-                          "dx": 1.7, "dy": 1.6, "rot": 180, "faces": [visage or "blase"], "seed": k + 7})
-            keys, lens = [{"t": 0, "loc": [cx + 0.4, cy - 6.4, 5.2], "look": [cx, cy + 3, 2.6], "lens": 28},
-                          {"t": 1, "loc": [cx + 0.2, cy - 5.0, 4.7], "look": [cx, cy + 3, 2.6], "lens": 28}], 28
+                          "dx": 1.7, "dy": 1.6, "rot": 0, "faces": [visage or "blase"], "seed": k + 7})
+            joue("eleves", reaction(visage or "blase"), at=0.15)
+            vues = [_vue(cx, cy + 1.0, 1.9, 4, 7.6, 3.3, 27), _portrait(cx - 1.7, cy - 1.2, -12, 3.7, 36, haut=0.2),
+                    _portrait(cx + 1.7, cy - 1.2, 14, 3.7, 36, haut=0.2)]
         elif arg == "chantier":
             extra.append({"type": "travaux", "id": f"{pre}_trav", "at": [cx, cy + 1], "texte": sc.get("ecran") or "TRAVAUX"})
             for i in range(3):
-                figurant(i, cx + (i - 1) * 2.2, cy + 3.2, rot=0, faces=[visage or "fatigue"], shirt="#FF6A13")
-            keys, lens = _push(cx, cy + 1.5, 1.6, 8.0, 2.4, 30), 30
+                figurant(i, cx + (i - 1) * 2.0, cy + 2.6, rot=0, faces=[visage or "fatigue"], shirt="#FF6A13")
+            vues = [_vue(cx, cy + 1.2, 1.7, 0, 7.6, 2.4, 29), _portrait(cx, cy + 2.6, -16, 4.6, 34, h=1.9)]
+        elif arg == "reveillon":     # la table du réveillon : quatre convives face caméra, dinde, sapin
+            extra.append({"type": "salon", "id": f"{pre}_salon", "at": [cx, cy + 0.4], "piece": "noel"})
+            extra.append({"type": "table_noel", "id": f"{pre}_table", "at": [cx, cy]})
+            conv = [("petit_fils", -1.6), ("gendre", -0.5), ("mamie", 0.55), ("tonton", 1.65)]
+            fv = {"mamie": sc.get("visage_mamie") or "blase"}
+            for i, (q, x) in enumerate(conv):
+                f_ = fv.get(q) or visage or ("fier", "sourire_pro", "blase", "colere")[i]
+                extra.append(_char(f"{pre}_{q}", [cx + x, cy + 1.3 + (0.55 if i % 2 else 0)], 0, rnd,
+                                   list(dict.fromkeys([f_, "parle"])), **QUI[q]))
+                if q != "mamie":
+                    parle(q, f_, at=round(0.05 + 0.12 * i, 2), until=0.95)
+                    joue(q, ("point", "arms_up", None, "shake")[i], at=0.1 + 0.08 * i)
+            joue("mamie", "look_l", at=0.3, until=0.8)
+            vues = [_vue(cx, cy + 1.0, 1.55, 0, 7.2, 3.0, 29, d2=6.3),
+                    _portrait(cx + 0.55, cy + 1.3, 6, 3.7, 38, h=2.6),
+                    _vue(cx, cy + 1.2, 1.9, -30, 5.4, 2.5, 30, az2=-14, d2=4.9)]
         else:                       # rue / place : la ville habitée
-            extra.append({"type": "crowd", "id": f"{pre}_foule", "at": [cx, cy + 1.0], "count": 14, "cols": 5,
-                          "dx": 2.3, "dy": 2.4, "rot": 0, "faces": [visage or rnd.choice(["blase", "content"])],
-                          "hand_up_ratio": 0.2, "seed": k + 9})
+            extra.append({"type": "crowd", "id": f"{pre}_foule", "at": [cx, cy + 0.6], "count": 14, "cols": 5,
+                          "dx": 1.7, "dy": 2.0, "rot": 0, "faces": [visage or rnd.choice(["blase", "content"])],
+                          "hand_up_ratio": 0.15, "seed": k + 9})
             if arg == "place":
-                extra.append({"type": "fountain", "id": f"{pre}_fontaine", "at": [cx + 5, cy + 8]})
-            for i in range(2):
-                extra.append({"type": "car", "id": f"{pre}_car{i}", "at": [cx + (-7 if i else 7), cy + 4 + 3 * i],
-                              "rot": 90, "color": rnd.choice(["#EF233C", "#1649FF", "#F2B134", "#FFFFFF"])})
-            deco_fond(4)
-            keys, lens = _push(cx, cy + 1.5, 1.7, 8.5, 2.9, 30, dx=1.5), 30
-        dof = False
+                extra.append({"type": "fountain", "id": f"{pre}_fontaine", "at": [cx + 4.5, cy + 9]})
+            for i in range(2):      # deux voitures traversent devant et derrière la foule
+                s_ = -1 if i else 1
+                y = cy + (-1.9 if i == 0 else 7.5)
+                extra.append({"type": "car", "id": f"{pre}_car{i}", "at": [cx - s_ * 9, y], "rot": 90 * s_,
+                              "color": rnd.choice(["#EF233C", "#1649FF", "#F2B134", "#FFFFFF"])})
+                events.append({"type": "move", "target": f"{pre}_car{i}", "to": [cx + s_ * 11, y, 0], "shot": sid,
+                               "at": 0.0, "dur": 2.4 + i, "muet": True, "interp": "LINEAR"})
+            joue("foule", sc.get("geste") or reaction(visage or "blase"), at=0.2)
+            fond(3)
+            vues = [_vue(cx, cy + 1.5, 1.6, 14, 8.6, 3.4, 29, az2=6, d2=7.6),
+                    _portrait(cx, cy + 0.6, -10, 4.2, 36, haut=0.2),
+                    _vue(cx - 0.6, cy + 1.6, 2.1, -30, 6.4, 1.2, 28, az2=-20)]
     elif kind in ("maire", "rival"):
         ville = (sc.get("rival") or ctx.get("rival") or city) if kind == "rival" else city
         md = dict(MAYORS.get(ville) or MAYORS[city])
-        md["faces"] = list(dict.fromkeys(([visage] if visage else []) + md["faces"]))
-        extra.append({"type": "tribune", "id": f"{pre}_pupitre", "at": [cx, cy + 0.9], "scale": 1.25,
-                      "color": "#1649FF" if kind == "maire" else "#5A1E2C",
-                      "label": "MAIRE" if kind == "maire" else "VILLE D'À CÔTÉ"})
-        extra.append({"type": "char", "id": f"{pre}_maire", "at": [cx, cy + 2.0], "rot": 0, **md})
-        extra.append(affiche(ville if ville in MAYORS else city, f"{pre}_aff", [cx - 1.8, cy + 9.0]))
-        deco_fond(3)
-        keys, lens = _push(cx, cy + 2.0, 3.0, 4.3, 2.6, 38, dx=0.5), 38
-        events.append({"type": "talk", "target": f"{pre}_maire", "rest": md["faces"][0], "open": "parle",
-                       "shot": sid, "at": 0.05, "until": 0.9})
+        md["faces"] = list(dict.fromkeys(([visage] if visage else []) + md["faces"] + ["parle"]))
+        geant = effet == "geant"
+        e = 2.6 if geant else 1.0
+        my = cy + (3.2 if geant else 2.0)
+        extra.append({"type": "char", "id": f"{pre}_maire", "at": [cx, my], "rot": 0, **md, "scale": md.get("scale", 1.0) * e})
+        if geant:                   # le maire est devenu plus haut que les maisons : la foule court à ses pieds
+            extra.append({"type": "crowd", "id": f"{pre}_foule", "at": [cx, cy - 1.0], "count": 8, "cols": 4, "dx": 1.7,
+                          "dy": 1.6, "rot": 0, "faces": ["choque"], "seed": k + 3})
+            events.append({"type": "gesture", "target": f"{pre}_foule", "kind": "panic", "shot": sid, "at": 0.0, "until": 1.0})
+        elif sc.get("vide"):        # la tribune sans personne (« plus de maire »)
+            extra.pop()
+            extra.append({"type": "tribune", "id": f"{pre}_pupitre", "at": [cx, cy + 0.9], "scale": 1.25,
+                          "color": "#1649FF", "label": "MAIRE ?"})
+        else:
+            extra.append({"type": "tribune", "id": f"{pre}_pupitre", "at": [cx, cy + 0.9], "scale": 1.25,
+                          "color": "#1649FF" if kind == "maire" else "#5A1E2C",
+                          "label": "MAIRE" if kind == "maire" else "VILLE D'À CÔTÉ"})
+        if not dedans:
+            extra.append(affiche(ville if ville in MAYORS else city, f"{pre}_aff", [cx - 1.8, cy + 9.0]))
+        fond(3)
+        if not sc.get("vide"):
+            parle("maire", md["faces"][0], until=0.92)
+            joue("maire", sc.get("geste") or rnd.choice(["point", "arms_up", "cross_arms"]), at=0.25, until=0.75)
+        ms = md.get("scale", 1.0) * e
+        if geant:
+            vues = [_vue(cx, my, 2.9, 10, 11.5, 1.2, 25, az2=4, d2=9.6), _vue(cx, my, 4.6, -20, 9.0, 1.0, 28, az2=-10)]
+        else:
+            vues = [_portrait(cx, cy + 2.0, 8, 5.4, 37, haut=0.16, ech=ms, az2=3),
+                    _portrait(cx, cy + 2.0, -26, 4.1, 38, h=2.0, haut=0.2, ech=ms, az2=-18),
+                    _portrait(cx, cy + 2.0, 20, 3.5, 40, h=2.6, haut=0.18, ech=ms, az2=12)]
         if kind == "rival":
             badges.append({"text": sc.get("badge") or "PENDANT CE TEMPS, LA VILLE D'À CÔTÉ", "shot": sid})
     elif kind == "foule":
+        fx = visage or rnd.choice(["colere", "choque", "content"])
         extra.append({"type": "crowd", "id": f"{pre}_foule", "at": [cx, cy], "count": 18, "cols": 6,
-                      "dx": 1.8, "dy": 1.9, "rot": 0, "hold": "pancarte" if sc.get("ecran") else None,
+                      "dx": 1.35, "dy": 1.7, "rot": 0, "hold": "pancarte" if sc.get("ecran") else None,
                       "hold_ratio": 0.5, "sign_texts": [sc["ecran"]] if sc.get("ecran") else None,
-                      "faces": [visage or rnd.choice(["colere", "choque", "content"])], "hand_up_ratio": 0.35,
-                      "seed": k + 11})
-        deco_fond(4)
-        keys, lens, dof = [{"t": 0, "loc": [cx + 2.5, cy - 9.5, 3.8], "look": [cx, cy + 2, 2.0], "lens": 30},
-                           {"t": 1, "loc": [cx + 1.5, cy - 7.8, 3.3], "look": [cx, cy + 2, 2.1], "lens": 30}], 30, False
+                      "faces": [fx], "hand_up_ratio": 0.3, "seed": k + 11})
+        joue("foule", sc.get("geste") or reaction(fx), at=0.05, until=0.98)
+        fond(4)
+        dof = False
+        vues = [_vue(cx, cy + 1.6, 1.8, 18, 8.8, 4.2, 29, az2=8, d2=7.2, h2=3.2),
+                _portrait(cx - 0.7, cy, -8, 4.0, 36, haut=0.18),
+                _vue(cx, cy + 1.5, 2.4, -24, 6.6, 1.0, 28, az2=-14)]
     elif kind == "ville":
-        keys = [{"t": 0, "loc": [10, -40, 14], "look": [0, -10, 3]},
-                {"t": 1, "loc": [12, -62, 46], "look": [0, -5, 2]}]
-        lens, dof = 24, False
-    else:                           # perso : un habitant en gros plan, deux autres derrière (profondeur)
-        extra.append(_char(f"{pre}_hero", [cx, cy], 0, rnd, list(dict.fromkeys([visage or "choque", "blase"])),
-                           **look))
-        figurant(0, cx - 2.4, cy + 2.6, rot=15, faces=[rnd.choice(["blase", "content", "neutre"])])
-        figurant(1, cx + 2.6, cy + 2.2, rot=-20, faces=[rnd.choice(["blase", "fier", "choque"])])
-        deco_fond(3)
-        keys, lens = _push(cx, cy, 2.6, 4.4, 2.7, 40, dx=0.4), 40
+        vues = [{"keys": [{"t": 0, "loc": [10, -40, 14], "look": [0, -10, 3]},
+                          {"t": 1, "loc": [12, -62, 46], "look": [0, -5, 2]}], "lens": 24}]
+        dof = False
+    else:                           # perso : un habitant, deux autres derrière (profondeur)
+        q = sc.get("qui")
+        look = dict(QUI.get(q) or ctx.get("hero_look") or {})
+        f_ = visage or "choque"
+        extra.append(_char(f"{pre}_hero", [cx, cy], 0, rnd, list(dict.fromkeys([f_, "parle"])), **look))
+        ech = look.get("scale", 1.0)
+        entre = sc.get("entre")
+        if entre in ("gauche", "droite"):      # il arrive dans le champ, en marchant (ou en courant s'il est choqué)
+            events.append({"type": "walk", "target": f"{pre}_hero", "shot": sid, "at": 0.0,
+                           "from": [-3.4 if entre == "gauche" else 3.4, 0.4], "dur": 0.75, "run": True})
+        if sc.get("bulle"):
+            parle("hero", f_, at=0.3 if entre else 0.08, until=0.92)
+        joue("hero", sc.get("geste") or reaction(f_), at=0.42 if entre else 0.18, until=0.88)
+        if not sc.get("seul"):
+            figurant(0, cx - 1.75, cy + 2.2, rot=22, faces=[rnd.choice(["blase", "content", "neutre"])])
+            figurant(1, cx + 1.85, cy + 2.0, rot=-24, faces=[rnd.choice(["blase", "fier", "choque"])])
+        fond(3)
+        vues = [_portrait(cx, cy, 6, 4.9, 38, ech=ech, az2=2),
+                _portrait(cx, cy, -18, 3.4, 40, haut=0.16, ech=ech, az2=-10),
+                _portrait(cx, cy, 24, 4.0, 38, h=2.0, haut=0.2, ech=ech, az2=15)]
+    # ------------------------------------------------------------------ effets (énormes, sans explosion)
+    premiere = not shots
+    if effet == "tombe" and principal:
+        events[:] = [e for e in events if not (e["type"] == "drop" and e["target"] == principal)]
+        events.append({"type": "drop", "target": principal, "shot": sid, "at": 0.0, "height": 6.0 if premiere else 9.0,
+                       "dur": 0.42, "lourd": True})
+        for e in events:            # l'impact : tout le monde sursaute
+            if e.get("shot") == sid and e["type"] == "gesture" and f"{pre}_f" in e["target"]:
+                e.update(kind="panic", at=0.0, until=0.6)
+        for v in vues[:1]:
+            v["shake"] = 1.6
+    elif effet == "envol" and principal:
+        events.append({"type": "move", "target": principal, "to": [cx + 0.6, cy + 1.0, 16.0], "shot": sid, "at": 0.55, "dur": 0.9})
+    elif effet == "pluie":
+        genres = {"cartes": ((0.5, 0.75), ["#EF233C", "#1649FF", "#FFFDF7", "#F2B134"]),
+                  "bulletins": ((0.42, 0.6), ["#FFFDF7", "#F4F1E8"]), "billets": ((0.75, 0.36), ["#5FA36A", "#7BC47F"]),
+                  "papiers": ((0.45, 0.62), ["#FFFDF7", "#DDE6F0", "#F4E9CF"])}
+        t_, c_ = genres.get(effet_arg, genres["papiers"])
+        events.append({"type": "pluie", "pos": [cx, cy], "shot": sid, "at": 0.0, "n": 70, "taille": list(t_), "couleurs": c_,
+                       "seed": k + 2})
+    elif effet == "confettis":
+        events.append({"type": "confettis", "pos": [cx, cy + 0.5], "shot": sid, "at": 0.08, "seed": k + 3, "n": 90})
+    elif effet == "course":         # la foule traverse le cadre en courant, dès la première image
+        extra.append({"type": "crowd", "id": f"{pre}_course", "at": [cx + 5.5, cy - 1.3], "count": 8, "cols": 4, "dx": 1.5,
+                      "dy": 1.2, "rot": 0, "faces": ["choque"], "seed": k + 13})
+        events.append({"type": "walk", "target": f"{pre}_course", "shot": sid, "at": 0.0, "by": [-15, 0], "dur": 3.2, "run": True})
+        events.append({"type": "gesture", "target": f"{pre}_course", "kind": "arms_up", "shot": sid, "at": 0.0, "until": 1.0})
     if sc.get("bulle"):
-        bubbles.append({"text": str(sc["bulle"])[:40], "shot": sid, "at": 0.12, "until": 0.98, "x": 540, "y": 400,
-                        "tail": [540, 560]})
+        bubbles.append({"text": str(sc["bulle"])[:40], "shot": sid, "at": 0.1, "until": 0.99, "x": 540, "y": 400,
+                        "tail": [540, 545]})
     if sc.get("badge") and kind not in ("fait", "rival"):
         badges.append({"text": sc["badge"], "shot": sid})
     for x in extra[n_avant:]:       # ce décor n'existe que pendant ce plan (emplacements partagés entre scènes)
         x["seul_plan"] = sid
-    shots.append({"id": sid, "narration_ids": list(sc.get("narration_ids") or []), "keys": keys, "lens": lens,
-                  "lead_in": 0.08 if shots else 0.05, "tail": 0.12, "dof": dof, "fstop": 2.8,
-                  "comic_action": sc.get("comic_action", ""),
-                  "cadre_voulu": kind in ("fait", "objet"), "image": kind})   # l'objet remplit l'image exprès : pas de recadrage auto
+    n = nb_angles(int(sc.get("mots") or 9), len(vues))
+    if sc.get("bulle") and kind == "perso" and n > 1:      # la réplique se lit : au plus deux angles, le serré ensuite
+        n = 2
+    vues = vues[:n]
+    for v in vues:
+        v.update(dof=v.get("dof", dof), fstop=2.8)
+    shot = {"id": sid, "narration_ids": list(sc.get("narration_ids") or []), "keys": vues[0]["keys"],
+            "lens": vues[0]["lens"], "lead_in": 0.08 if shots else 0.05, "tail": 0.12, "dof": dof, "fstop": 2.8,
+            "comic_action": sc.get("comic_action", ""), "effet": effet or None,
+            "cadre_voulu": kind in ("fait", "objet") or bool(dedans), "image": kind}   # remplit l'image exprès
+    if n > 1 or vues[0].get("shake"):
+        shot["plans"] = [{"a": round(i / n, 4), "b": round((i + 1) / n, 4), **v} for i, v in enumerate(vues)]
+    shots.append(shot)

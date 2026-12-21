@@ -565,7 +565,7 @@ def plan(script: dict) -> dict:
     histoire = bool(script.get("format_histoire"))     # format histoire (20/12) : un plan = ce que dit la voix
     badges = []
     ctx_h = {"city": city, "rnd": rnd, "extra": extra, "events": events, "bubbles": bubbles, "badges": badges,
-             "shots": shots, "hero_look": hero_look, "rival": script.get("rival")}
+             "shots": shots, "hero_look": hero_look, "rival": script.get("rival"), "decor": script.get("decor")}
     for k, sc in enumerate(script["scenes"]):
         is_cta = k == n_sc - 1
         spot = SPOTS[k % len(SPOTS)]
@@ -577,6 +577,7 @@ def plan(script: dict) -> dict:
         text_all = " ".join(segs[n]["text"] for n in sc["narration_ids"] if n in segs)
         if histoire:
             from . import histoire as H
+            sc["mots"] = len(text_all.split())          # la durée de la réplique décide du nombre d'angles
             H.scene(ctx_h, sc, k, cx, cy)
             ca = sc.get("carte")
             if isinstance(ca, dict) and ca.get("type") in CARTES and ca.get("texte"):

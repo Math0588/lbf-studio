@@ -1044,7 +1044,12 @@ def bruitages(ep: dict, tl: dict) -> list:
                 genre = "foule_" + genre
             out.append([round(t0, 3), genre])
         elif ev.get("type") == "move":
-            out.append([round(t0, 3), "envol"])
+            if not ev.get("muet"):
+                out.append([round(t0, 3), "envol"])
+        elif ev.get("type") == "drop" and ev.get("lourd"):
+            out.append([round(max(0.0, t0 + float(ev.get("dur", 0.4)) - 0.28), 3), "chute"])
+        elif ev.get("type") == "pluie":
+            out.append([round(t0 + 0.15, 3), "froissement"])
         elif ev.get("type") == "confettis":
             out.append([round(t0, 3), "confettis"])
         elif ev.get("type") == "turn":

@@ -24,13 +24,14 @@ sys.path.insert(0, ".")
 from lbf import auteur, editorial, histoire, planner_v2, viral_lint  # noqa: E402
 
 TRAMES = {"panne", "duel", "journal", "journee", "promesse", "avant_apres", "vote", "enquete", "chantier", "visite"}
-FINS = {"question", "rappel", "a_suivre", "retournement", "image", "explosion"}
+FINS = {"question", "rappel", "a_suivre", "retournement", "image", "boucle"}      # plus d'explosion (21/12)
 
 
 def H(texte, image="perso", bulle=None, badge=None, fait=None, panneau=None, params=None, visage=None, ecran=None,
-      qui=None, carte=None):
+      qui=None, carte=None, effet=None, geste=None, entre=None, seul=None, vide=None, decor=None):
     return {"texte": texte, "image": image, "bulle": bulle, "badge": badge, "fait": fait, "panneau": panneau,
-            "params": params, "visage": visage, "ecran": ecran, "qui": qui, "carte": carte}
+            "params": params, "visage": visage, "ecran": ecran, "qui": qui, "carte": carte, "effet": effet, "geste": geste,
+            "entre": entre, "seul": seul, "vide": vide, "decor": decor}
 
 
 _PRIS: set = set()
@@ -66,10 +67,13 @@ def variete(e: dict, sid: str, banque: list[dict]) -> tuple[list[str], list[str]
         err.append(f"fin inconnue « {e.get('fin')} » ({', '.join(sorted(FINS))})")
     elif any(s.get("fin") == e["fin"] for s in der):
         err.append(f"fin « {e['fin']} » déjà utilisée dans les 2 derniers épisodes")
-    if e.get("fin") == "explosion" and any(s.get("fin") == "explosion" for s in autres[-7:]):
-        err.append("explosion : au plus une fin sur 8 (le propriétaire : « ya tjrs un truc qui explose »)")
-    if re.search(r"explos|boum", " ".join(ln["texte"] for ln in e["lignes"]), re.I) and e.get("fin") != "explosion":
-        err.append("le texte parle d'explosion alors que la fin n'est pas « explosion »")
+    if re.search(r"explos|boum\b", " ".join(ln["texte"] for ln in e["lignes"]), re.I):
+        err.append("aucune explosion, ni à l'image ni dans le texte (demande du propriétaire, 21/12)")
+    ouv = (e["lignes"][0].get("effet") or "").split(":")[0]
+    if not ouv:
+        err.append("1re réplique sans « effet » : il doit se passer quelque chose d'énorme à l'écran avant 2 s")
+    elif any(((s.get("scenes") or [{}])[0].get("effet") or "").split(":")[0] == ouv for s in autres[-1:]):
+        err.append(f"ouverture « {ouv} » déjà utilisée dans l'épisode précédent : en choisir une autre")
     imgs = {ln["image"] for ln in e["lignes"] if ln["image"].startswith(("objet:", "lieu:"))}
     if der:
         prev = {sc.get("image") for sc in der[-1].get("scenes", []) if str(sc.get("image", "")).startswith(("objet:", "lieu:"))}
@@ -99,9 +103,18 @@ def build(e: dict, banque: list[dict]) -> tuple[dict, list, list]:
               "onscreen_text": "", "comic_action": n["text"], "expected_result": "", "actions": [], "gags": []}
         if not histoire.valide(ln["image"]):
             err.append(f"réplique {i + 1} : image inconnue « {ln['image']} »")
-        for k in ("bulle", "badge", "visage", "ecran", "qui"):
+        for k in ("bulle", "badge", "visage", "ecran", "qui", "effet", "geste", "entre", "decor"):
             if ln.get(k):
                 sc[k] = str(ln[k]).strip()
+        for k in ("seul", "vide"):
+            if ln.get(k):
+                sc[k] = True
+        for k, connus in (("geste", histoire.GESTES), ("effet", histoire.EFFETS), ("entre", {"gauche", "droite"}),
+                          ("decor", histoire.DECORS)):
+            if sc.get(k) and sc[k].split(":")[0] not in connus:
+                err.append(f"réplique {i + 1} : {k} inconnu « {sc[k]} » ({', '.join(sorted(connus))})")
+        if sc.get("qui") and sc["qui"] != "maire" and sc["qui"] not in histoire.QUI:
+            err.append(f"réplique {i + 1} : personnage inconnu « {sc['qui']} » ({', '.join(sorted(histoire.QUI))})")
         if ln.get("visage") and ln["visage"] not in planner_v2.VISAGES:
             err.append(f"réplique {i + 1} : visage inconnu « {ln['visage']} » ({sorted(planner_v2.VISAGES)})")
         if ln.get("params"):
@@ -141,7 +154,8 @@ def build(e: dict, banque: list[dict]) -> tuple[dict, list, list]:
          "format_histoire": True, "format_court": False, "auteur": "claude",
          "title_cover": str(e["titre"])[:40], "situation": e.get("situation", ""), "mot_gag": e.get("mot_gag", ""),
          "serie": e.get("serie") or city, "partie": e.get("partie"), "trame": e.get("trame"), "fin": e.get("fin"),
-         "rival": e.get("rival"), "question": e.get("question"),
+         "rival": e.get("rival"), "question": e.get("question"), "decor": e.get("decor"),
+         "partage": e.get("partage"),
          "reperes": [{"texte": faits[k].get("repere") or faits[k]["fait"],
                       "source": re.sub(r"^https?://(www\.)?([^/]+).*$", r"\2", faits[k]["source"])} for k in used],
          "heros": {"prenom": "Enzo", "age": 14}, "buzz": {"fait": claims[0]["text"] if claims else ""},

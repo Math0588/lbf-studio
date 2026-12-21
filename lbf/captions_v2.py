@@ -151,7 +151,7 @@ def build(ep: dict, timeline: dict, out_path: Path) -> dict:
     ev, stats = [], []
     for seg in timeline["segments"]:
         s = segs[seg["id"]]
-        cards = phrase_cards(s["text"]) if ep.get("format_court") else word_cards(s["text"])
+        cards = phrase_cards(s["text"]) if ep.get("format_court") or ep.get("format_histoire") else word_cards(s["text"])
         t, dur = seg["start"], seg["end"] - seg["start"]
         while len(cards) > 1:            # voix rapide : chaque carton reste au moins 0,2 s (lisible, sans clignoter)
             tot = sum(_weight(c) for c in cards) or 1
@@ -234,7 +234,22 @@ def build(ep: dict, timeline: dict, out_path: Path) -> dict:
         if ec.get("sub"):
             ev.append((6, "EndSub", a + 0.1, e, "{\\an5\\pos(540,%d)\\fad(120,0)}" % y_sub + ec["sub"]))
     ho = ep.get("hook_overlay")
-    if ho:  # accroche choc écrite, visible dès la 1re image (le son est souvent coupé au départ)
+    if ho and ho.get("net"):   # format histoire : grandes lettres contourées, sans cartouche (l'image reste visible)
+        ws = ho["text"].upper().split()
+        lignes = [" ".join(ws)]
+        if len(lignes[0]) > 12 and len(ws) > 1:
+            cut = min(range(1, len(ws)), key=lambda i: abs(len(" ".join(ws[:i])) - len(" ".join(ws[i:]))))
+            lignes = [" ".join(ws[:cut]), " ".join(ws[cut:])]
+        kh = min(185, int(100 * 940 / max(1, max(text_width(x) for x in lignes) * 72 / 60)))
+        pas_l = 72 * kh // 100 + 14
+        y0 = 330 - (len(lignes) - 1) * pas_l // 2
+        for i, ln in enumerate(lignes):
+            col = "" if i == 0 and len(lignes) > 1 else "{\\c" + YEL + "}"
+            t0 = 0.12 * i
+            ev.append((7, "HookNet", t0, ho.get("until", 2.4),
+                       "{\\an5\\pos(540,%d)\\fscx%d\\fscy%d\\t(0,110,\\fscx%d\\fscy%d)\\t(110,190,\\fscx%d\\fscy%d)\\fad(0,120)}"
+                       % (y0 + i * pas_l, kh * 72 // 100, kh * 72 // 100, kh * 106 // 100, kh * 106 // 100, kh, kh) + col + ln))
+    elif ho:  # accroche choc écrite, visible dès la 1re image (le son est souvent coupé au départ)
         txt = ho["text"].upper()
         if ho.get("big") and " " in txt:       # format court : « SI DURIF / ÉTAIT MAIRE » en très gros, 2 lignes
             ws = txt.split()
@@ -294,6 +309,7 @@ def build(ep: dict, timeline: dict, out_path: Path) -> dict:
         f"Style: StampOut,{FONT_NAME},58,{RED},{RED},{RED},&H00000000,0,0,0,0,100,100,1,0,3,20,0,5,0,0,0,1",
         f"Style: StampIn,{FONT_NAME},58,{RED},{RED},&H00F7FDFF,&H00000000,0,0,0,0,100,100,1,0,3,13,0,5,0,0,0,1",
         f"Style: Hook,{FONT_NAME},64,&H00FFFFFF,&H00FFFFFF,{RED},&H00000000,0,0,0,0,100,100,1,0,3,22,0,5,40,40,0,1",
+        f"Style: HookNet,{FONT_NAME},72,&H00FFFFFF,&H00FFFFFF,&H00000000,&H78000000,0,0,0,0,100,100,1,0,1,8,5,5,20,20,0,1",
         f"Style: HookTag,{FONT_NAME},64,&H00111111,&H00111111,{YEL},&H00000000,0,0,0,0,100,100,1,0,3,18,0,5,40,40,0,1",
         f"Style: Bubble,{FONT_NAME},66,&H00111111,&H00111111,&H00FFFFFF,&H00000000,0,0,0,0,100,100,0,0,3,26,0,5,0,0,0,1",
         f"Style: Draw,{FONT_NAME},20,&H00FFFFFF,&H00FFFFFF,&H00FFFFFF,&H00000000,0,0,0,0,100,100,0,0,1,0,0,7,0,0,0,1",
