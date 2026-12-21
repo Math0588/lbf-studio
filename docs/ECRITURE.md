@@ -17,12 +17,25 @@ Contrôle : `python -m tools.ecrire_histoire <lot>` puis `--write`. Lots nommés
 6. Jamais deux phrases de suite qui ferment une question sans en ouvrir une autre.
 7. Le fou rire vient du sérieux : la voix raconte l'absurde comme un journal télévisé.
 
+## Le ton (demande du propriétaire, 22/12 : « beaucoup plus provocateur, beaucoup plus drôle, des gros mots »)
+Modèle : `content/scripts/claude/histoire_2026-12-21c.py`.
+- **Partir d'un cliché que tous les Français reconnaissent** (on râle, « c'était mieux avant », chocolatine, la raclette, la
+  paperasse, l'apéro, les travaux, le beau-frère…) et l'appliquer au pied de la lettre dans la ville d'un politicien, jusqu'au délire.
+- **Gros mots** : 2 à 5 par épisode, sur la chute ou dans une bulle, jamais deux de suite : bordel, putain, merde, fait chier,
+  connerie, chiottes, déconner. La voix les dit en clair ; l'écran masque une lettre tout seul (sauf dans les `params` d'un objet et
+  `ecran` : écrire « P*tain »). **Jamais d'insulte adressée à une vraie personne**, ni à un groupe.
+- **Le politicien prend cher sur la politique** : son score, ses discours trop longs, son compromis dont personne ne veut, son micro
+  qu'il ne partage pas. Une vacherie nette par épisode, appuyée sur un vrai fait affiché.
+- Phrases courtes, sans adjectif, sans explication. Le mot drôle en dernier. Après une énormité, trois mots secs (« On a évacué la rame. »).
+- `badge` = compteur ou jour (« + 4 MILLIARDS € », « MERCREDI : 1780 ») : l'histoire se suit sans le son.
+- La question finale met les gens dos à dos (« Et toi, tu dis pain au chocolat… ou tu dis une connerie ? »).
+
 ## Mise en scène (le montage fait 2 à 3 angles par réplique tout seul)
 - La **1re réplique a toujours un `effet`**, différent de l'épisode d'avant : `tombe` (l'objet s'écrase au sol),
   `pluie:cartes|bulletins|billets|papiers`, `envol` (l'objet s'envole), `geant` (le maire géant), `course` (la foule traverse),
   `confettis`. L'effet montre l'idée de l'épisode, il n'est jamais gratuit.
 - `decor` de l'épisode : `noel` (salon, sapin) ou `mairie` (salle, drapeaux) ; rien = la rue. Par réplique : `decor=""`.
-- `qui` : mamie, papi, petit_fils, tonton, gendre, tante, boulanger, facteur, agent, comptable, eleve, touriste.
+- `qui` : mamie, papi, petit_fils, tonton, gendre, tante, boulanger, facteur, agent, comptable, eleve, touriste, breton.
 - `geste` : ce que fait le personnage (point, shrug, arms_up, wave, lean, bow, cross_arms, cheer, shake, panic…).
   `entre="gauche|droite"` : il arrive en marchant. `seul=True` : personne derrière. `vide=True` : tribune sans maire.
 - `partage` : à qui l'envoyer, ≤ 30 signes (« ta mamie », « l'indécis du groupe ») : affiché à la fin et dans la légende.
@@ -46,7 +59,7 @@ aérien, plutôt la fin) · `objet:<nom>` · `lieu:<nom>`.
   plateau_tv, tableau (lignes), telephone (lignes ≤ 12 signes), caddie (prix), trophee (texte), micro, travaux (texte),
   gateau (texte), dinde (texte), cartes (titre, nom, visage), vaisselle, feu (etat rouge/orange/vert/eteint),
   panneaux (textes, 3 au plus), addition (titre, lignes ≤ 4, total),
-  bureau (cale=True : un papier sous le pied ; sinon il penche), caddie aussi avec voisins=3 (des habitants dedans).
+  viennoiserie (texte), fromage (texte, barbele=True), bureau (cale=True : un papier sous le pied ; sinon il penche), caddie aussi avec voisins=3 (des habitants dedans).
 - Lieux : rue, boulangerie, guichet (`ecran=` sur la façade, longue file), assemblee, plateau_tv (`ecran=`), ecole (`ecran=` au tableau), chantier, place,
   reveillon (la famille à table).
 - Au moins 3 objets ou lieux différents ; jamais la même image 3 fois de suite. Choisis l'objet qui ILLUSTRE la

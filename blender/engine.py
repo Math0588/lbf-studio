@@ -1075,6 +1075,9 @@ def p_char(p, parent=None):
             hip.rotation_euler.x = math.radians(-80)
         legs.append(hip)
     box(f"{pid}_torso", (1.0, 0.5, 1.0), (0, 0, 1.5), shirt, r, bevel=0.02)
+    if p.get("rayures"):                          # marinière
+        for i in range(4):
+            box(f"{pid}_ray{i}", (1.012, 0.512, 0.1), (0, 0, 1.14 + i * 0.23), mat(p["rayures"], 0.5), r)
     if p.get("tee") and tenue != "cravate":  # t-shirt de la boutique porté par le personnage (placement produit)
         lines = p["tee"].get("lines", [])
         ink = p["tee"].get("ink", "#FFFDF7")

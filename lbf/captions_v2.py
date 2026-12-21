@@ -2,6 +2,7 @@
 étiquettes rouges inclinées, bulles de dialogue, carte de fin « ABONNE-TOI », teaser « Partie 2 »."""
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 from .subtitles import FONT_NAME, H, W, _fmt, text_width
@@ -151,6 +152,19 @@ def _shot_time(timeline, shot, at):
     return sh["start"] + at * sh["dur"]
 
 
+_GROS = [(re.compile(r"\b(p)u(tain)", re.I), r"\1*\2"), (re.compile(r"\b(m)e(rd)", re.I), r"\1*\2"),
+         (re.compile(r"\b(ch)i(er|ott|e\b)", re.I), r"\1*\2"), (re.compile(r"\b(c)o(nn)", re.I), r"\1*\2"),
+         (re.compile(r"\b(c)o(ns?\b)", re.I), r"\1*\2")]
+
+
+def masque(txt: str) -> str:
+    """Gros mots : dits en clair par la voix, une lettre masquée à l'écran (« P*TAIN ») pour ne pas brider la portée."""
+    txt = re.sub(r"\b(conn(?:aître|ais|aît|u|ect|aiss)\w*)", lambda m: m.group(0).replace("o", "\u0001", 1), txt, flags=re.I)
+    for rx, r_ in _GROS:
+        txt = rx.sub(r_, txt)
+    return txt.replace("\u0001", "o")
+
+
 def build(ep: dict, timeline: dict, out_path: Path) -> dict:
     segs = {s["id"]: s for s in ep["narration_segments"]}
     ev, stats = [], []
@@ -172,7 +186,7 @@ def build(ep: dict, timeline: dict, out_path: Path) -> dict:
         gag_words = set(_plain(ep.get("mot_gag") or "").replace("«", "").replace("»", "").split())
         for c in cards:
             d = dur * _weight(c) / tot
-            txt = c.upper().rstrip(",;")
+            txt = masque(c).upper().rstrip(",;")
             col = "{\\c" + RED + "}" if any(a in c.lower() for a in acc) else ""
             if gag_words and set(_plain(c).strip(",.:;!?…").split()) & gag_words:
                 col = "{\\c" + GREEN + "}"
@@ -199,7 +213,7 @@ def build(ep: dict, timeline: dict, out_path: Path) -> dict:
         tx, ty = bu.get("tail", [x - 40, y + 95])
         ev.append((4, "Draw", a, b, "{\\an7\\pos(0,0)\\p1\\c&HFFFFFF&\\fad(80,0)}m %d %d l %d %d %d %d" %
                    (tx - 26, y + 30, tx + 30, y + 30, tx - 12, ty)))
-        words, lines_b = bu["text"].upper().split(), [""]
+        words, lines_b = masque(bu["text"]).upper().split(), [""]
         for w_ in words:                       # bulle sur plusieurs lignes : jamais coupée au bord de l'image
             if lines_b[-1] and len(lines_b[-1]) + 1 + len(w_) > 18:
                 lines_b.append(w_)

@@ -459,6 +459,58 @@ def o_bureau(p, E):
         E.cyl(pid + "_fl", 0.3, 0.55, (1.65, -1.0, 1.0), E.mat("#EF233C", 0.4, 0.8), r, rot=(180, 0, 0), r2=0.02)
 
 
+def _ecriteau(E, pid, r, texte, z, y=0.0):
+    """Écriteau rouge planté au-dessus d'un objet (texte lisible de face)."""
+    t = str(texte).upper()[:18]
+    E.cyl(pid + "_em", 0.05, 1.0, (0, y + 0.1, z - 0.5), E.mat("#5B6068", 0.4, metal=0.5), r)
+    E.box(pid + "_ec", (2.7, 0.12, 0.8), (0, y, z + 0.2), E.mat("#C8102E", 0.4), r, bevel=0.05)
+    E.text(pid + "_et", t, _tient(t, 0.52, 2.4), (0, y - 0.09, z + 0.2), E.mat("#FFFDF7", 0.4, 1.0), r)
+
+
+def o_viennoiserie(p, E):
+    """Pain au chocolat géant (ou chocolatine…), les deux barres face caméra ; « texte » sur l'écriteau."""
+    pid, r = E.root(p, "viennoiserie")
+    dore, cuit, choco = E.mat("#D98E3F", 0.35), E.mat("#A85F22", 0.4), E.mat("#2E150B", 0.25)
+    E.cyl(pid + "_ass", 2.1, 0.1, (0, 0, 0.05), E.mat("#FFFDF7", 0.2), r, seg=48)
+    g = E.empty(pid + "_g", (0.1, 0, 0), 0, r)
+    g.rotation_euler = (0, 0, _rad(34))             # de trois quarts : le feuilletage ET les deux barres se voient
+    c = E.cyl(pid + "_corps", 1.0, 3.0, (0, 0, 0.8), dore, g, rot=(0, 90, 0), seg=40)
+    c.scale = (0.7, 1, 1)
+    for i in range(8):                              # feuilletage : bandes alternées, à peine en relief
+        k = 1.0 - 0.02 * abs(i - 3.5)
+        c = E.cyl(f"{pid}_f{i}", 1.05 * k, 0.17, (-1.2 + i * 0.345, 0, 0.8), cuit, g, rot=(0, 90, 0), seg=40)
+        c.scale = (0.7, 1, 1)
+    for j, y in enumerate((-0.42, 0.42)):
+        E.cyl(f"{pid}_sp{j}", 0.4, 0.08, (-1.56, y, 0.8), cuit, g, rot=(0, 90, 0))
+        E.cyl(f"{pid}_sq{j}", 0.31, 0.1, (-1.58, y, 0.8), dore, g, rot=(0, 90, 0))
+        E.box(f"{pid}_c{j}", (0.34, 0.34, 0.3), (-1.55, y, 0.8), choco, g, bevel=0.05)
+    if p.get("texte"):
+        _ecriteau(E, pid, r, p["texte"], 2.6)
+
+
+def o_fromage(p, E):
+    """Demi-meule à raclette qui coule ; « texte » sur l'écriteau ; barbele : clôture tout autour."""
+    pid, r = E.root(p, "fromage")
+    jaune, croute, fondu = E.mat("#F6C443", 0.35), E.mat("#B9722B", 0.5), E.mat("#FFD966", 0.15)
+    E.box(pid + "_pl", (4.0, 2.2, 0.16), (0, 0, 0.08), E.mat("#8B5A2B", 0.6), r, bevel=0.04)
+    E.cyl(pid + "_cr", 1.55, 1.3, (0, 0.15, 0.82), croute, r, seg=48)
+    E.cyl(pid + "_co", 1.47, 1.34, (0, 0.1, 0.83), jaune, r, seg=48)
+    for i, (x, z, k) in enumerate(((-0.75, 0.95, 0.2), (0.15, 0.62, 0.15), (0.7, 1.1, 0.23), (-0.2, 1.2, 0.13), (1.0, 0.6, 0.12))):
+        E.sphere(f"{pid}_t{i}", k, (x, 0.1 - math.sqrt(max(0.0, 1.47 ** 2 - x * x)), z), E.mat("#C98F1E", 0.5), r)
+    for i, (x, h) in enumerate(((-1.0, 0.7), (-0.45, 1.05), (0.4, 0.85), (0.95, 0.5))):
+        E.cyl(f"{pid}_g{i}", 0.13, h, (x, 0.02 - math.sqrt(max(0.0, 1.5 ** 2 - x * x)), 1.5 - h / 2), fondu, r)
+    E.cyl(pid + "_top", 1.5, 0.1, (0, 0.1, 1.53), fondu, r, seg=48)
+    if p.get("barbele"):
+        for i, x in enumerate((-2.0, -0.67, 0.67, 2.0)):
+            E.box(f"{pid}_b{i}", (0.12, 0.12, 1.5), (x, -1.9, 0.75), E.mat("#5E3517", 0.6), r)
+        for z in (0.45, 0.85, 1.25):
+            E.cyl(f"{pid}_f{z}", 0.025, 4.0, (0, -1.97, z), E.mat("#9AA3AF", 0.3, metal=0.9), r, rot=(0, 90, 0))
+            for i in range(9):
+                E.box(f"{pid}_x{z}{i}", (0.03, 0.03, 0.2), (-1.8 + i * 0.45, -1.97, z), E.mat("#9AA3AF", 0.3, metal=0.9), r, rot=(0, 45, 0))
+    if p.get("texte"):
+        _ecriteau(E, pid, r, p["texte"], 2.6)
+
+
 def o_trophee(p, E):
     pid, r = E.root(p, "trophee")
     o = E.mat("#E8B923", 0.25, metal=0.95)

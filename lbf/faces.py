@@ -79,6 +79,13 @@ def _mouth(d, kind):
         d.ellipse([226, 340, 286, 420], fill=MOUTH, outline=INK, width=8)
     elif kind == "talk":
         d.ellipse([206, 350, 306, 405], fill=MOUTH, outline=INK, width=8)
+    elif kind == "teeth":       # mâchoire serrée, entre deux cris
+        d.rounded_rectangle([190, 352, 322, 400], 14, fill=WHITE, outline=INK, width=8)
+        for x in (223, 256, 289):
+            d.line([x, 354, x, 398], fill=INK, width=5)
+        d.line([192, 376, 320, 376], fill=INK, width=5)
+    elif kind == "grand_o":     # bouche grande ouverte (stupeur)
+        d.ellipse([200, 332, 312, 432], fill=MOUTH, outline=INK, width=8)
     elif kind == "shout":
         d.chord([186, 340, 326, 460], 180, 360, fill=MOUTH, outline=INK, width=8)
         d.rectangle([214, 404, 298, 418], fill=WHITE)
@@ -94,6 +101,12 @@ EXPRESSIONS = {
     "colere": ("open", "angry", "shout"),
     "parle": ("open", "normal", "talk"),
     "parle_fier": ("smug", "smug", "talk"),
+    # la bouche bouge, l'émotion reste : un personnage furieux parle furieux
+    "parle_colere": ("wide", "angry", "teeth"),
+    "parle_choque": ("wide", "raised", "grand_o"),
+    "parle_fatigue": ("tired", "worried", "talk"),
+    "parle_blase": ("tired", "normal", "talk"),
+    "parle_content": ("happy", "raised", "talk"),
     "sourire_pro": ("open", "raised", "grin"),
     "dort": ("closed", "normal", "flat"),
 }
@@ -123,8 +136,8 @@ def make_all() -> list[Path]:
 
 if __name__ == "__main__":
     ps = make_all()
-    sheet = Image.new("RGBA", (S * 6, S * 2), (230, 190, 150, 255))
-    for k, e in enumerate(list(EXPRESSIONS)[:12]):
+    sheet = Image.new("RGBA", (S * 6, S * 3), (230, 190, 150, 255))
+    for k, e in enumerate(list(EXPRESSIONS)[:18]):
         sheet.alpha_composite(Image.open(OUT / f"{e}_bleu.png"), ((k % 6) * S, (k // 6) * S))
-    sheet.convert("RGB").resize((S * 3, S)).save(OUT / "_planche.jpg")
+    sheet.convert("RGB").resize((S * 3, S * 3 // 2)).save(OUT / "_planche.jpg")
     print(len(ps), "visages")

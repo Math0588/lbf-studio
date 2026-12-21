@@ -56,6 +56,8 @@ QUI = {
                   "tie": "#2ECC71", "glasses": True, "skin": "#F1C9A5"},
     "eleve": {"hair": "herisse", "hair_color": "#C9A15B", "shirt": "#EF6F6C", "pants": "#2B3A55", "skin": "#F1C9A5",
               "scale": 0.8},
+    "breton": {"hair": "beret", "hair_color": "#1B2A4A", "shirt": "#1B2A4A", "pants": "#2B3A55", "skin": "#F1C9A5",
+               "rayures": "#F4F1E8"},
     "touriste": {"hair": "casquette", "hair_color": "#FFFDF7", "shirt": "#F78FB3", "pants": "#E6C79C", "skin": "#F6D7B0",
                  "glasses": True},
 }
@@ -73,16 +75,25 @@ CADRE = {
     "gateau": (1.5, 7.0, 2.4, 33), "dinde": (1.9, 8.6, 2.4, 32), "cartes": (1.9, 6.2, 2.2, 32),
     "vaisselle": (1.5, 6.4, 2.2, 32), "feu": (3.0, 7.4, 2.2, 32), "panneaux": (2.3, 7.4, 2.2, 30),
     "addition": (2.2, 7.0, 2.6, 30), "bureau": (1.5, 7.2, 2.4, 32),
+    "viennoiserie": (1.6, 7.2, 2.3, 32), "fromage": (1.6, 7.4, 2.3, 32),
 }
 FIGURANTS = {"bougies": 2, "panneau_solaire": 2, "valise": 1, "caddie": 1, "tableau": 1, "ovni": 4, "urne": 1,
-             "travaux": 2, "gateau": 2, "dinde": 2, "trophee": 2, "vaisselle": 1, "cartons": 1, "addition": 2, "feu": 2, "bureau": 1}
+             "travaux": 2, "panneaux": 2, "gateau": 2, "dinde": 2, "trophee": 2, "vaisselle": 1, "cartons": 1, "addition": 2, "feu": 2, "bureau": 1, "viennoiserie": 2, "fromage": 2}
 # objets qui portent un texte : les autres angles restent presque de face (toujours lisible)
 TEXTE = {"tableau", "telephone", "calendrier", "gateau", "dinde", "cartes", "travaux", "trophee", "panneaux",
-         "addition", "caddie", "piece", "boussole", "horloge", "plateau_tv", "billets", "bureau"}
+         "addition", "caddie", "piece", "boussole", "horloge", "plateau_tv", "billets", "bureau", "viennoiserie", "fromage"}
 REACTION = {"choque": ["panic", "facepalm", "arms_up"], "colere": ["shake", "point", "arms_up"],
             "blase": ["shrug", "facepalm", "nod"], "content": ["cheer", "clap", "wave"], "fier": ["cross_arms", "nod"],
             "fatigue": ["lean", "facepalm"], "neutre": ["look_l", "shrug"], "dort": ["nod"],
             "sourire_pro": ["wave", "nod"], "parle": ["point", "shrug"], "parle_fier": ["point", "arms_up"]}
+
+
+OUVERT = {x: f"parle_{x}" for x in ("colere", "choque", "fatigue", "blase", "content", "fier")}
+
+
+def bouche(visage: str) -> str:
+    """Le visage « bouche ouverte » qui garde l'émotion du personnage."""
+    return OUVERT.get(visage, "parle")
 
 
 def valide(image: str) -> bool:
@@ -146,7 +157,8 @@ def scene(ctx: dict, sc: dict, k: int, cx: float, cy: float) -> None:
         extra.append(_char(f"{pre}_f{n}", [x, y], rot, rnd, list(faces), **kw))
         joue(f"f{n}", geste or reaction(faces[0]), at=round(rnd.uniform(0.08, 0.35), 2), until=round(rnd.uniform(0.8, 0.97), 2))
 
-    def parle(cible, repos, ouvert="parle", at=0.05, until=0.9):
+    def parle(cible, repos, ouvert=None, at=0.05, until=0.9):
+        ouvert = ouvert or bouche(repos)
         events.append({"type": "talk", "target": f"{pre}_{cible}", "rest": repos, "open": ouvert, "shot": sid,
                        "at": at, "until": until})
 
@@ -188,7 +200,7 @@ def scene(ctx: dict, sc: dict, k: int, cx: float, cy: float) -> None:
         else:
             extra.append(o)
         z, d, cz, lens = CADRE.get(arg, (2.0, 5.5, 2.4, 33))
-        ecart = {"dinde": 2.7, "gateau": 2.45, "addition": 2.0, "feu": 1.6, "tableau": 2.4, "bureau": 2.5}.get(arg, 1.9)
+        ecart = {"dinde": 2.7, "gateau": 2.45, "addition": 2.0, "feu": 1.6, "tableau": 2.4, "panneaux": 2.3, "bureau": 2.5, "viennoiserie": 2.6, "fromage": 2.6}.get(arg, 1.9)
         for i in range(FIGURANTS.get(arg, 0)):
             side = -1 if i % 2 == 0 else 1
             figurant(i, cx + side * (ecart + 0.3 * i), cy + 0.7 + 0.4 * i, rot=-side * 20,
@@ -265,7 +277,7 @@ def scene(ctx: dict, sc: dict, k: int, cx: float, cy: float) -> None:
             for i, (q, x) in enumerate(conv):
                 f_ = fv.get(q) or visage or ("fier", "sourire_pro", "blase", "colere")[i]
                 extra.append(_char(f"{pre}_{q}", [cx + x, cy + 1.3 + (0.55 if i % 2 else 0)], 0, rnd,
-                                   list(dict.fromkeys([f_, "parle"])), **QUI[q]))
+                                   list(dict.fromkeys([f_, bouche(f_)])), **QUI[q]))
                 if q != "mamie":
                     parle(q, f_, at=round(0.05 + 0.12 * i, 2), until=0.95)
                     joue(q, ("point", "arms_up", None, "shake")[i], at=0.1 + 0.08 * i)
@@ -295,6 +307,7 @@ def scene(ctx: dict, sc: dict, k: int, cx: float, cy: float) -> None:
         ville = (sc.get("rival") or ctx.get("rival") or city) if kind == "rival" else city
         md = dict(MAYORS.get(ville) or MAYORS[city])
         md["faces"] = list(dict.fromkeys(([visage] if visage else []) + md["faces"] + ["parle"]))
+        md["faces"] = list(dict.fromkeys(md["faces"] + [bouche(md["faces"][0])]))
         geant = effet == "geant"
         e = 2.6 if geant else 1.0
         my = cy + (3.2 if geant else 2.0)
@@ -350,7 +363,7 @@ def scene(ctx: dict, sc: dict, k: int, cx: float, cy: float) -> None:
         q = sc.get("qui")
         look = dict(QUI.get(q) or ctx.get("hero_look") or {})
         f_ = visage or "choque"
-        extra.append(_char(f"{pre}_hero", [cx, cy], 0, rnd, list(dict.fromkeys([f_, "parle"])), **look))
+        extra.append(_char(f"{pre}_hero", [cx, cy], 0, rnd, list(dict.fromkeys([f_, bouche(f_)])), **look))
         ech = look.get("scale", 1.0)
         entre = sc.get("entre")
         if entre in ("gauche", "droite"):      # il arrive dans le champ, en marchant (ou en courant s'il est choqué)
@@ -390,7 +403,8 @@ def scene(ctx: dict, sc: dict, k: int, cx: float, cy: float) -> None:
     elif effet == "confettis":
         events.append({"type": "confettis", "pos": [cx, cy + 0.5], "shot": sid, "at": 0.08, "seed": k + 3, "n": 90})
     elif effet == "course":         # la foule traverse le cadre en courant, dès la première image
-        extra.append({"type": "crowd", "id": f"{pre}_course", "at": [cx + 5.5, cy - 1.3], "count": 8, "cols": 4, "dx": 1.5,
+        y_c = cy + 1.5 if kind in ("perso", "maire", "objet") else cy - 1.3     # derrière un gros plan, devant une foule
+        extra.append({"type": "crowd", "id": f"{pre}_course", "at": [cx + 5.5, y_c], "count": 8, "cols": 4, "dx": 1.5,
                       "dy": 1.2, "rot": 0, "faces": ["choque"], "seed": k + 13})
         events.append({"type": "walk", "target": f"{pre}_course", "shot": sid, "at": 0.0, "by": [-15, 0], "dur": 3.2, "run": True})
         events.append({"type": "gesture", "target": f"{pre}_course", "kind": "arms_up", "shot": sid, "at": 0.0, "until": 1.0})
