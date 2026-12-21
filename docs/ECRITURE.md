@@ -45,7 +45,8 @@ aérien, plutôt la fin) · `objet:<nom>` · `lieu:<nom>`.
   billets (texte), piece, calendrier (mois, jour, annee), valise, cartons (texte), fusee, ovni, hemicycle,
   plateau_tv, tableau (lignes), telephone (lignes ≤ 12 signes), caddie (prix), trophee (texte), micro, travaux (texte),
   gateau (texte), dinde (texte), cartes (titre, nom, visage), vaisselle, feu (etat rouge/orange/vert/eteint),
-  panneaux (textes, 3 au plus), addition (titre, lignes ≤ 4, total).
+  panneaux (textes, 3 au plus), addition (titre, lignes ≤ 4, total),
+  bureau (cale=True : un papier sous le pied ; sinon il penche), caddie aussi avec voisins=3 (des habitants dedans).
 - Lieux : rue, boulangerie, guichet (`ecran=` sur la façade, longue file), assemblee, plateau_tv (`ecran=`), ecole (`ecran=` au tableau), chantier, place,
   reveillon (la famille à table).
 - Au moins 3 objets ou lieux différents ; jamais la même image 3 fois de suite. Choisis l'objet qui ILLUSTRE la

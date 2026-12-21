@@ -626,9 +626,11 @@ def p_shop(p):
     for i, c in enumerate([PAL["blue"], PAL["white"], PAL["red"]] * 3):
         box(pid + f"_aw{i}", (w / 9, 1.6, 0.12), (-w / 2 + w / 18 + i * w / 9, -d / 2 - 0.8, h * 0.78),
             mat(c, 0.7), parent=r, rot=(-18, 0, 0))
-    box(pid + "_signbg", (w * 0.7, 0.2, 1.1), (0, -d / 2 - 0.12, h - 0.7), mat(PAL["blue"], 0.5), parent=r)
+    av = 1.75 if p.get("enseigne_avant") else 0.0     # accrochée devant le store : lisible vue de la rue
+    ls = w * (0.56 if av else 0.7)
+    box(pid + "_signbg", (ls, 0.2, 1.1), (0, -d / 2 - 0.12 - av, h - 0.7), mat(PAL["blue"], 0.5), parent=r)
     nm = str(p.get("name", "BOUTIQUE"))
-    text(pid + "_sign", nm, min(0.75, (w * 0.7 - 0.4) / (0.72 * max(1, len(nm)))), (0, -d / 2 - 0.25, h - 0.7),
+    text(pid + "_sign", nm, min(0.75, (ls - 0.4) / (0.72 * max(1, len(nm)))), (0, -d / 2 - 0.25 - av, h - 0.7),
          mat(PAL["white"], 0.4, 1.5), parent=r)
     area_light(pid + "_inner", 900, 4, (r.location.x, r.location.y - d / 2 - 3, h * 0.9),
                (r.location.x, r.location.y - d / 2 + 0.5, 1.5), "#FFF3E0")
@@ -897,8 +899,7 @@ def held_prop(kind, pid, r, sign_text=None):
         box(pid + "_pbd", (1.4, 0.06, 0.8), (0.7, -0.2, 4.1), mat(PAL["white"], 0.7), r)
         if sign_text:
             t = sign_text.upper()[:14]
-            text(pid + "_pbt", t, min(0.22, 1.25 / max(1, len(t)) * 1.7), (0.7, -0.25, 4.05), mat("#C8102E", 0.5), r,
-                 fontname="Anton-Regular.ttf")
+            text(pid + "_pbt", t, min(0.42, 1.3 / (0.72 * max(1, len(t)))), (0.7, -0.25, 4.1), mat("#C8102E", 0.5), r)
 
 
 # --------------------------------------------------------------------------- tenue de l'épisode (objet du gag)
@@ -1132,7 +1133,8 @@ def p_char(p, parent=None):
     if hair == "chignon" and tenue != "haut_de_forme":
         sphere(f"{pid}_bun", 0.24 * k, (0, 0.38 * k, 0.6 * k), hc, head)
     if p.get("beard"):   # barbe (ex. Durif)
-        box(f"{pid}_beard", (0.86, 0.12, 0.4), (0, -0.46, -0.33),
+        bas = p.get("beard_bas")     # barbe sous la bouche : on voit le personnage parler
+        box(f"{pid}_beard", (0.88, 0.14, 0.26) if bas else (0.86, 0.12, 0.4), (0, -0.45, -0.5 if bas else -0.33),
             mat(p.get("beard_color", p.get("hair_color", "#3A2A1F")), 0.6), head)
     if tenue in COIFFES or tenue in ("lunettes_soleil", "casque_vr"):
         tenue_tete(pid, head, tenue, hair, k)

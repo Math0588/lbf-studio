@@ -43,12 +43,12 @@ QUI = {
              "glasses": True},
     "petit_fils": {"hair": "herisse", "hair_color": "#1C1C1C", "shirt": "#F2B134", "pants": "#2B3A55", "skin": "#F1C9A5"},
     "tonton": {"hair": "chauve_cotes", "hair_color": "#6B4423", "shirt": "#C8102E", "pants": "#2B2B33", "skin": "#E8B98F",
-               "beard": True, "beard_color": "#6B4423"},
+               "beard": True, "beard_bas": True, "beard_color": "#6B4423"},
     "gendre": {"hair": "meche", "hair_color": "#3A2A1F", "suit": True, "shirt": "#22306B", "pants": "#22306B",
                "tie": "#F2B134", "skin": "#C68642"},
     "tante": {"hair": "long", "hair_color": "#B5542C", "shirt": "#2EC4B6", "pants": "#2B3A55", "skin": "#F1C9A5"},
     "boulanger": {"hair": "beret", "hair_color": "#FFFDF7", "shirt": "#FFFDF7", "pants": "#5B6068", "skin": "#E8B98F",
-                  "beard": True, "beard_color": "#3A2A1F"},
+                  "beard": True, "beard_bas": True, "beard_color": "#3A2A1F"},
     "facteur": {"hair": "casquette", "hair_color": "#F2B134", "shirt": "#1B3A8C", "pants": "#1B2A4A", "skin": "#8D5524"},
     "agent": {"hair": "court", "hair_color": "#6B4423", "shirt": "#8FB8DE", "pants": "#2B3A55", "skin": "#E0AC7E",
               "glasses": True},
@@ -72,13 +72,13 @@ CADRE = {
     "pylones": (6.0, 10.0, 2.0, 26), "plateau_tv": (2.0, 6.6, 2.4, 30), "hemicycle": (2.5, 6.0, 5.5, 24),
     "gateau": (1.5, 7.0, 2.4, 33), "dinde": (1.9, 8.6, 2.4, 32), "cartes": (1.9, 6.2, 2.2, 32),
     "vaisselle": (1.5, 6.4, 2.2, 32), "feu": (3.0, 7.4, 2.2, 32), "panneaux": (2.3, 7.4, 2.2, 30),
-    "addition": (2.2, 7.0, 2.6, 30),
+    "addition": (2.2, 7.0, 2.6, 30), "bureau": (1.5, 7.2, 2.4, 32),
 }
 FIGURANTS = {"bougies": 2, "panneau_solaire": 2, "valise": 1, "caddie": 1, "tableau": 1, "ovni": 4, "urne": 1,
-             "travaux": 2, "gateau": 2, "dinde": 2, "trophee": 2, "vaisselle": 1, "cartons": 1, "addition": 2, "feu": 2}
+             "travaux": 2, "gateau": 2, "dinde": 2, "trophee": 2, "vaisselle": 1, "cartons": 1, "addition": 2, "feu": 2, "bureau": 1}
 # objets qui portent un texte : les autres angles restent presque de face (toujours lisible)
 TEXTE = {"tableau", "telephone", "calendrier", "gateau", "dinde", "cartes", "travaux", "trophee", "panneaux",
-         "addition", "caddie", "piece", "boussole", "horloge", "plateau_tv", "billets"}
+         "addition", "caddie", "piece", "boussole", "horloge", "plateau_tv", "billets", "bureau"}
 REACTION = {"choque": ["panic", "facepalm", "arms_up"], "colere": ["shake", "point", "arms_up"],
             "blase": ["shrug", "facepalm", "nod"], "content": ["cheer", "clap", "wave"], "fier": ["cross_arms", "nod"],
             "fatigue": ["lean", "facepalm"], "neutre": ["look_l", "shrug"], "dort": ["nod"],
@@ -188,7 +188,7 @@ def scene(ctx: dict, sc: dict, k: int, cx: float, cy: float) -> None:
         else:
             extra.append(o)
         z, d, cz, lens = CADRE.get(arg, (2.0, 5.5, 2.4, 33))
-        ecart = {"dinde": 2.7, "gateau": 2.45, "addition": 2.0, "feu": 1.6, "tableau": 2.4}.get(arg, 1.9)
+        ecart = {"dinde": 2.7, "gateau": 2.45, "addition": 2.0, "feu": 1.6, "tableau": 2.4, "bureau": 2.5}.get(arg, 1.9)
         for i in range(FIGURANTS.get(arg, 0)):
             side = -1 if i % 2 == 0 else 1
             figurant(i, cx + side * (ecart + 0.3 * i), cy + 0.7 + 0.4 * i, rot=-side * 20,
@@ -200,6 +200,8 @@ def scene(ctx: dict, sc: dict, k: int, cx: float, cy: float) -> None:
                 _vue(cx, cy, z + 0.1, -a, d * 0.92, max(0.9, cz * 0.62), lens, az2=-a * 0.4, d2=d * 0.86),
                 _vue(cx, cy, z, a * 1.3, d * 0.95, cz * 1.25, lens, az2=a * 0.6, d2=d * 0.84)]
         dof = d < 8
+        if arg == "bureau" and params.get("cale"):      # insert : le bulletin sous le pied
+            vues[1:] = [_vue(cx + 1.45, cy - 0.7, 0.95, -14, 3.9, 1.5, 34, az2=-6, d2=3.2)]
         if effet == "envol":        # l'objet s'envole et découvre la foule qui était cachée derrière
             extra.append({"type": "crowd", "id": f"{pre}_foule", "at": [cx, cy + 1.6], "count": 10, "cols": 5, "dx": 1.3,
                           "dy": 1.7, "rot": 0, "faces": [visage or "content"], "hand_up_ratio": 0.4, "seed": k + 15})
@@ -221,7 +223,7 @@ def scene(ctx: dict, sc: dict, k: int, cx: float, cy: float) -> None:
             long_ = arg == "guichet"
             extra.append({"type": "shop", "id": f"{pre}_shop", "at": [cx, cy + 5],
                           "name": (sc.get("ecran") or "GUICHET").upper()[:16] if long_ else "BOULANGERIE",
-                          "color": "#E9EEF5" if long_ else "#F3E4C8"})
+                          "color": "#E9EEF5" if long_ else "#F3E4C8", "enseigne_avant": True})
             n, pas, qx = (12, 0.95, cx - 2.5) if long_ else (7, 1.05, cx - 1.6)
             extra.append({"type": "crowd", "id": f"{pre}_queue", "at": [qx, cy - 1.2], "count": n, "cols": n, "dx": pas,
                           "dy": 1.0, "rot": 62, "faces": [visage or "blase"], "seed": k + 5})
@@ -319,7 +321,7 @@ def scene(ctx: dict, sc: dict, k: int, cx: float, cy: float) -> None:
             joue("maire", sc.get("geste") or rnd.choice(["point", "arms_up", "cross_arms"]), at=0.25, until=0.75)
         ms = md.get("scale", 1.0) * e
         if geant:
-            vues = [_vue(cx, my, 2.9, 10, 11.5, 1.2, 25, az2=4, d2=9.6), _vue(cx, my, 4.6, -20, 9.0, 1.0, 28, az2=-10)]
+            vues = [_vue(cx, my, 4.7, 10, 12.0, 1.4, 25, az2=4, d2=10.6), _vue(cx, my, 5.3, -20, 9.4, 1.2, 28, az2=-10)]
         else:
             vues = [_portrait(cx, cy + 2.0, 8, 5.4, 37, haut=0.16, ech=ms, az2=3),
                     _portrait(cx, cy + 2.0, -26, 4.1, 38, h=2.0, haut=0.2, ech=ms, az2=-18),

@@ -418,9 +418,45 @@ def o_caddie(p, E):
         col = rnd.choice(["#EF233C", "#F2B134", "#2ECC71", "#1649FF", "#FFFDF7", "#F78FB3"])
         E.box(f"{pid}_a{i}", (rnd.uniform(0.3, 0.5), rnd.uniform(0.25, 0.4), rnd.uniform(0.3, 0.7)),
               (rnd.uniform(-0.55, 0.55), rnd.uniform(-0.3, 0.3), 1.2 + rnd.uniform(0, 0.25)), E.mat(col, 0.5), r)
+    for i in range(min(3, int(p.get("voisins", 0)))):       # des voisins neufs, livrés debout dans le caddie
+        x, c = (-0.5, 0.02, 0.52)[i], ("#F1C9A5", "#8D5524", "#E0AC7E")[i]
+        zt = 2.3 + (0.0, 0.32, 0.1)[i]
+        E.box(f"{pid}_vc{i}", (0.5, 0.4, 0.8), (x, 0.05, zt - 0.72), E.mat(("#EF233C", "#1649FF", "#F2B134")[i], 0.5), r)
+        E.box(f"{pid}_vt{i}", (0.5, 0.5, 0.5), (x, 0.05, zt), E.mat(c, 0.5), r, bevel=0.05)
+        E.box(f"{pid}_vh{i}", (0.54, 0.54, 0.14), (x, 0.05, zt + 0.28), E.mat(("#3A2A1F", "#111827", "#B5542C")[i], 0.6), r)
+        for s_ in (-0.12, 0.12):
+            E.sphere(f"{pid}_vy{i}{s_}", 0.055, (x + s_, -0.2, zt + 0.05), E.mat("#111827", 0.3), r)
+        E.box(f"{pid}_vb{i}", (0.2, 0.03, 0.05), (x, -0.21, zt - 0.13), E.mat("#5A1E2C", 0.5), r)
     if p.get("prix"):
-        E.box(pid + "_etiq", (1.3, 0.05, 0.55), (0, -0.56, 2.25), E.mat("#FFFDF7", 0.6), r)
-        E.text(pid + "_prix", str(p["prix"])[:10], 0.32, (0, -0.6, 2.25), E.mat("#C8102E", 0.5), r)
+        E.box(pid + "_etiq", (1.3, 0.05, 0.55), (0, -0.56, 1.45 if p.get("voisins") else 2.25), E.mat("#FFFDF7", 0.6), r)
+        E.text(pid + "_prix", str(p["prix"])[:10], 0.32, (0, -0.6, 1.45 if p.get("voisins") else 2.25), E.mat("#C8102E", 0.5), r)
+
+
+def o_bureau(p, E):
+    """Bureau du maire bancal. cale : un bulletin plié sous le pied trop court ; sinon il penche et tout glisse."""
+    pid, r = E.root(p, "bureau")
+    cale = bool(p.get("cale"))
+    b = E.empty(pid + "_pivot", (-1.7, 0, 0), 0, r)
+    b.rotation_euler = (0, 0 if cale else _rad(7), 0)
+    bois, fonce = E.mat("#9A5B2C", 0.45), E.mat("#5E3517", 0.5)
+    E.box(pid + "_plateau", (3.8, 1.7, 0.2), (1.7, 0, 2.0), bois, b, bevel=0.04)
+    E.box(pid + "_face", (3.3, 0.1, 0.75), (1.7, -0.62, 1.55), fonce, b, bevel=0.03)
+    E.box(pid + "_plaque", (1.7, 0.06, 0.42), (1.7, -0.7, 1.55), E.mat("#F2B134", 0.3, metal=0.4), b)
+    t = str(p.get("texte") or "Maire").upper()[:12]
+    E.text(pid + "_t", t, _tient(t, 0.3, 1.5), (1.7, -0.75, 1.55), E.mat("#111827", 0.5), b)
+    for i, (x, y) in enumerate(((0.05, -0.65), (0.05, 0.65), (3.35, -0.65), (3.35, 0.65))):
+        court = 0.4 if x > 1 else 0.0
+        E.box(f"{pid}_pied{i}", (0.24, 0.24, 1.9 - court), (x, y, 0.95 + court / 2), fonce, b)
+    E.cyl(pid + "_mug", 0.17, 0.36, (2.9, -0.35, 2.28), E.mat("#EF233C", 0.35), b)
+    E.cyl(pid + "_lampe", 0.05, 0.9, (0.45, 0.2, 2.55), E.mat("#2B2F36", 0.4, metal=0.5), b)
+    E.cyl(pid + "_abat", 0.38, 0.4, (0.45, 0.2, 3.05), E.mat("#2ECC71", 0.35, 0.6), b, r2=0.2)
+    for i in range(5):
+        f = E.box(f"{pid}_f{i}", (0.6, 0.45, 0.03), (1.3 + i * 0.09, -0.15 + 0.05 * i, 2.12 + i * 0.035), E.mat("#FFFDF7", 0.7), b)
+        f.rotation_euler = (0, 0, _rad((-9, 5, 14, -4, 8)[i]))
+    if cale:                        # LE bulletin, plié en huit, sous le pied trop court
+        for i in range(3):
+            E.box(f"{pid}_bul{i}", (0.9, 0.7, 0.12), (1.65, -0.72, 0.07 + i * 0.13), E.mat(("#FFFDF7", "#DDE6F0", "#FFFDF7")[i], 0.6), r)
+        E.cyl(pid + "_fl", 0.3, 0.55, (1.65, -1.0, 1.0), E.mat("#EF233C", 0.4, 0.8), r, rot=(180, 0, 0), r2=0.02)
 
 
 def o_trophee(p, E):
