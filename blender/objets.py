@@ -374,13 +374,14 @@ def o_plateau_tv(p, E):
 def o_tableau(p, E):
     """Tableau d'école (craie) : lignes de texte."""
     pid, r = E.root(p, "tableau")
-    z = 2.6
+    z = float(p.get("z", 2.6))
     E.box(pid + "_cadre", (4.6, 0.2, 2.8), (0, 0.05, z), E.mat("#8B5A2B", 0.6), r)
     E.box(pid + "_ardoise", (4.3, 0.22, 2.5), (0, 0, z), E.mat("#2F5D46", 0.95), r)
     lignes = [str(x)[:22] for x in (p.get("lignes") or [p.get("texte", "2 + 2 = 4")])][:3]
     for i, ln in enumerate(lignes):
-        E.text(f"{pid}_l{i}", ln, min(0.62, 3.9 / (0.55 * max(1, len(ln)))) if len(lignes) == 1 else 0.36, (0, -0.13, z + 0.6 - i * 0.6), E.mat("#F4F1E8", 0.9, 0.3), r,
-               fontname="Anton-Regular.ttf")
+        n = len(lignes)
+        E.text(f"{pid}_l{i}", ln, _tient(ln, {1: 1.0, 2: 0.95}.get(n, 0.62), 4.0), (0, -0.13, z + (n - 1) * 1.1 / n - i * 2.2 / n),
+               E.mat("#F4F1E8", 0.9, 0.3), r)
     E.box(pid + "_rebord", (4.4, 0.3, 0.08), (0, -0.2, z - 1.3), E.mat("#8B5A2B", 0.6), r)
     for x in (-1.9, 1.9):
         E.box(f"{pid}_pied{x}", (0.12, 0.12, z - 1.2), (x, 0.15, (z - 1.2) / 2), E.mat("#8B5A2B", 0.6), r)
@@ -611,7 +612,7 @@ def o_panneaux(p, E):
     tx = [str(x).upper() for x in (p.get("textes") or ["INTERDIT"])][:3]
     cols = ("#EF233C", "#1649FF", "#F2B134")
     for i, t in enumerate(tx):
-        g = E.empty(f"{pid}_g{i}", (0, 0.25 * i, 0), 0, r)
+        g = E.empty(f"{pid}_g{i}", (0, -0.25 * i, 0), 0, r)     # le plus bas devant : aucun poteau sur un texte
         z = 3.9 - i * 1.25
         E.cyl(f"{pid}_mat{i}", 0.07, z, ((-1) ** i * 1.05, 0.1, z / 2), E.mat("#9AA3AF", 0.4, metal=0.6), g)
         b = E.empty(f"{pid}_rot{i}", (0, 0, z), 0, g)

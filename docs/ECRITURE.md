@@ -1,12 +1,33 @@
 # Écriture quotidienne : l'essentiel (à lire seul, pour économiser les jetons)
 
-**Format « histoire »** (depuis le 20/12). Le format court « Si X était maire » est abandonné : « ça va trop vide
-les vidéos, pk c tjrs le même scénario, et ya tjrs un truc qui explose ». Modèle : une ville racontée comme une
-série (« Lisnardville, partie 1 »), où **chaque plan montre ce que dit la voix** et où de **vrais repères datés et
-sourcés** s'affichent sur de grands panneaux. Exemple à imiter : `content/scripts/claude/histoire_2026-12-20.py`.
+**Format « histoire » v8** (21/12). Demande du propriétaire : « du contenu extrêmement viral, extrêmement
+intelligent », et « arrête de faire l'explosion tout le temps, on sait pas pourquoi elle est là ». Donc **aucune
+explosion, jamais** (le contrôle refuse le mot). Modèle à imiter : `content/scripts/claude/histoire_2026-12-21b.py`.
 Contrôle : `python -m tools.ecrire_histoire <lot>` puis `--write`. Lots nommés `histoire_AAAA-MM-JJ.py`.
-3 épisodes par jour, 3 villes différentes. Fonction `H(texte, image, bulle=, badge=, fait=, panneau=, params=,
-visage=, ecran=, qui=)`.
+3 épisodes par jour, 3 villes différentes.
+
+## Ce qui fait une bonne histoire (à vérifier avant tout le reste)
+1. **Une seule idée**, qui tient en une phrase et part d'une vraie actualité (« une norme créée, deux supprimées »,
+   « 98,98 %, mais où sont les autres ? »). Si l'idée a besoin d'une explication, en changer.
+2. **La logique s'emballe** : chaque réplique est la conséquence de la précédente (« donc », « alors », « sauf que »),
+   jamais une liste de gags interchangeables. Test : si on peut échanger deux répliques, réécrire.
+3. **Un détail planté au début paie à la fin** (le pain de Mamie, le manteau du maire, le bulletin qui cale le bureau).
+4. **Une phrase qu'on cite** (« On cherchait un pour cent. On en a trouvé quarante. »). Courte, symétrique, sans adjectif.
+5. **Une question finale qui divise** ou qui parle de la vie du spectateur, jamais « et toi, t'en penses quoi ? ».
+6. Jamais deux phrases de suite qui ferment une question sans en ouvrir une autre.
+7. Le fou rire vient du sérieux : la voix raconte l'absurde comme un journal télévisé.
+
+## Mise en scène (le montage fait 2 à 3 angles par réplique tout seul)
+- La **1re réplique a toujours un `effet`**, différent de l'épisode d'avant : `tombe` (l'objet s'écrase au sol),
+  `pluie:cartes|bulletins|billets|papiers`, `envol` (l'objet s'envole), `geant` (le maire géant), `course` (la foule traverse),
+  `confettis`. L'effet montre l'idée de l'épisode, il n'est jamais gratuit.
+- `decor` de l'épisode : `noel` (salon, sapin) ou `mairie` (salle, drapeaux) ; rien = la rue. Par réplique : `decor=""`.
+- `qui` : mamie, papi, petit_fils, tonton, gendre, tante, boulanger, facteur, agent, comptable, eleve, touriste.
+- `geste` : ce que fait le personnage (point, shrug, arms_up, wave, lean, bow, cross_arms, cheer, shake, panic…).
+  `entre="gauche|droite"` : il arrive en marchant. `seul=True` : personne derrière. `vide=True` : tribune sans maire.
+- `partage` : à qui l'envoyer, ≤ 30 signes (« ta mamie », « l'indécis du groupe ») : affiché à la fin et dans la légende.
+
+`H(texte, image, bulle=, badge=, fait=, panneau=, params=, visage=, ecran=, qui=, effet=, geste=, entre=, seul=, vide=, decor=)`
 
 ## Sujet et vrais repères
 - 2 à 4 **vrais faits** récents du politicien (annonce, chiffre, vote, déclaration publique), chacun dans `faits` :
@@ -22,8 +43,11 @@ la ville d'à côté : sa vraie position, `"rival": "<ville>"`) · `foule` (`ecr
 aérien, plutôt la fin) · `objet:<nom>` · `lieu:<nom>`.
 - Objets : boussole, horloge (heure, vite), eolienne, centrale, panneau_solaire, pylones, ampoule, bougies, urne,
   billets (texte), piece, calendrier (mois, jour, annee), valise, cartons (texte), fusee, ovni, hemicycle,
-  plateau_tv, tableau (lignes), telephone (lignes ≤ 12 signes), caddie (prix), trophee (texte), micro, travaux (texte).
-- Lieux : rue, boulangerie, guichet (`ecran=` sur la façade, longue file), assemblee, plateau_tv (`ecran=`), ecole (`ecran=` au tableau), chantier, place.
+  plateau_tv, tableau (lignes), telephone (lignes ≤ 12 signes), caddie (prix), trophee (texte), micro, travaux (texte),
+  gateau (texte), dinde (texte), cartes (titre, nom, visage), vaisselle, feu (etat rouge/orange/vert/eteint),
+  panneaux (textes, 3 au plus), addition (titre, lignes ≤ 4, total).
+- Lieux : rue, boulangerie, guichet (`ecran=` sur la façade, longue file), assemblee, plateau_tv (`ecran=`), ecole (`ecran=` au tableau), chantier, place,
+  reveillon (la famille à table).
 - Au moins 3 objets ou lieux différents ; jamais la même image 3 fois de suite. Choisis l'objet qui ILLUSTRE la
   phrase mot pour mot (« il ne sait plus où il va » → boussole ; « il part en vacances » → valise).
 - 2 à 6 bulles (≤ 40 signes) : ce que disent les gens (« QUELQU'UN A UN CHARGEUR ? »), jamais une fausse citation
@@ -34,7 +58,7 @@ aérien, plutôt la fin) · `objet:<nom>` · `lieu:<nom>`.
   (une journée racontée heure par heure), journee (un habitant), promesse (une vraie promesse appliquée à la
   lettre), avant_apres, vote (un vote local qui dérape), enquete, chantier, visite (le maire reçoit quelqu'un).
 - `fin` différente des 2 derniers : question, rappel (un détail du début revient), a_suivre (« partie 2 » promise),
-  retournement, image (un plan final qui dit tout), explosion (au plus 1 fin sur 8 ; sinon aucune explosion).
+  retournement, image (un plan final qui dit tout), boucle (la dernière phrase ramène à la première).
 - Interdit (ancien format) : « Mais sa loi est claire », « qui explose », le trio chauffeur de bus/boulangère/prof,
   la loi qui se retourne systématiquement contre le maire.
 - `serie` + `partie` : on numérote les parties par ville (lire le dernier épisode de la ville dans la banque).

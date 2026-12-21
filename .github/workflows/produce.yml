@@ -39,7 +39,7 @@ jobs:
       n: ${{ steps.prep.outputs.n }}
     env:
       SLOT: ${{ inputs.slot || '0' }}
-      FORMATS: ${{ inputs.formats || vars.FORMATS || 'court' }}
+      FORMATS: ${{ inputs.formats || vars.FORMATS || 'histoire' }}
       GH_TOKEN: ${{ github.token }}
       RENDER_QUALITY: ${{ vars.RENDER_QUALITY || 'fast' }}
       RENDER_CHUNKS: ${{ vars.RENDER_CHUNKS || '8' }}
@@ -157,7 +157,7 @@ jobs:
         morceau: ${{ fromJSON(needs.preparer.outputs.morceaux) }}
     env:
       SLOT: ${{ inputs.slot || '0' }}
-      FORMATS: ${{ inputs.formats || vars.FORMATS || 'court' }}
+      FORMATS: ${{ inputs.formats || vars.FORMATS || 'histoire' }}
       GH_TOKEN: ${{ github.token }}
       RENDER_QUALITY: ${{ vars.RENDER_QUALITY || 'fast' }}
       RENDER_CHUNKS: ${{ vars.RENDER_CHUNKS || '8' }}
@@ -247,7 +247,7 @@ jobs:
     timeout-minutes: 120
     env:
       SLOT: ${{ inputs.slot || '0' }}
-      FORMATS: ${{ inputs.formats || vars.FORMATS || 'court' }}
+      FORMATS: ${{ inputs.formats || vars.FORMATS || 'histoire' }}
       GH_TOKEN: ${{ github.token }}
       RENDER_QUALITY: ${{ vars.RENDER_QUALITY || 'fast' }}
       RENDER_CHUNKS: ${{ vars.RENDER_CHUNKS || '8' }}

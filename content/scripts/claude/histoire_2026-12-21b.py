@@ -17,7 +17,7 @@ EPISODES = [
     {
         "id": "mlv-v103", "city": "melenchonville", "serie": "Mélenchonville", "partie": 1,
         "titre": "Tout le monde veut Mamie", "trame": "duel", "fin": "retournement", "decor": "noel",
-        "partage": "la mamie qui gagne toujours", "mot_gag": "Mamie",
+        "partage": "ta mamie", "mot_gag": "Mamie",
         "question": "Et toi, à Noël, tu parles politique… ou tu passes le pain ?",
         "ouvertures": ["Tout le monde veut Mamie", "42 cartes. Une seule cible.", "Le réveillon est un meeting"],
         "faits": {
@@ -39,7 +39,7 @@ EPISODES = [
             H("L'entrée n'est pas servie. Le petit-fils sort déjà ses cartes.", "perso", qui="petit_fils", visage="fier",
               geste="point", bulle="Famille « Oui mais »… Mamie !", entre="gauche"),
             H("Mamie réfléchit longtemps. Puis elle pose la seule vraie question.", "perso", qui="mamie", visage="neutre",
-              geste="look_l", bulle="Il reste du pain ?"),
+              geste="lean", bulle="Il reste du pain ?"),
             H("Le gendre joue pour l'équipe d'en face. Lui, il a une intelligence artificielle.", "objet:telephone",
               params={"lignes": ["JOËL", "IA DE NOËL", "EN LIGNE"]}),
             H("Vrai aussi : chez Gabriel Attal, l'opération s'appelle Dinde de Noël XXL. Et l'IA s'appelle Joël.", "fait",
@@ -64,7 +64,7 @@ EPISODES = [
     {
         "id": "mcv-v009", "city": "macronville", "serie": "Macronville", "partie": 1,
         "titre": "Le pot de départ sans fin", "trame": "journee", "fin": "rappel", "decor": "mairie",
-        "partage": "celui qui dit au revoir pendant deux heures", "mot_gag": "consécutifs",
+        "partage": "celui qui part jamais", "mot_gag": "consécutifs",
         "question": "Et toi, sur le gâteau, tu écris quoi : au revoir, ou à tout de suite ?",
         "ouvertures": ["Le pot de départ sans fin", "Il part. Enfin, presque.", "3 631 milliards. Et il a oublié son portefeuille."],
         "faits": {
@@ -120,7 +120,7 @@ EPISODES = [
     {
         "id": "lsv-v108", "city": "lisnardville", "serie": "Lisnardville", "partie": 2,
         "titre": "1 règle créée, 2 supprimées", "trame": "promesse", "fin": "image",
-        "partage": "celui qui déteste les règles", "mot_gag": "règle",
+        "partage": "ton pote sans limites", "mot_gag": "règle",
         "question": "Et toi, tu supprimes quelle règle en premier ?",
         "ouvertures": ["1 règle créée, 2 supprimées", "Il restait deux règles", "Une ville sans aucune règle"],
         "faits": {
@@ -134,7 +134,7 @@ EPISODES = [
         },
         "lignes": [
             H("À Lisnardville, une règle créée, c'est deux règles supprimées. Au début, tout le monde adore.",
-              "objet:panneaux", params={"textes": ["Sens interdit", "Silence", "Stationnement interdit"]}, effet="envol"),
+              "objet:panneaux", params={"textes": ["Sens interdit", "Silence", "Priorité à droite"]}, effet="envol"),
             H("C'est une vraie proposition de David Lisnard : une norme créée, deux supprimées.", "fait", fait="deux",
               panneau={"titre": "Deux pour une", "lignes": ["1 norme créée"], "chiffre": "2 supprimées",
                        "detail": "Programme 2027", "source": "NOUVELLE ÉNERGIE"}),
@@ -151,7 +151,7 @@ EPISODES = [
               panneau={"titre": "Moratoire", "chiffre": "Dès le 1er jour", "detail": "Normes en cours : gelées",
                        "source": "PROGRAMMES-2027.FR"}),
             H("Jeudi, on fait le compte. Dans toute la ville, il ne reste que deux règles.", "objet:tableau",
-              params={"lignes": ["Règles restantes :", "2"]}, visage="choque"),
+              params={"lignes": ["Il reste", "2 règles"]}, visage="choque"),
             H("Le maire en écrit une dernière : plus jamais de nouvelle règle.", "maire", visage="fier", geste="arms_up"),
             H("Un enfant lève la main. Il n'aurait pas dû.", "perso", qui="eleve", visage="neutre", geste="wave",
               bulle="Mais… c'est une règle !"),
@@ -165,7 +165,7 @@ EPISODES = [
     {
         "id": "bdv-v104", "city": "bardellaville", "serie": "Bardellaville", "partie": 1,
         "titre": "98,98 % : où sont les autres ?", "trame": "enquete", "fin": "question", "decor": "mairie",
-        "partage": "celui qui avoue toujours en premier", "mot_gag": "coupable",
+        "partage": "celui qui est toujours d'accord", "mot_gag": "coupable",
         "question": "Et toi, 98,98 %, ça te rassure ou ça t'inquiète ?",
         "ouvertures": ["98,98 % : où sont les autres ?", "Il cherche les 1,02 %", "Il lui manque une seule voix"],
         "faits": {
@@ -190,7 +190,7 @@ EPISODES = [
               visage="content", geste="wave", bulle="Nous aussi !", entre="droite"),
             H("À midi, la file des coupables fait le tour de la mairie.", "lieu:guichet", ecran="Je me dénonce"),
             H("On cherchait un pour cent. On en a trouvé quarante.", "objet:tableau",
-              params={"lignes": ["Recherchés : 1 %", "Trouvés : 40 %"]}, visage="choque"),
+              params={"lignes": ["Cherchés : 1 %", "Trouvés : 40 %"]}, visage="choque"),
             H("Le maire demande qu'on arrête de chercher. Et surtout de trouver.", "maire", geste="arms_up"),
             H("Le comptable, lui, regarde la courbe. En 2022, au même poste : 84,84 %.", "fait", fait="courbe",
               panneau={"titre": "Au même poste", "lignes": ["2022 : 84,84 %", "2026 : 98,98 %"],
@@ -211,7 +211,7 @@ EPISODES = [
     {
         "id": "glv-v105", "city": "glucksmannville", "serie": "Glucksmannville", "partie": 1,
         "titre": "On vote sur tout", "trame": "vote", "fin": "boucle",
-        "partage": "celui qui ne sait jamais quoi commander", "mot_gag": "voter",
+        "partage": "l'indécis du groupe", "mot_gag": "voter",
         "question": "Et toi, ce soir, à la maison, tu soumets quoi au vote ?",
         "ouvertures": ["On vote sur tout", "On a voté l'heure du vote", "51 % pour ne plus voter"],
         "faits": {
@@ -256,7 +256,7 @@ EPISODES = [
     {
         "id": "rnv-v104", "city": "rinerville", "serie": "Rinerville", "partie": 1,
         "titre": "Interdit de tourner", "trame": "panne", "fin": "image",
-        "partage": "celui qui rate toujours la sortie", "mot_gag": "tout droit",
+        "partage": "celui qui se perd tout le temps", "mot_gag": "tout droit",
         "question": "Et toi, au rond-point, tu sors à gauche, à droite… ou tu tournes encore ?",
         "ouvertures": ["Interdit de tourner", "Ni à gauche. Ni à droite.", "Sa maison est à gauche. Il ne peut pas tourner."],
         "faits": {

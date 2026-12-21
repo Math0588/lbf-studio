@@ -1034,6 +1034,9 @@ def bruitages(ep: dict, tl: dict) -> list:
     out = []
     kinds = {"jump": "saut", "cheer": "acclamation", "clap": "applaudissements", "fall": "chute", "spin": "toupie",
              "panic": "panique", "facepalm": "claque", "shake": "murmure", "arms_up": "acclamation"}
+    if ep.get("format_histoire"):          # gestes de comédie : pas une acclamation à chaque bras levé
+        for x in ("arms_up", "jump", "shake"):
+            kinds.pop(x)
     for ev in ep.get("events", []):
         t0 = _t(ev, starts, durs)
         if t0 is None:

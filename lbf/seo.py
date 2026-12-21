@@ -172,7 +172,7 @@ def build(ep: dict) -> dict:
         reperes = [f"• {r['texte']} ({r['source']})" for r in (ep.get("reperes") or []) if r.get("texte") and r.get("source")]
         lines = [titre + " 😭", ""] + (["Les vrais repères :", *reperes, ""] if reperes else []) + [
             "(Fiction humoristique : la ville et l'histoire sont inventées, les repères ci-dessus sont réels.)", "",
-            ep.get("question") or _pick(QUESTIONS, key, "q").format(**f), "Abonne-toi pour la suite de l'histoire 🔔"]
+            ep.get("question") or _pick(QUESTIONS, key, "q").format(**f), *([partage] if ep.get("partage") else []), "Abonne-toi pour la suite de l'histoire 🔔"]
     elif ep.get("format_court"):     # « Si X était maire » : pas de partie 2 promise, la série = un maire par jour
         lines = [first, "", "La ville applique sa loi à la lettre. Devine qui finit par se la prendre en pleine face.", "", "Un nouveau maire chaque jour : abonne-toi 🔔",
                  _pick(QUESTIONS, key, "q").format(**f), partage]

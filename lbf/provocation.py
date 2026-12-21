@@ -80,7 +80,8 @@ def apply(ep: dict) -> dict:
         # série : « PARTIE 2 · LA GRANDE PANNE » + la ville, lisible son coupé ; fin : la suite de la série
         part = ep.get("partie")
         ep["hook_overlay"] = {"text": title, "until": 2.5, "net": True}   # 2 lignes contourées, l'action reste visible
-        ep["endcard"] = {"title": "Abonne-toi", "sub": "POUR LA SUITE DE L'HISTOIRE", "at": 0.35}
+        ep["endcard"] = {"title": f"Envoie ça à {ep['partage']}" if ep.get("partage") else "Abonne-toi",
+                         "sub": "ET ABONNE-TOI" if ep.get("partage") else "POUR LA SUITE DE L'HISTOIRE", "at": 0.55}
     elif ep.get("format_court"):
         # format court (11/12, retour du propriétaire : « l'intro n'a aucun sens ») : la 1re image dit QUI et QUOI,
         # son coupé, sans rien savoir de nous : « SI DURIF ÉTAIT MAIRE » + la loi sur un bandeau rouge.

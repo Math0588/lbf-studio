@@ -200,6 +200,12 @@ def scene(ctx: dict, sc: dict, k: int, cx: float, cy: float) -> None:
                 _vue(cx, cy, z + 0.1, -a, d * 0.92, max(0.9, cz * 0.62), lens, az2=-a * 0.4, d2=d * 0.86),
                 _vue(cx, cy, z, a * 1.3, d * 0.95, cz * 1.25, lens, az2=a * 0.6, d2=d * 0.84)]
         dof = d < 8
+        if effet == "envol":        # l'objet s'envole et découvre la foule qui était cachée derrière
+            extra.append({"type": "crowd", "id": f"{pre}_foule", "at": [cx, cy + 1.6], "count": 10, "cols": 5, "dx": 1.3,
+                          "dy": 1.7, "rot": 0, "faces": [visage or "content"], "hand_up_ratio": 0.4, "seed": k + 15})
+            joue("foule", "panic" if visage in ("choque", "colere") else "cheer", at=0.05, until=1.0)
+            vues[1:] = [_portrait(cx, cy + 1.6, -14, 4.6, 34, haut=0.2, az2=-6), _portrait(cx + 1.3, cy + 1.6, 16, 3.8, 36, haut=0.2)]
+            dof = False
         if arg == "plateau_tv":     # le présentateur (ou le maire) derrière le bureau
             if sc.get("qui") == "maire":
                 md = dict(MAYORS[city])
@@ -237,12 +243,12 @@ def scene(ctx: dict, sc: dict, k: int, cx: float, cy: float) -> None:
             parle("pres", "sourire_pro")
             vues = [_vue(cx, cy, 2.0, 0, 7.2, 2.4, 30), _portrait(cx, cy + 0.5, -14, 3.9, 36)]
         elif arg == "ecole":
-            extra.append({"type": "tableau", "id": f"{pre}_tab", "at": [cx, cy + 3.0],
+            extra.append({"type": "tableau", "id": f"{pre}_tab", "at": [cx, cy + 3.0], "z": 4.1,
                           "lignes": [x for x in [sc.get("ecran")] if x] or ["LEÇON DU JOUR"]})
             extra.append({"type": "crowd", "id": f"{pre}_eleves", "at": [cx, cy - 1.2], "count": 6, "cols": 3,
                           "dx": 1.7, "dy": 1.6, "rot": 0, "faces": [visage or "blase"], "seed": k + 7})
             joue("eleves", reaction(visage or "blase"), at=0.15)
-            vues = [_vue(cx, cy + 1.0, 1.9, 4, 7.6, 3.3, 27), _portrait(cx - 1.7, cy - 1.2, -12, 3.7, 36, haut=0.2),
+            vues = [_vue(cx, cy + 1.0, 2.5, 4, 7.8, 3.0, 26), _portrait(cx - 1.7, cy - 1.2, -12, 3.7, 36, haut=0.2),
                     _portrait(cx + 1.7, cy - 1.2, 14, 3.7, 36, haut=0.2)]
         elif arg == "chantier":
             extra.append({"type": "travaux", "id": f"{pre}_trav", "at": [cx, cy + 1], "texte": sc.get("ecran") or "TRAVAUX"})
@@ -299,6 +305,8 @@ def scene(ctx: dict, sc: dict, k: int, cx: float, cy: float) -> None:
             extra.pop()
             extra.append({"type": "tribune", "id": f"{pre}_pupitre", "at": [cx, cy + 0.9], "scale": 1.25,
                           "color": "#1649FF", "label": "MAIRE ?"})
+            for i, s_ in enumerate((-1, 1)):    # deux habitants regardent la place vide
+                figurant(i, cx + s_ * 1.9, cy + 2.0, rot=-s_ * 35, faces=["choque" if i else "blase"], geste="shrug")
         else:
             extra.append({"type": "tribune", "id": f"{pre}_pupitre", "at": [cx, cy + 0.9], "scale": 1.25,
                           "color": "#1649FF" if kind == "maire" else "#5A1E2C",
@@ -316,6 +324,8 @@ def scene(ctx: dict, sc: dict, k: int, cx: float, cy: float) -> None:
             vues = [_portrait(cx, cy + 2.0, 8, 5.4, 37, haut=0.16, ech=ms, az2=3),
                     _portrait(cx, cy + 2.0, -26, 4.1, 38, h=2.0, haut=0.2, ech=ms, az2=-18),
                     _portrait(cx, cy + 2.0, 20, 3.5, 40, h=2.6, haut=0.18, ech=ms, az2=12)]
+        if sc.get("vide"):
+            vues = [_vue(cx, cy + 1.2, 1.9, 5, 6.6, 2.7, 32, d2=5.6), _vue(cx, cy + 1.2, 1.9, -16, 5.4, 2.4, 31, az2=-8)]
         if kind == "rival":
             badges.append({"text": sc.get("badge") or "PENDANT CE TEMPS, LA VILLE D'À CÔTÉ", "shot": sid})
     elif kind == "foule":
@@ -366,7 +376,8 @@ def scene(ctx: dict, sc: dict, k: int, cx: float, cy: float) -> None:
         for v in vues[:1]:
             v["shake"] = 1.6
     elif effet == "envol" and principal:
-        events.append({"type": "move", "target": principal, "to": [cx + 0.6, cy + 1.0, 16.0], "shot": sid, "at": 0.55, "dur": 0.9})
+        events.append({"type": "move", "target": principal, "to": [cx + 0.6, cy + 1.0, 16.0], "shot": sid,
+                       "at": 0.3 if premiere else 0.5, "dur": 0.9})
     elif effet == "pluie":
         genres = {"cartes": ((0.5, 0.75), ["#EF233C", "#1649FF", "#FFFDF7", "#F2B134"]),
                   "bulletins": ((0.42, 0.6), ["#FFFDF7", "#F4F1E8"]), "billets": ((0.75, 0.36), ["#5FA36A", "#7BC47F"]),

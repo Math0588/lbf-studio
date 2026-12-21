@@ -160,7 +160,7 @@ def next_script(st: dict, offset: int = 0, exclude: tuple = ()) -> Path | None:
         if sc.get("a_verifier"):              # fait pas assez sourcé : en attente de vérification
             continue
         # format court « Si X était maire » seulement (11/12) : l'ancien format long n'est plus jamais fabriqué
-        formats = os.environ.get("FORMATS", "court").split(",")
+        formats = os.environ.get("FORMATS", "histoire").split(",")
         if not any(sc.get(f"format_{f.strip()}") for f in formats):
             continue
         if skip:

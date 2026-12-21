@@ -123,9 +123,14 @@ def phrase_cards(text: str, max_chars: int = 20) -> list[str]:
                 acc.append(w)
         if acc:
             parts.append(acc)
+        if len(parts) > 1 and len(parts[-1]) == 1 and len(parts[-2]) >= 3:   # jamais un mot orphelin
+            parts[-1].insert(0, parts[-2].pop())
+            while len(parts[-2]) > 1 and court(parts[-2][-1]) and len(" ".join(parts[-1])) < max_chars - 4:
+                parts[-1].insert(0, parts[-2].pop())
         for x in parts:
             t = " ".join(x)
-            if cards and len(t) <= 7 and len(cards[-1]) + 1 + len(t) <= max_chars + 4:
+            if cards and len(t) <= 7 and len(cards[-1]) + 1 + len(t) <= max_chars + 4 \
+                    and not cards[-1].endswith((".", "?", "!", "…")):
                 cards[-1] += " " + t                            # « maire, » ou « Eats. » seuls : collés
             else:
                 cards.append(t)
