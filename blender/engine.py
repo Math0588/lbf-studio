@@ -628,10 +628,11 @@ def p_shop(p):
             mat(c, 0.7), parent=r, rot=(-18, 0, 0))
     av = 1.75 if p.get("enseigne_avant") else 0.0     # accrochée devant le store : lisible vue de la rue
     ls = w * (0.56 if av else 0.7)
-    box(pid + "_signbg", (ls, 0.2, 1.1), (0, -d / 2 - 0.12 - av, h - 0.7), mat(PAL["blue"], 0.5), parent=r)
+    zs = h - (1.35 if av else 0.7)          # vue de la rue : plus basse, sous le bandeau de contexte à l'écran
+    box(pid + "_signbg", (ls, 0.2, 1.1), (0, -d / 2 - 0.12 - av, zs), mat("#101B3A" if av else PAL["blue"], 0.6), parent=r)
     nm = str(p.get("name", "BOUTIQUE"))
-    text(pid + "_sign", nm, min(0.75, (ls - 0.4) / (0.72 * max(1, len(nm)))), (0, -d / 2 - 0.25 - av, h - 0.7),
-         mat(PAL["white"], 0.4, 1.5), parent=r)
+    text(pid + "_sign", nm, min(0.75, (ls - 0.4) / (0.72 * max(1, len(nm)))), (0, -d / 2 - 0.25 - av, zs),
+         mat("#FFD23F" if av else PAL["white"], 0.4, 1.5), parent=r)
     area_light(pid + "_inner", 900, 4, (r.location.x, r.location.y - d / 2 - 3, h * 0.9),
                (r.location.x, r.location.y - d / 2 + 0.5, 1.5), "#FFF3E0")
 
@@ -895,11 +896,15 @@ def held_prop(kind, pid, r, sign_text=None):
             box(pid + f"_bl{i}", (0.6, 0.02, 0.3), (0.6, -1.0 - i * 0.03, 2.1 + i * 0.04), mat("#7BC47F", 0.7), r,
                 rot=(15, 0, 8 * i))
     elif kind == "pancarte":
-        cyl(pid + "_pst", 0.05, 1.6, (0.7, -0.2, 3.2), mat(PAL["wood"], 0.8), r)
+        cyl(pid + "_pst", 0.05, 1.32, (0.7, -0.2, 3.06), mat(PAL["wood"], 0.8), r)      # s'arrête sous le texte
         box(pid + "_pbd", (1.4, 0.06, 0.8), (0.7, -0.2, 4.1), mat(PAL["white"], 0.7), r)
         if sign_text:
-            t = sign_text.upper()[:14]
-            text(pid + "_pbt", t, min(0.42, 1.3 / (0.72 * max(1, len(t)))), (0.7, -0.25, 4.1), mat("#C8102E", 0.5), r)
+            import textwrap           # plus de 14 signes : deux lignes, jamais un mot coupé (« CETTE ANNÉE, S »)
+            t = sign_text.upper()
+            ls = [t] if len(t) <= 14 else textwrap.wrap(t, 14, break_long_words=False)[:2]
+            tail = min(0.42 if len(ls) == 1 else 0.3, 1.3 / (0.72 * max(1, max(map(len, ls)))))
+            for i, ln in enumerate(ls):
+                text(pid + f"_pbt{i or ''}", ln, tail, (0.7, -0.25, 4.1 + (len(ls) - 1) * 0.17 - i * 0.34), mat("#C8102E", 0.5), r)
 
 
 # --------------------------------------------------------------------------- tenue de l'épisode (objet du gag)
@@ -1170,11 +1175,16 @@ def p_crowd(p):
     skins = p.get("peaux") or ["#F1C9A5", "#E0AC7E", "#C68642", "#8D5524", "#F6D7B0"]
     hairs = p.get("coiffures") or hairs
     cols = p.get("cols", 4)
+    # peaux réparties, pas tirées une à une : chaque rang mélange toute la palette (un premier rang d'une seule couleur
+    # faisait dire à l'image autre chose que la phrase)
+    rp, teints = random.Random(f"peaux{p.get('seed', 1)}"), []
+    while len(teints) < n:
+        teints += rp.sample(skins, len(skins))
     for i in range(n):
         x = cx + (i % cols - (cols - 1) / 2) * p.get("dx", 1.7) + rnd.uniform(-0.3, 0.3)
         y = cy + (i // cols) * p.get("dy", 1.8) + rnd.uniform(-0.3, 0.3)
         cp = {"id": f"{p.get('id', 'crowd')}_{i}", "at": [x, y], "rot": p.get("rot", 0) + rnd.uniform(-12, 12),
-              "shirt": p.get("shirt") or rnd.choice(shirts), "skin": rnd.choice(skins), "hair": rnd.choice(hairs),
+              "shirt": p.get("shirt") or rnd.choice(shirts), "skin": (rnd.choice(skins), teints[i])[1], "hair": rnd.choice(hairs),
               "hair_color": rnd.choice(p.get("cheveux") or ["#2B1D14", "#6B4423", "#C9A15B", "#1C1C1C", "#8A8A8A", "#B5542C"]),
               "faces": p.get("faces", ["neutre"]), "iris": rnd.choice(["brun", "bleu", "vert"]),
               "hold": p.get("hold") if rnd.random() < p.get("hold_ratio", 1.0) else None,

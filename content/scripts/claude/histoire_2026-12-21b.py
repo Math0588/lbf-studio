@@ -163,7 +163,7 @@ EPISODES = [
     },
     # 4 ---------------------------------------------------------------------------------------------------- Bardellaville
     {
-        "id": "bdv-v104", "refonte": 3, "city": "bardellaville", "serie": "Bardellaville", "partie": 1,
+        "id": "bdv-v104", "refonte": 4, "city": "bardellaville", "serie": "Bardellaville", "partie": 1,
         "titre": "98,98 % : où sont les autres ?", "trame": "enquete", "fin": "question", "decor": "mairie",
         "partage": "celui qui est toujours d'accord", "mot_gag": "coupable",
         "question": "Et toi, 98,98 %, ça te rassure ou ça t'inquiète ?",

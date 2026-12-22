@@ -419,7 +419,7 @@ def o_caddie(p, E):
         E.box(f"{pid}_a{i}", (rnd.uniform(0.3, 0.5), rnd.uniform(0.25, 0.4), rnd.uniform(0.3, 0.7)),
               (rnd.uniform(-0.55, 0.55), rnd.uniform(-0.3, 0.3), 1.2 + rnd.uniform(0, 0.25)), E.mat(col, 0.5), r)
     for i in range(min(3, int(p.get("voisins", 0)))):       # des voisins neufs, livrés debout dans le caddie
-        x, c = (-0.5, 0.02, 0.52)[i], ("#F1C9A5", "#8D5524", "#E0AC7E")[i]
+        x, c = (-0.5, 0.02, 0.52)[i], ("#F1C9A5", "#F6D7B0", "#F1C9A5")[i]     # rôle ridicule : peaux unies
         zt = 2.3 + (0.0, 0.32, 0.1)[i]
         E.box(f"{pid}_vc{i}", (0.5, 0.4, 0.8), (x, 0.05, zt - 0.72), E.mat(("#EF233C", "#1649FF", "#F2B134")[i], 0.5), r)
         E.box(f"{pid}_vt{i}", (0.5, 0.5, 0.5), (x, 0.05, zt), E.mat(c, 0.5), r, bevel=0.05)
@@ -514,15 +514,15 @@ def o_fromage(p, E):
 def o_trophee(p, E):
     pid, r = E.root(p, "trophee")
     o = E.mat("#E8B923", 0.25, metal=0.95)
-    E.box(pid + "_socle", (1.4, 1.4, 0.8), (0, 0, 0.4), E.mat("#2B2F36", 0.4), r)
-    E.cyl(pid + "_tige", 0.15, 0.9, (0, 0, 1.25), o, r)
+    E.box(pid + "_socle", (1.4, 1.4, 1.5), (0, 0, 0.75), E.mat("#2B2F36", 0.4), r)
+    E.cyl(pid + "_tige", 0.15, 0.3, (0, 0, 1.6), o, r)
     E.cyl(pid + "_coupe", 0.25, 1.4, (0, 0, 2.4), o, r, r2=0.95)
     for x in (-1, 1):
         E.torus(f"{pid}_anse{x}", 0.35, 0.08, (x * 0.95, 0, 2.4), o, r, rot=(90, 0, 0), ring=8)
     if p.get("texte"):
         t = str(p["texte"]).upper()[:18]          # plaque plus large que le socle : lisible sur un téléphone
-        E.box(pid + "_plaque", (2.3, 0.1, 0.62), (0, -0.76, 0.42), E.mat("#111827", 0.4), r, bevel=0.03)
-        E.text(pid + "_t", t, _tient(t, 0.4, 2.1), (0, -0.83, 0.42), E.mat("#F2B134", 0.4, 1.2), r)
+        E.box(pid + "_plaque", (2.3, 0.1, 0.62), (0, -0.76, 1.12), E.mat("#111827", 0.4), r, bevel=0.03)   # haute : au-dessus des sous-titres
+        E.text(pid + "_t", t, _tient(t, 0.4, 2.1), (0, -0.83, 1.12), E.mat("#F2B134", 0.4, 1.2), r)
 
 
 def o_micro(p, E):

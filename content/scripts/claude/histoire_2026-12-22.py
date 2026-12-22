@@ -9,7 +9,7 @@ VERT = ["#6FD66B", "#8BE37E"]       # les aliens : verts, tous, on les reconnaî
 EPISODES = [
     # 1 -------------------------------------------------------------------------------------------------------- Durifville
     {
-        "id": "dfv-v105", "city": "durifville", "serie": "Durifville", "partie": 1,
+        "id": "dfv-v105", "refonte": 2, "city": "durifville", "serie": "Durifville", "partie": 1,
         "titre": "Un alien à la préfecture", "trame": "visite", "fin": "rappel",
         "partage": "celui qui attend un papier", "mot_gag": "préfecture",
         "question": "Et toi, c'est quoi le papier qui t'a fait péter un câble ?",
@@ -59,7 +59,7 @@ EPISODES = [
     },
     # 2 -------------------------------------------------------------------------------------------------------- Rinerville
     {
-        "id": "rnv-v105", "city": "rinerville", "serie": "Rinerville", "partie": 2,
+        "id": "rnv-v105", "refonte": 2, "city": "rinerville", "serie": "Rinerville", "partie": 2,
         "titre": "Inscrit à la salle, jamais venu", "trame": "journal", "fin": "image",
         "partage": "celui qui paye pour rien", "mot_gag": "salle de sport",
         "question": "Et toi, tu y es allé combien de fois… en comptant l'inscription ?",
@@ -77,7 +77,7 @@ EPISODES = [
         },
         "lignes": [
             H("À Rinerville, le premier janvier à minuit une, toute la ville s'inscrit à la salle de sport.", "foule",
-              ecran="Cette année, si", visage="content", geste="cheer", effet="course"),
+              ecran="Cette année, si !", visage="content", geste="cheer", effet="course"),
             H("C'est sans engagement. À partir de 2031.", "objet:addition",
               params={"titre": "Salle de sport", "lignes": ["29 € par mois", "Sans engagement*", "* dès 2031"], "total": "Signé"},
               visage="content"),
@@ -114,7 +114,7 @@ EPISODES = [
     },
     # 3 -------------------------------------------------------------------------------------------------------- Marineville
     {
-        "id": "mrv-v104", "city": "marineville", "serie": "Marineville", "partie": 1,
+        "id": "mrv-v104", "refonte": 2, "city": "marineville", "serie": "Marineville", "partie": 1,
         "titre": "La bise, c'est combien ?", "trame": "promesse", "fin": "question",
         "partage": "celui qui en fait quatre", "mot_gag": "bise",
         "question": "Et toi, tu en fais combien ? Attention, il n'y a qu'une bonne réponse.",
@@ -139,7 +139,7 @@ EPISODES = [
                        "source": "COMBIENDEBISES.COM"}),
             H("Un Marnais salue un Breton. Il fait les trois dernières dans le vide.", "perso", qui="breton", visage="blase",
               geste="cross_arms", bulle="Tu fais quoi, là ?"),
-            H("La maire promet une bise unique pour tout le pays. Ce sera quatre.", "maire", visage="fier", geste="arms_up"),
+            H("Madame la maire promet une bise unique pour tout le pays. Ce sera quatre.", "maire", visage="fier", geste="arms_up"),
             H("Quatre, la vraie Marine Le Pen connaît : c'est sa quatrième présidentielle.", "fait", fait="quatre",
               panneau={"titre": "Marine Le Pen candidate", "lignes": ["2012 · 2017 · 2022"], "chiffre": "2027",
                        "detail": "4e candidature", "source": "RTS · TOUTE L'EUROPE"}),
