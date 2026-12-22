@@ -36,8 +36,38 @@ def wanted() -> bool:
     return available() and e in ("auto", "elevenlabs")
 
 
+_U = ("zéro un deux trois quatre cinq six sept huit neuf dix onze douze treize quatorze quinze seize dix-sept dix-huit "
+      "dix-neuf").split()
+_D = {2: "vingt", 3: "trente", 4: "quarante", 5: "cinquante", 6: "soixante"}
+
+
+def en_lettres(n: int) -> str:
+    """0 à 999, en toutes lettres."""
+    if n < 20:
+        return _U[n]
+    if n < 70:
+        d, u = divmod(n, 10)
+        return _D[d] + ("" if not u else " et un" if u == 1 else f"-{_U[u]}")
+    if n < 80:
+        return "soixante et onze" if n == 71 else f"soixante-{_U[n - 60]}"
+    if n < 100:
+        return "quatre-vingts" if n == 80 else f"quatre-vingt-{_U[n - 80]}"
+    c, r = divmod(n, 100)
+    return ("cent" if c == 1 else f"{_U[c]} cent" + ("s" if not r else "")) + (f" {en_lettres(r)}" if r else "")
+
+
+def _decimale(m) -> str:
+    """« 98,98 % » était lu « 98,88 % » (contrôle du 22/12) : un vrai chiffre à virgule se dit en toutes lettres."""
+    ent, dec, pct = m.group(1), m.group(2), m.group(3)
+    zeros = len(dec) - len(dec.lstrip("0"))
+    reste = dec.lstrip("0")
+    apres = ["zéro"] * zeros + ([en_lettres(int(reste))] if reste else [])
+    return f"{en_lettres(int(ent))} virgule {' '.join(apres)}" + (" pour cent" if pct else "")
+
+
 def clean(text: str) -> str:
     t = text.replace("«", "").replace("»", "")
+    t = re.sub(r"(?<!\d)(\d{1,3}),(\d{1,3})(?!\d)(\s*%)?", _decimale, t)
     t = re.sub(r"\bXXL\b", "ixe ixe elle", t)      # lu « winksel » par la voix (contrôle du 22/12)
     t = re.sub(r"\bGlucksmannville\b", "Glouksmanne-ville", t)     # sinon « Glutsch-maldivie » (contrôle du 22/12)
     t = re.sub(r"\bGlucksmann\b", "Glouksmanne", t)
