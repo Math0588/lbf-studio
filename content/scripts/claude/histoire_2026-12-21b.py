@@ -15,7 +15,7 @@ SRC_ANTIDOTE = "https://www.dhnet.be/dernieres-depeches/2026/12/10/presidentiell
 EPISODES = [
     # 1 --------------------------------------------------------------------------------------------------- Mélenchonville
     {
-        "id": "mlv-v103", "city": "melenchonville", "serie": "Mélenchonville", "partie": 1,
+        "id": "mlv-v103", "refonte": 2, "city": "melenchonville", "serie": "Mélenchonville", "partie": 1,
         "titre": "Tout le monde veut Mamie", "trame": "duel", "fin": "retournement", "decor": "noel",
         "partage": "ta mamie", "mot_gag": "Mamie",
         "question": "Et toi, à Noël, tu parles politique… ou tu passes le pain ?",
@@ -118,7 +118,7 @@ EPISODES = [
     },
     # 3 ----------------------------------------------------------------------------------------------------- Lisnardville
     {
-        "id": "lsv-v108", "city": "lisnardville", "serie": "Lisnardville", "partie": 2,
+        "id": "lsv-v108", "refonte": 2, "city": "lisnardville", "serie": "Lisnardville", "partie": 2,
         "titre": "1 règle créée, 2 supprimées", "trame": "promesse", "fin": "image",
         "partage": "ton pote sans limites", "mot_gag": "règle",
         "question": "Et toi, tu supprimes quelle règle en premier ?",
@@ -163,7 +163,7 @@ EPISODES = [
     },
     # 4 ---------------------------------------------------------------------------------------------------- Bardellaville
     {
-        "id": "bdv-v104", "city": "bardellaville", "serie": "Bardellaville", "partie": 1,
+        "id": "bdv-v104", "refonte": 2, "city": "bardellaville", "serie": "Bardellaville", "partie": 1,
         "titre": "98,98 % : où sont les autres ?", "trame": "enquete", "fin": "question", "decor": "mairie",
         "partage": "celui qui est toujours d'accord", "mot_gag": "coupable",
         "question": "Et toi, 98,98 %, ça te rassure ou ça t'inquiète ?",
@@ -209,7 +209,7 @@ EPISODES = [
     },
     # 5 -------------------------------------------------------------------------------------------------- Glucksmannville
     {
-        "id": "glv-v105", "city": "glucksmannville", "serie": "Glucksmannville", "partie": 1,
+        "id": "glv-v105", "refonte": 2, "city": "glucksmannville", "serie": "Glucksmannville", "partie": 1,
         "titre": "On vote sur tout", "trame": "vote", "fin": "boucle",
         "partage": "l'indécis du groupe", "mot_gag": "voter",
         "question": "Et toi, ce soir, à la maison, tu soumets quoi au vote ?",
@@ -254,7 +254,7 @@ EPISODES = [
     },
     # 6 ------------------------------------------------------------------------------------------------------- Rinerville
     {
-        "id": "rnv-v104", "city": "rinerville", "serie": "Rinerville", "partie": 1,
+        "id": "rnv-v104", "refonte": 2, "city": "rinerville", "serie": "Rinerville", "partie": 1,
         "titre": "Interdit de tourner", "trame": "panne", "fin": "image",
         "partage": "celui qui se perd tout le temps", "mot_gag": "tout droit",
         "question": "Et toi, au rond-point, tu sors à gauche, à droite… ou tu tournes encore ?",

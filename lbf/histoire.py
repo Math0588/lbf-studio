@@ -77,7 +77,7 @@ CADRE = {
     "addition": (2.2, 7.0, 2.6, 30), "bureau": (1.5, 7.2, 2.4, 32),
     "viennoiserie": (1.6, 7.2, 2.3, 32), "fromage": (1.6, 7.4, 2.3, 32),
 }
-FIGURANTS = {"bougies": 2, "panneau_solaire": 2, "valise": 1, "caddie": 1, "tableau": 1, "ovni": 4, "urne": 1,
+FIGURANTS = {"bougies": 2, "panneau_solaire": 2, "valise": 1, "caddie": 1, "horloge": 2, "telephone": 2, "boussole": 2, "ovni": 4, "urne": 1,
              "travaux": 2, "panneaux": 2, "gateau": 2, "dinde": 2, "trophee": 2, "vaisselle": 1, "cartons": 1, "addition": 2, "feu": 2, "bureau": 1, "viennoiserie": 2, "fromage": 2}
 # objets qui portent un texte : les autres angles restent presque de face (toujours lisible)
 TEXTE = {"tableau", "telephone", "calendrier", "gateau", "dinde", "cartes", "travaux", "trophee", "panneaux",
@@ -183,6 +183,19 @@ def scene(ctx: dict, sc: dict, k: int, cx: float, cy: float) -> None:
                 d.update(height=round(rnd.uniform(3.5, 5.5), 1), color=rnd.choice(["#4FA35A", "#6BBF59", "#3E8E4F"]))
             extra.append(d)
 
+    def curieux(haut, milieu="f9"):
+        """Des habitants (et le maire) passent la tête au-dessus d'un panneau ou d'un tableau : jamais un texte tout seul."""
+        qui_ = [("f7", -1.75), ("f8", 1.75), (milieu, 0.0)]
+        humeurs = rnd.sample(["choque", "blase", "colere", "content", "fatigue"], 3)
+        for (nom_, x_), h_ in zip(qui_, humeurs):
+            dc = _char(f"{pre}_{nom_}", [x_, 0.75, round(haut - (1.95 if nom_ == "maire" else 2.08), 2)], 0, rnd, [h_, bouche(h_)])
+            if nom_ == "maire":
+                dc.update({c_: v_ for c_, v_ in MAYORS[city].items() if c_ not in ("faces", "face", "at", "id", "type")})
+            dc["parent"] = principal
+            extra.append(dc)
+            joue(nom_, rnd.choice(["look_l", "look_r", "nod", "shake", "lean"]), at=round(rnd.uniform(0.15, 0.4), 2), until=0.95)
+        parle(qui_[k % 3][0], humeurs[k % 3], at=0.3)
+
     principal = None                # l'élément qui tombe ou s'envole (effet)
     if kind == "fait":
         fc = sc.get("fait_carte") or {}
@@ -190,18 +203,7 @@ def scene(ctx: dict, sc: dict, k: int, cx: float, cy: float) -> None:
                       ("titre", "lignes", "chiffre", "detail", "source", "bg", "accent") if fc.get(k_)}})
         principal = f"{pre}_fait"
         fond(4)
-        # des habitants (et le maire quand le fait parle de lui) passent la tête au-dessus : jamais un panneau seul
-        haut = 1.6 + _hauteur_fait(fc) + 0.15
-        curieux = [("f7", -1.75), ("f8", 1.75)] + ([("maire", 0.0)] if city in MAYORS else [("f9", 0.0)])
-        humeurs = rnd.sample(["choque", "blase", "colere", "content", "fatigue"], 3)
-        for (nom_, x_), h_ in zip(curieux, humeurs):
-            dc = _char(f"{pre}_{nom_}", [x_, 0.75, round(haut - (1.95 if nom_ == "maire" else 2.08), 2)], 0, rnd, [h_, bouche(h_)])
-            if nom_ == "maire":
-                dc.update({c_: v_ for c_, v_ in MAYORS[city].items() if c_ not in ("faces", "face", "at", "id", "type")})
-            dc["parent"] = principal
-            extra.append(dc)
-            joue(nom_, rnd.choice(["look_l", "look_r", "nod", "shake", "lean"]), at=round(rnd.uniform(0.15, 0.4), 2), until=0.95)
-        parle(curieux[k % 3][0], humeurs[k % 3], at=0.3)
+        curieux(1.6 + _hauteur_fait(fc) + 0.15, "maire" if city in MAYORS else "f9")
         events.append({"type": "drop", "target": principal, "shot": sid, "at": 0.0, "height": 7.0, "dur": 0.26})
         # le panneau s'abat, puis on s'approche en biais : le chiffre reste entier dans le cadre
         vues = [_vue(cx, cy + 1.0, 2.6, 0, 7.8, 3.0, 24, d2=7.0),
@@ -221,11 +223,17 @@ def scene(ctx: dict, sc: dict, k: int, cx: float, cy: float) -> None:
         z, d, cz, lens = CADRE.get(arg, (2.0, 5.5, 2.4, 33))
         if not shots and arg in ("calendrier", "tableau", "telephone"):    # 1er plan : le texte passe sous le titre
             z, d = z + 0.4, d * 1.25
-        ecart = {"dinde": 2.7, "gateau": 2.45, "addition": 2.0, "feu": 1.6, "tableau": 2.4, "panneaux": 2.3, "bureau": 2.5, "viennoiserie": 2.6, "fromage": 2.6}.get(arg, 1.9)
+        ecart = {"dinde": 2.7, "gateau": 2.45, "addition": 2.0, "feu": 1.6, "panneaux": 2.3, "horloge": 1.75, "telephone": 1.6, "boussole": 2.0, "bureau": 2.5, "viennoiserie": 2.6, "fromage": 2.6}.get(arg, 1.9)
         for i in range(FIGURANTS.get(arg, 0)):
             side = -1 if i % 2 == 0 else 1
             figurant(i, cx + side * (ecart + 0.3 * i), cy + 0.7 + 0.4 * i, rot=-side * 20,
                      faces=[visage or rnd.choice(["choque", "blase", "content"])])
+        if arg == "tableau":
+            curieux(4.0 + float(params.get("z", 2.6)) - 2.6)
+        if arg == "micro":          # tout le monde le veut
+            extra.append({"type": "crowd", "id": f"{pre}_foule", "at": [cx, cy + 1.5], "count": 10, "cols": 5, "dx": 1.15,
+                          "dy": 1.6, "rot": 0, "faces": [visage or "content"], "hand_up_ratio": 0.6, "seed": k + 21})
+            joue("foule", sc.get("geste") or "arms_up", at=0.05, until=1.0)
         if arg not in ("hemicycle", "plateau_tv", "centrale", "pylones", "eolienne"):
             fond(3)
         a = 13 if arg in TEXTE else 27

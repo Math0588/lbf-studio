@@ -94,6 +94,7 @@ def phrase_cards(text: str, max_chars: int = 20) -> list[str]:
     """Format court : groupes de 2 à 4 mots (≤ 20 signes), coupés aux ponctuations, équilibrés, jamais finis par
     un petit mot (« la », « de »…). Un mot à la fois sur une voix rapide rendait l'histoire impossible à suivre
     (retour du propriétaire, 11/12)."""
+    text = re.sub(r"(?<=\d)\s+(?=\d{3}(?!\d)|%|€|millions?\b|milliards?\b|euros?\b)", "\u0001", text)   # « 3 631 milliards » : un bloc
     raw = [w for w in text.replace("«", "").replace("»", "").replace("“", "").replace("”", "").split()]
     clauses, cur = [], []
     for w in raw:
@@ -135,7 +136,7 @@ def phrase_cards(text: str, max_chars: int = 20) -> list[str]:
                 cards[-1] += " " + t                            # « maire, » ou « Eats. » seuls : collés
             else:
                 cards.append(t)
-    return cards
+    return [c.replace("\u0001", " ") for c in cards]
 
 
 def _weight(card: str) -> float:
@@ -206,9 +207,11 @@ def build(ep: dict, timeline: dict, out_path: Path) -> dict:
                f"\\t(120,200,\\fscx100\\fscy100)")
         ev.append((2, "StampOut", a, b, "{" + pos + "}" + st["text"].upper()))
         ev.append((3, "StampIn", a, b, "{" + pos + "}" + st["text"].upper()))
+    libre = (ep.get("hook_overlay") or {}).get("until", 0.0) + 0.05 if ep.get("format_histoire") else 0.0
     for bu in ep.get("bubbles", []):
         a = _shot_time(timeline, bu["shot"], bu.get("at", 0.1))
         b = _shot_time(timeline, bu.get("until_shot", bu["shot"]), bu.get("until", 1.0))
+        a = max(a, libre) if b - max(a, libre) > 0.6 else a       # la bulle attend que le titre du début soit parti
         x, y = bu.get("x", 540), bu.get("y", 520)
         tx, ty = bu.get("tail", [x - 40, y + 95])
         ev.append((4, "Draw", a, b, "{\\an7\\pos(0,0)\\p1\\c&HFFFFFF&\\fad(80,0)}m %d %d l %d %d %d %d" %

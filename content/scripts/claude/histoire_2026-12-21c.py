@@ -54,7 +54,7 @@ EPISODES = [
             H("On a évacué la rame.", "foule", visage="choque", geste="panic", effet="course"),
             H("Sans râleurs, la caisse est vide. Alors le maire fait ce qu'il fait de mieux.", "maire", visage="fier",
               geste="point"),
-            H("Un petit discours. Sept minutes.", "objet:micro"),
+            H("Un petit discours. Sept minutes.", "objet:micro", visage="fatigue", geste="lean"),
             H("Douze milliards.", "foule", badge="+ 12 MILLIARDS €", ecran="P*tain", visage="colere", geste="arms_up", effet="pluie:billets",
               bulle="Oh putain…"),
             H("Et toi, rien qu'aujourd'hui, tu dois combien ?", "objet:addition",
