@@ -20,7 +20,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install -q faster-whisper
+      - run: pip install -q faster-whisper "av<14"
       - name: Ecouter et comparer
         run: |
           mkdir -p ecoute
