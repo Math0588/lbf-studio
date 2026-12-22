@@ -110,7 +110,7 @@ EPISODES = [
     },
     # 3 ----------------------------------------------------------------------------------------------------- Zemmourville
     {
-        "id": "zmv-v105", "refonte": 3, "city": "zemmourville", "serie": "Zemmourville", "partie": 1,
+        "id": "zmv-v105", "refonte": 4, "city": "zemmourville", "serie": "Zemmourville", "partie": 1,
         "titre": "C'était mieux avant", "trame": "avant_apres", "fin": "boucle",
         "partage": "celui qui dit « de mon temps »", "mot_gag": "avant",
         "question": "Et toi, tu retournes en quelle année ?",
@@ -149,7 +149,7 @@ EPISODES = [
               panneau={"titre": "Zemmour, premier tour", "lignes": ["2022 : 7,07 %", "Sondage 2026 : 3 %"],
                        "source": "MINISTÈRE · OPINIONWAY-CNEWS, 26/11"}),
             H("Donc là-dessus, il a raison : c'était mieux avant.", "maire", visage="neutre", geste="shrug"),
-            H("Dimanche, on recule encore. Plus d'impôts, plus de voisins, plus personne. Le silence.", "maire", badge="DIMANCHE : PLUS PERSONNE", vide=True),
+            H("Dimanche, on recule encore. Plus d'impôts, plus de voisins, plus personne. Le silence.", "maire", badge="DIMANCHE : PLUS PERSONNE", vide=True, seul=True),
             H("Et dans ce silence, une petite voix râle quand même.", "perso", qui="papi", visage="colere", seul=True,
               geste="shake", bulle="C'était mieux lundi !"),
             H("Et toi, tu retournes en quelle année ?", "objet:calendrier", params={"mois": "Retour en", "jour": "????"},

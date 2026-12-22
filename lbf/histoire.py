@@ -349,7 +349,7 @@ def scene(ctx: dict, sc: dict, k: int, cx: float, cy: float) -> None:
             extra.pop()
             extra.append({"type": "tribune", "id": f"{pre}_pupitre", "at": [cx, cy + 0.9], "scale": 1.25,
                           "color": "#1649FF", "label": "MAIRE ?"})
-            for i, s_ in enumerate((-1, 1)):    # deux habitants regardent la place vide
+            for i, s_ in enumerate(() if sc.get("seul") else (-1, 1)):    # deux habitants regardent la place vide
                 figurant(i, cx + s_ * 1.9, cy + 2.0, rot=-s_ * 35, faces=["choque" if i else "blase"], geste="shrug")
         else:
             extra.append({"type": "tribune", "id": f"{pre}_pupitre", "at": [cx, cy + 0.9], "scale": 1.25,
