@@ -57,7 +57,7 @@ def bursts(ep: dict, timeline: dict, limit: int = 5) -> list[tuple[float, str]]:
     return out
 
 
-WORD_Y = 1340  # centre vertical des mots (1920 px de haut ; boutons et légende Instagram sous ~1500)
+WORD_Y = 1430  # centre vertical des mots, sous les textes des objets et panneaux (1920 px de haut ; boutons et légende Instagram sous ~1500)
 
 
 def word_cards(text: str) -> list[str]:
@@ -98,7 +98,7 @@ def phrase_cards(text: str, max_chars: int = 20) -> list[str]:
     clauses, cur = [], []
     for w in raw:
         if not w.strip(",.:;!?…—-–") and cur:      # ponctuation isolée (« euros : ») collée au mot d'avant
-            cur[-1] += " " + w
+            cur[-1] += w if w[0] in ".,…" else " " + w      # « campagne ». → « campagne. »
         else:
             cur.append(w)
         if cur and cur[-1].endswith((".", "?", "!", "…", ":", ",", ";")):
@@ -213,7 +213,8 @@ def build(ep: dict, timeline: dict, out_path: Path) -> dict:
         tx, ty = bu.get("tail", [x - 40, y + 95])
         ev.append((4, "Draw", a, b, "{\\an7\\pos(0,0)\\p1\\c&HFFFFFF&\\fad(80,0)}m %d %d l %d %d %d %d" %
                    (tx - 26, y + 30, tx + 30, y + 30, tx - 12, ty)))
-        words, lines_b = masque(bu["text"]).upper().split(), [""]
+        words, lines_b = re.sub(r"\s+([»?!:;])|(«)\s+", lambda m: "\u00a0" + m[1] if m[1] else m[2] + "\u00a0",
+                                 masque(bu["text"])).upper().split(" "), [""]     # « … ? » jamais seul en début de ligne
         for w_ in words:                       # bulle sur plusieurs lignes : jamais coupée au bord de l'image
             if lines_b[-1] and len(lines_b[-1]) + 1 + len(w_) > 18:
                 lines_b.append(w_)
@@ -228,7 +229,7 @@ def build(ep: dict, timeline: dict, out_path: Path) -> dict:
             continue
         txt = str(bd["text"]).upper()[:40]
         k = min(100, int(100 * 900 / max(1, text_width(txt) * 56 / 60)))
-        ev.append((11, "Badge", a, b, "{\\an5\\pos(540,300)\\fscx%d\\fscy%d\\fad(120,0)}%s" % (k, k, txt)))
+        ev.append((11, "Badge", a, b, "{\\an5\\pos(540,%d)\\fscx%d\\fscy%d\\fad(120,0)}%s" % (bd.get("y", 300), k, k, txt)))
     for t_b, txt_b in bursts(ep, timeline):    # onomatopées de BD (BOUM !, POUF !…) : rien n'est jamais figé
         ev.append((10, "Burst", t_b, t_b + 0.75,
                    "{\\an5\\pos(540,640)\\frz-9\\fscx30\\fscy30\\t(0,110,\\fscx118\\fscy118)"
@@ -246,7 +247,7 @@ def build(ep: dict, timeline: dict, out_path: Path) -> dict:
             lines = [" ".join(ws[:cut]), " ".join(ws[cut:])]
         widest = max(text_width(l) for l in lines) * 104 / 60
         k = min(100, int(100 * 900 / max(widest, 1)))
-        y_sub = 720 + (60 if len(lines) == 2 else 0) + 92
+        y_sub = 720 + (60 if len(lines) == 2 else 0) + 120
         ev.append((6, "EndTitle", a, e, "{\\an5\\pos(540,720)\\fscx%d\\fscy%d\\t(0,140,\\fscx%d\\fscy%d)"
                    "\\t(140,220,\\fscx%d\\fscy%d)}" % (k * 60 // 100, k * 60 // 100, k * 106 // 100, k * 106 // 100,
                                                       k, k) + "\\N".join(lines)))
@@ -333,7 +334,7 @@ def build(ep: dict, timeline: dict, out_path: Path) -> dict:
         f"Style: Bubble,{FONT_NAME},66,&H00111111,&H00111111,&H00FFFFFF,&H00000000,0,0,0,0,100,100,0,0,3,26,0,5,0,0,0,1",
         f"Style: Draw,{FONT_NAME},20,&H00FFFFFF,&H00FFFFFF,&H00FFFFFF,&H00000000,0,0,0,0,100,100,0,0,1,0,0,7,0,0,0,1",
         f"Style: EndTitle,{FONT_NAME},104,&H00FFFFFF,&H00FFFFFF,{RED},&H00000000,0,0,0,0,100,100,2,0,3,34,0,5,0,0,0,1",
-        f"Style: EndSub,{FONT_NAME},40,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,5,2,5,0,0,0,1",
+        f"Style: EndSub,{FONT_NAME},66,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,5,2,5,0,0,0,1",
         f"Style: Part,{FONT_NAME},96,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,2,0,1,8,3,5,0,0,0,1",
         f"Style: PartSub,{FONT_NAME},54,{YEL},{YEL},&H00000000,&H00000000,0,0,0,0,100,100,1,0,1,6,2,5,0,0,0,1",
         f"Style: CarteNom,{FONT_NAME},100,{YEL},{YEL},&H00000000,&H64000000,0,0,0,0,100,100,1,0,1,9,4,5,0,0,0,1",

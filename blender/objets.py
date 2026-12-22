@@ -614,8 +614,9 @@ def o_gateau(p, E):
         _flotte(E, fl, amp=0.02, periode_f=11 + i * 2)
     if p.get("texte"):
         t = str(p["texte"]).upper()[:18]
-        E.box(pid + "_plaque", (2.7, 0.12, 0.72), (0, -1.78, 0.66), E.mat("#5A2E1E", 0.35), r, bevel=0.06)
-        E.text(pid + "_t", t, _tient(t, 0.5, 2.45), (0, -1.86, 0.66), E.mat("#FFFDF7", 0.4, 1.0), r)
+        # à l'étage du milieu : jamais sous les sous-titres ni sous le bandeau de la couverture
+        E.box(pid + "_plaque", (2.9, 0.12, 0.8), (0, -1.36, 1.68), E.mat("#5A2E1E", 0.35), r, bevel=0.06)
+        E.text(pid + "_t", t, _tient(t, 0.56, 2.65), (0, -1.44, 1.68), E.mat("#FFFDF7", 0.4, 1.0), r)
 
 
 def _dinde(E, pid, z, r, k=1.0):

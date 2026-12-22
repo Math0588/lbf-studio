@@ -124,6 +124,13 @@ def _tete(d, lens, haut=0.24, z=2.49):
     return round(z - haut * d * 18.0 / lens, 3)
 
 
+def _hauteur_fait(fc) -> float:
+    """Hauteur du panneau de faits (même calcul que blender/objets.py:o_fait, largeur 5,2)."""
+    rows = [(fc.get("titre"), 34, 0.62)] + [(t, 34, 0.42) for t in (fc.get("lignes") or [])[:3]] \
+        + [(fc.get("chiffre"), 20, 1.05), (fc.get("detail"), 40, 0.36), (fc.get("source"), 40, 0.26)]
+    return max(2.6, sum(1.45 * min(b, 4.7 / max(1, 0.7 * len(str(t)[:n]))) for t, n, b in rows if t) + 0.9)
+
+
 def _portrait(x, y, az, d, lens, h=2.55, haut=0.24, ech=1.0, **kw):
     return _vue(x, y, _tete(d, lens, haut, 2.49 * ech), az, d, h * ech, lens, z2=_tete(d * 0.89, lens, haut, 2.49 * ech), **kw)
 
@@ -183,12 +190,24 @@ def scene(ctx: dict, sc: dict, k: int, cx: float, cy: float) -> None:
                       ("titre", "lignes", "chiffre", "detail", "source", "bg", "accent") if fc.get(k_)}})
         principal = f"{pre}_fait"
         fond(4)
+        # des habitants (et le maire quand le fait parle de lui) passent la tête au-dessus : jamais un panneau seul
+        haut = 1.6 + _hauteur_fait(fc) + 0.15
+        curieux = [("f7", -1.75), ("f8", 1.75)] + ([("maire", 0.0)] if city in MAYORS else [("f9", 0.0)])
+        humeurs = rnd.sample(["choque", "blase", "colere", "content", "fatigue"], 3)
+        for (nom_, x_), h_ in zip(curieux, humeurs):
+            dc = _char(f"{pre}_{nom_}", [x_, 0.75, round(haut - (1.95 if nom_ == "maire" else 2.08), 2)], 0, rnd, [h_, bouche(h_)])
+            if nom_ == "maire":
+                dc.update({c_: v_ for c_, v_ in MAYORS[city].items() if c_ not in ("faces", "face", "at", "id", "type")})
+            dc["parent"] = principal
+            extra.append(dc)
+            joue(nom_, rnd.choice(["look_l", "look_r", "nod", "shake", "lean"]), at=round(rnd.uniform(0.15, 0.4), 2), until=0.95)
+        parle(curieux[k % 3][0], humeurs[k % 3], at=0.3)
         events.append({"type": "drop", "target": principal, "shot": sid, "at": 0.0, "height": 7.0, "dur": 0.26})
         # le panneau s'abat, puis on s'approche en biais : le chiffre reste entier dans le cadre
         vues = [_vue(cx, cy + 1.0, 2.6, 0, 7.8, 3.0, 24, d2=7.0),
                 _vue(cx, cy + 1.0, 2.75, -17, 7.1, 1.9, 24, az2=-10, d2=6.7)]
         dof = False
-        badges.append({"text": fc.get("badge") or "C'EST ARRIVÉ EN VRAI", "shot": sid})
+        badges.append({"text": fc.get("badge") or "C'EST ARRIVÉ EN VRAI", "shot": sid, "y": 1290})
     elif kind == "objet":
         principal = f"{pre}_obj"
         o = {"type": arg, "id": principal, "at": [cx, cy]}
@@ -200,6 +219,8 @@ def scene(ctx: dict, sc: dict, k: int, cx: float, cy: float) -> None:
         else:
             extra.append(o)
         z, d, cz, lens = CADRE.get(arg, (2.0, 5.5, 2.4, 33))
+        if not shots and arg in ("calendrier", "tableau", "telephone"):    # 1er plan : le texte passe sous le titre
+            z, d = z + 0.4, d * 1.25
         ecart = {"dinde": 2.7, "gateau": 2.45, "addition": 2.0, "feu": 1.6, "tableau": 2.4, "panneaux": 2.3, "bureau": 2.5, "viennoiserie": 2.6, "fromage": 2.6}.get(arg, 1.9)
         for i in range(FIGURANTS.get(arg, 0)):
             side = -1 if i % 2 == 0 else 1
@@ -383,8 +404,8 @@ def scene(ctx: dict, sc: dict, k: int, cx: float, cy: float) -> None:
     premiere = not shots
     if effet == "tombe" and principal:
         events[:] = [e for e in events if not (e["type"] == "drop" and e["target"] == principal)]
-        events.append({"type": "drop", "target": principal, "shot": sid, "at": 0.0, "height": 6.0 if premiere else 9.0,
-                       "dur": 0.42, "lourd": True})
+        events.append({"type": "drop", "target": principal, "shot": sid, "at": 0.0, "height": 2.6 if premiere else 9.0,     # 1re image : déjà dans le cadre, en train de tomber
+                       "dur": 0.3 if premiere else 0.42, "lourd": True})
         for e in events:            # l'impact : tout le monde sursaute
             if e.get("shot") == sid and e["type"] == "gesture" and f"{pre}_f" in e["target"]:
                 e.update(kind="panic", at=0.0, until=0.6)
@@ -412,7 +433,10 @@ def scene(ctx: dict, sc: dict, k: int, cx: float, cy: float) -> None:
         bubbles.append({"text": str(sc["bulle"])[:40], "shot": sid, "at": 0.1, "until": 0.99, "x": 540, "y": 400,
                         "tail": [540, 545]})
     if sc.get("badge") and kind not in ("fait", "rival"):
-        badges.append({"text": sc["badge"], "shot": sid})
+        badges.append({"text": sc["badge"], "shot": sid, "y": 245 if sc.get("bulle") else 300})
+    for x in extra[n_avant:]:       # distribution choisie de la foule (peaux, cheveux, coiffures, tenue), jamais au hasard
+        if x.get("type") == "crowd":
+            x.update({c_: params[c_] for c_ in ("peaux", "cheveux", "coiffures", "tenue", "shirts") if params.get(c_)})
     for x in extra[n_avant:]:       # ce décor n'existe que pendant ce plan (emplacements partagés entre scènes)
         x["seul_plan"] = sid
     n = nb_angles(int(sc.get("mots") or 9), len(vues))

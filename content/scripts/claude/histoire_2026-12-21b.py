@@ -62,7 +62,7 @@ EPISODES = [
     },
     # 2 ------------------------------------------------------------------------------------------------------ Macronville
     {
-        "id": "mcv-v009", "city": "macronville", "serie": "Macronville", "partie": 1,
+        "id": "mcv-v009", "refonte": 2, "city": "macronville", "serie": "Macronville", "partie": 1,
         "titre": "Le pot de départ sans fin", "trame": "journee", "fin": "rappel", "decor": "mairie",
         "partage": "celui qui part jamais", "mot_gag": "consécutifs",
         "question": "Et toi, sur le gâteau, tu écris quoi : au revoir, ou à tout de suite ?",

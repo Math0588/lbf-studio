@@ -879,7 +879,7 @@ def plan(script: dict) -> dict:
                     else {"title": "Abonne-toi", "sub": f"prochaine ville : {NEXT_CITY[city]} · t-shirt en bio", "at": 0.35}),
         "format_v5": bool(script.get("format_v5")), "style_voix": script.get("style_voix"),
         "format_v6": v6, "format_court": bool(script.get("format_court")), "tenue": script.get("tenue"),
-        "format_histoire": histoire, "badges": badges, "partie": script.get("partie"),
+        "format_histoire": histoire, "refonte": script.get("refonte"), "badges": badges, "partie": script.get("partie"),
         "serie": script.get("serie"), "question": script.get("question"), "reperes": script.get("reperes", []),
         "mot_gag": script.get("mot_gag") if v6 else None, "cartes": cartes,
         "heros": heros if v6 else None,

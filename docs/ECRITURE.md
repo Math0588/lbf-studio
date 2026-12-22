@@ -27,6 +27,10 @@ Modèle : `content/scripts/claude/histoire_2026-12-21c.py`.
 - **Le politicien prend cher sur la politique** : son score, ses discours trop longs, son compromis dont personne ne veut, son micro
   qu'il ne partage pas. Une vacherie nette par épisode, appuyée sur un vrai fait affiché.
 - Phrases courtes, sans adjectif, sans explication. Le mot drôle en dernier. Après une énormité, trois mots secs (« On a évacué la rame. »).
+- **Distribution** : un rôle ridicule, sale, bête ou inquiétant (préhistoire, voleur, type qui fait fuir la rame…) n'est jamais
+  tiré au hasard : `qui=` pour un personnage, ou pour une foule `params={"peaux": ["#F1C9A5", "#F6D7B0"], "coiffures": […],
+  "tenue": "cravate"}`. La couleur de peau ne doit jamais avoir l'air d'être la blague.
+- `refonte: 2` dans l'épisode = refaire une vidéo déjà fabriquée (elle remplace l'ancienne dans la réserve).
 - `badge` = compteur ou jour (« + 4 MILLIARDS € », « MERCREDI : 1780 ») : l'histoire se suit sans le son.
 - La question finale met les gens dos à dos (« Et toi, tu dis pain au chocolat… ou tu dis une connerie ? »).
 

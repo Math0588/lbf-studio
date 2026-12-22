@@ -126,13 +126,23 @@ def unclaim(sid: str):
     gh("release", "delete-asset", RELEASE, f"{sid}.{RUN_TAG}.encours", "-y", check=False)
 
 
+def a_refaire(sc: dict, assets: dict, publies: set) -> bool:
+    """« refonte » (2, 3…) dans le script : la vidéo est refabriquée et remplacée dans la réserve (image ou montage
+    corrigés). Un petit fichier <id>.refonte2.txt dans la release dit que c'est fait. Jamais une vidéo déjà publiée ;
+    l'ancienne version reste en secours tant que la nouvelle n'est pas prête."""
+    n = int(sc.get("refonte") or 0)
+    return n > 1 and sc["id"] not in publies and f"{sc['id']}.refonte{n}.txt" not in assets
+
+
 def next_script(st: dict, offset: int = 0, exclude: tuple = ()) -> Path | None:
     """offset-ième script non fabriqué : plusieurs passages en parallèle prennent chacun le leur."""
     assets = release_assets()
     names = set(assets)
-    made = {p["id"] for p in st.get("produced", []) if isinstance(p, dict)} | published_ids()   # même supprimées de la réserve
-    done = {n[:-4] for n in names if n.endswith(".mp4")} | made | set(st["skipped"]) | ALREADY_PUBLISHED \
-        | {sid for sid, cl in claims(assets).items() if all(tag != RUN_TAG for _, tag in cl)} | set(exclude) | manual_holds()
+    publies = published_ids()
+    made = {p["id"] for p in st.get("produced", []) if isinstance(p, dict)} | publies   # même supprimées de la réserve
+    pris = {sid for sid, cl in claims(assets).items() if all(tag != RUN_TAG for _, tag in cl)} | set(exclude) \
+        | manual_holds() | set(st["skipped"]) | ALREADY_PUBLISHED
+    done = {n[:-4] for n in names if n.endswith(".mp4")} | made
     skip = offset
     from . import viral_lint
     cands = candidates()
@@ -153,7 +163,7 @@ def next_script(st: dict, offset: int = 0, exclude: tuple = ()) -> Path | None:
     for p in cands:
         sc = json.loads(p.read_text(encoding="utf-8"))
         sid = sc["id"]
-        if sid in done or st["attempts"].get(sid, 0) >= MAX_ATTEMPTS:
+        if sid in pris or (sid in done and not a_refaire(sc, assets, publies)) or st["attempts"].get(sid, 0) >= MAX_ATTEMPTS:
             continue
         if not viral_lint.check(sc)["ok"]:   # ancien script « soft » ou incomplet : jamais fabriqué
             continue
@@ -255,6 +265,10 @@ def livrer(st: dict, sid: str, ep_path: Path, rep: dict, t0: float) -> dict:
         f = tmp / f"{sid}_o{v['rang']}.mp4"
         f.write_bytes((pub / v["fichier"]).read_bytes())
         extra.append(f)
+    if int(ep.get("refonte") or 0) > 1:
+        marque = tmp / f"{sid}.refonte{ep['refonte']}.txt"
+        marque.write_text(meta["produced_at"], encoding="utf-8")
+        extra.append(marque)
     upload([tmp / f"{sid}.mp4", tmp / f"{sid}.jpg", tmp / f"{sid}.json"] + extra)
     st["produced"].append({"id": sid, "city": ep["city_id"], "title": ep["title_cover"],
                            "at": meta["produced_at"], "wall_s": round(time.time() - t0)})

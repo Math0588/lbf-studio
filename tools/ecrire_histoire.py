@@ -155,7 +155,7 @@ def build(e: dict, banque: list[dict]) -> tuple[dict, list, list]:
          "title_cover": str(e["titre"])[:40], "situation": e.get("situation", ""), "mot_gag": e.get("mot_gag", ""),
          "serie": e.get("serie") or city, "partie": e.get("partie"), "trame": e.get("trame"), "fin": e.get("fin"),
          "rival": e.get("rival"), "question": e.get("question"), "decor": e.get("decor"),
-         "partage": e.get("partage"),
+         "partage": e.get("partage"), **({"refonte": int(e["refonte"])} if e.get("refonte") else {}),
          "reperes": [{"texte": faits[k].get("repere") or faits[k]["fait"],
                       "source": re.sub(r"^https?://(www\.)?([^/]+).*$", r"\2", faits[k]["source"])} for k in used],
          "heros": {"prenom": "Enzo", "age": 14}, "buzz": {"fait": claims[0]["text"] if claims else ""},

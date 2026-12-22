@@ -8,10 +8,12 @@
 #   campagne » : euronews + lagazettefrance.fr ; 7,07 % en 2022 : info.gouv.fr + lcp.fr ; 3 % le 26/11/2026 : opinion-way.com
 #   (notice CNews) + ecostylia.com ; héritage plafonné à 12 M€, salaires de 1 à 20 : lcp.fr + lessentieldeleco.fr.
 
+PEAUX_UNIES = ["#F1C9A5", "#F6D7B0"]     # rôle ridicule (Gaulois, préhistoire) : distribution unie, jamais tirée au hasard
+
 EPISODES = [
     # 1 ------------------------------------------------------------------------------------------------------ Macronville
     {
-        "id": "mcv-v010", "city": "macronville", "serie": "Macronville", "partie": 2,
+        "id": "mcv-v010", "refonte": 2, "city": "macronville", "serie": "Macronville", "partie": 2,
         "titre": "Ici, râler coûte 2 €", "trame": "journee", "fin": "question",
         "partage": "celui qui râle tout le temps", "mot_gag": "putain",
         "question": "Et toi, rien qu'aujourd'hui, tu dois combien ?",
@@ -61,7 +63,7 @@ EPISODES = [
     },
     # 2 -------------------------------------------------------------------------------------------------- Glucksmannville
     {
-        "id": "glv-v106", "city": "glucksmannville", "serie": "Glucksmannville", "partie": 2,
+        "id": "glv-v106", "refonte": 2, "city": "glucksmannville", "serie": "Glucksmannville", "partie": 2,
         "titre": "Pain au chocolat ou chocolatine ?", "trame": "duel", "fin": "retournement",
         "partage": "celui qui dit chocolatine", "mot_gag": "chocolatine",
         "question": "Et toi, tu dis pain au chocolat… ou tu dis une connerie ?",
@@ -108,7 +110,7 @@ EPISODES = [
     },
     # 3 ----------------------------------------------------------------------------------------------------- Zemmourville
     {
-        "id": "zmv-v105", "city": "zemmourville", "serie": "Zemmourville", "partie": 1,
+        "id": "zmv-v105", "refonte": 2, "city": "zemmourville", "serie": "Zemmourville", "partie": 1,
         "titre": "C'était mieux avant", "trame": "avant_apres", "fin": "boucle",
         "partage": "celui qui dit « de mon temps »", "mot_gag": "avant",
         "question": "Et toi, tu retournes en quelle année ?",
@@ -138,8 +140,10 @@ EPISODES = [
             H("Jeudi, Moyen Âge. Le dentiste, c'est le forgeron.", "perso", badge="JEUDI : AN 1100", qui="tonton", visage="fier", geste="point",
               bulle="Ouvre grand, ça va chier !"),
             H("Vendredi, les Gaulois. Enfin chez nous ! Puis quelqu'un a une question.", "lieu:place", badge="VENDREDI : LES GAULOIS", visage="choque",
+              params={"peaux": PEAUX_UNIES, "cheveux": ["#C9A15B", "#B5542C", "#E3B04B"]},
               bulle="C'est où, les chiottes ?"),
-            H("Samedi, préhistoire. Les gens grognent et se jettent des trucs.", "foule", badge="SAMEDI : PRÉHISTOIRE", visage="colere", geste="shake"),
+            H("Samedi, préhistoire. Les gens grognent et se jettent des trucs.", "foule", badge="SAMEDI : PRÉHISTOIRE", visage="colere", geste="shake",
+              params={"peaux": PEAUX_UNIES, "coiffures": ["herisse"], "tenue": "cravate"}),
             H("À l'Assemblée, personne n'a vu la différence.", "lieu:assemblee", badge="ASSEMBLÉE NATIONALE, 2026"),
             H("En 2022, il faisait 7,07 %. Le mois dernier, un sondage lui donne 3 %.", "fait", fait="scores",
               panneau={"titre": "Zemmour, premier tour", "lignes": ["2022 : 7,07 %", "Sondage 2026 : 3 %"],
@@ -154,7 +158,7 @@ EPISODES = [
     },
     # 4 --------------------------------------------------------------------------------------------------- Mélenchonville
     {
-        "id": "mlv-v104", "city": "melenchonville", "serie": "Mélenchonville", "partie": 2,
+        "id": "mlv-v104", "refonte": 2, "city": "melenchonville", "serie": "Mélenchonville", "partie": 2,
         "titre": "Ici, on partage tout", "trame": "promesse", "fin": "image",
         "partage": "celui qui finit la raclette", "mot_gag": "partage",
         "question": "Et toi, tu partages tout… ou touche pas à ma raclette ?",

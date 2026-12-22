@@ -1167,14 +1167,15 @@ def p_crowd(p):
     n = p.get("count", 12)
     shirts = p.get("shirts", ["#5B8DEF", "#F2B134", "#EF6F6C", "#7BC47F", "#B983FF", "#FFFDF7", "#2EC4B6", "#F78FB3"])
     hairs = list(HAIR.keys())
-    skins = ["#F1C9A5", "#E0AC7E", "#C68642", "#8D5524", "#F6D7B0"]
+    skins = p.get("peaux") or ["#F1C9A5", "#E0AC7E", "#C68642", "#8D5524", "#F6D7B0"]
+    hairs = p.get("coiffures") or hairs
     cols = p.get("cols", 4)
     for i in range(n):
         x = cx + (i % cols - (cols - 1) / 2) * p.get("dx", 1.7) + rnd.uniform(-0.3, 0.3)
         y = cy + (i // cols) * p.get("dy", 1.8) + rnd.uniform(-0.3, 0.3)
         cp = {"id": f"{p.get('id', 'crowd')}_{i}", "at": [x, y], "rot": p.get("rot", 0) + rnd.uniform(-12, 12),
               "shirt": p.get("shirt") or rnd.choice(shirts), "skin": rnd.choice(skins), "hair": rnd.choice(hairs),
-              "hair_color": rnd.choice(["#2B1D14", "#6B4423", "#C9A15B", "#1C1C1C", "#8A8A8A", "#B5542C"]),
+              "hair_color": rnd.choice(p.get("cheveux") or ["#2B1D14", "#6B4423", "#C9A15B", "#1C1C1C", "#8A8A8A", "#B5542C"]),
               "faces": p.get("faces", ["neutre"]), "iris": rnd.choice(["brun", "bleu", "vert"]),
               "hold": p.get("hold") if rnd.random() < p.get("hold_ratio", 1.0) else None,
               "hand_up": rnd.random() < p.get("hand_up_ratio", 0.0), "scale": rnd.uniform(0.92, 1.06),
