@@ -58,7 +58,7 @@ Modèles : `content/scripts/claude/histoire_2026-12-22.py` et `histoire_2026-12-
 
 ## Une image par réplique (champ `image`)
 `fait` · `perso` (habitant en gros plan, avec bulle) · `maire` (à sa tribune, bulle possible) · `rival` (maire de
-la ville d'à côté : sa vraie position, `"rival": "<ville>"`) · `foule` (`ecran=` sur les pancartes) · `ville` (plan
+la ville d'à côté : sa vraie position, `"rival": "<ville>"`) · `foule` (`ecran=` sur les pancartes, 14 signes, ou 2 lignes de 14) · `ville` (plan
 aérien, plutôt la fin) · `objet:<nom>` · `lieu:<nom>`.
 - Objets : boussole, horloge (heure, vite), eolienne, centrale, panneau_solaire, pylones, ampoule, bougies, urne,
   billets (texte), piece, calendrier (mois, jour, annee), valise, cartons (texte), fusee, ovni, hemicycle,
@@ -66,7 +66,7 @@ aérien, plutôt la fin) · `objet:<nom>` · `lieu:<nom>`.
   gateau (texte), dinde (texte), cartes (titre, nom, visage), vaisselle, feu (etat rouge/orange/vert/eteint),
   panneaux (textes, 3 au plus), addition (titre, lignes ≤ 4, total),
   viennoiserie (texte), fromage (texte, barbele=True), bureau (cale=True : un papier sous le pied ; sinon il penche), caddie aussi avec voisins=3 (des habitants dedans).
-- Lieux : rue, boulangerie, guichet (`ecran=` sur la façade, longue file), assemblee, plateau_tv (`ecran=`), ecole (`ecran=` au tableau), chantier, place,
+- Lieux : rue, boulangerie, guichet (`ecran=` sur la façade, 16 signes, longue file), assemblee, plateau_tv (`ecran=`), ecole (`ecran=` au tableau), chantier, place,
   reveillon (la famille à table).
 - Au moins 3 objets ou lieux différents ; jamais la même image 3 fois de suite. Choisis l'objet qui ILLUSTRE la
   phrase mot pour mot (« il ne sait plus où il va » → boussole ; « il part en vacances » → valise).
