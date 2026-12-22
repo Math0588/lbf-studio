@@ -2,7 +2,7 @@
 
 **Format « histoire » v8** (21/12). Demande du propriétaire : « du contenu extrêmement viral, extrêmement
 intelligent », et « arrête de faire l'explosion tout le temps, on sait pas pourquoi elle est là ». Donc **aucune
-explosion, jamais** (le contrôle refuse le mot). Modèle à imiter : `content/scripts/claude/histoire_2026-12-21b.py`.
+explosion, jamais** (le contrôle refuse le mot). Modèle à imiter : `content/scripts/claude/histoire_2026-12-22.py`.
 Contrôle : `python -m tools.ecrire_histoire <lot>` puis `--write`. Lots nommés `histoire_AAAA-MM-JJ.py`.
 3 épisodes par jour, 3 villes différentes.
 
@@ -18,7 +18,7 @@ Contrôle : `python -m tools.ecrire_histoire <lot>` puis `--write`. Lots nommés
 7. Le fou rire vient du sérieux : la voix raconte l'absurde comme un journal télévisé.
 
 ## Le ton (demande du propriétaire, 22/12 : « beaucoup plus provocateur, beaucoup plus drôle, des gros mots »)
-Modèle : `content/scripts/claude/histoire_2026-12-21c.py`.
+Modèles : `content/scripts/claude/histoire_2026-12-22.py` et `histoire_2026-12-21c.py`.
 - **Partir d'un cliché que tous les Français reconnaissent** (on râle, « c'était mieux avant », chocolatine, la raclette, la
   paperasse, l'apéro, les travaux, le beau-frère…) et l'appliquer au pied de la lettre dans la ville d'un politicien, jusqu'au délire.
 - **Gros mots** : 2 à 5 par épisode, sur la chute ou dans une bulle, jamais deux de suite : bordel, putain, merde, fait chier,
@@ -26,10 +26,12 @@ Modèle : `content/scripts/claude/histoire_2026-12-21c.py`.
   `ecran` : écrire « P*tain »). **Jamais d'insulte adressée à une vraie personne**, ni à un groupe.
 - **Le politicien prend cher sur la politique** : son score, ses discours trop longs, son compromis dont personne ne veut, son micro
   qu'il ne partage pas. Une vacherie nette par épisode, appuyée sur un vrai fait affiché.
-- Phrases courtes, sans adjectif, sans explication. Le mot drôle en dernier. Après une énormité, trois mots secs (« On a évacué la rame. »).
+- Phrases courtes, sans adjectif, sans explication. Le mot drôle en dernier. Après une énormité, trois mots secs (« C'est bon. Ils sont français. »).
 - **Distribution** : un rôle ridicule, sale, bête ou inquiétant (préhistoire, voleur, type qui fait fuir la rame…) n'est jamais
   tiré au hasard : `qui=` pour un personnage, ou pour une foule `params={"peaux": ["#F1C9A5", "#F6D7B0"], "coiffures": […],
   "tenue": "cravate"}`. La couleur de peau ne doit jamais avoir l'air d'être la blague.
+- **Lire chaque phrase à voix haute** : aucune ne doit pouvoir s'entendre autrement (« la rame » s'entendait « l'Arabe », la vidéo a
+  été retirée le 22/12). Vidéo finie = workflow Ecouter ; une ligne « ALERTE » interdit la publication.
 - `refonte: 2` dans l'épisode = refaire une vidéo déjà fabriquée (elle remplace l'ancienne dans la réserve).
 - `badge` = compteur ou jour (« + 4 MILLIARDS € », « MERCREDI : 1780 ») : l'histoire se suit sans le son.
 - La question finale met les gens dos à dos (« Et toi, tu dis pain au chocolat… ou tu dis une connerie ? »).
