@@ -13,7 +13,7 @@ PEAUX_UNIES = ["#F1C9A5", "#F6D7B0"]     # rôle ridicule (Gaulois, préhistoire
 EPISODES = [
     # 1 ------------------------------------------------------------------------------------------------------ Macronville
     {
-        "id": "mcv-v010", "refonte": 2, "city": "macronville", "serie": "Macronville", "partie": 2,
+        "id": "mcv-v010", "refonte": 3, "city": "macronville", "serie": "Macronville", "partie": 2,
         "titre": "Ici, râler coûte 2 €", "trame": "journee", "fin": "question",
         "partage": "celui qui râle tout le temps", "mot_gag": "putain",
         "question": "Et toi, rien qu'aujourd'hui, tu dois combien ?",
@@ -47,11 +47,11 @@ EPISODES = [
                                                 "detail": "29 août 2018", "source": "PUBLIC SÉNAT · LA LIBRE"}),
             H("Mamie n'a rien dit. Elle a soupiré. Pendant quarante minutes.", "perso", badge="+ 4 MILLIARDS €", qui="mamie", visage="blase",
               geste="shake", bulle="Pffffffffffffffff…", entre="gauche"),
-            H("Vendredi soir : dette remboursée. La France est riche. C'est la catastrophe.", "objet:tableau",
+            H("Vendredi soir, la dette est remboursée. La France est riche. C'est la catastrophe.", "objet:tableau",
               params={"lignes": ["Dette :", "0 €"]}, visage="choque", effet="confettis"),
             H("Plus aucune raison de râler. Dans le métro, un homme a dit bonjour.", "perso", badge="RECETTES : 0 €", visage="content",
               geste="wave", bulle="Bonjour tout le monde !"),
-            H("On a évacué la rame.", "foule", visage="choque", geste="panic", effet="course"),
+            H("On a évacué toute la ligne 13.", "foule", visage="choque", geste="panic", effet="course"),
             H("Sans râleurs, la caisse est vide. Alors le maire fait ce qu'il fait de mieux.", "maire", visage="fier",
               geste="point"),
             H("Un petit discours. Sept minutes.", "objet:micro", visage="fatigue", geste="lean"),
@@ -63,7 +63,7 @@ EPISODES = [
     },
     # 2 -------------------------------------------------------------------------------------------------- Glucksmannville
     {
-        "id": "glv-v106", "refonte": 2, "city": "glucksmannville", "serie": "Glucksmannville", "partie": 2,
+        "id": "glv-v106", "refonte": 3, "city": "glucksmannville", "serie": "Glucksmannville", "partie": 2,
         "titre": "Pain au chocolat ou chocolatine ?", "trame": "duel", "fin": "retournement",
         "partage": "celui qui dit chocolatine", "mot_gag": "chocolatine",
         "question": "Et toi, tu dis pain au chocolat… ou tu dis une connerie ?",
@@ -110,7 +110,7 @@ EPISODES = [
     },
     # 3 ----------------------------------------------------------------------------------------------------- Zemmourville
     {
-        "id": "zmv-v105", "refonte": 2, "city": "zemmourville", "serie": "Zemmourville", "partie": 1,
+        "id": "zmv-v105", "refonte": 3, "city": "zemmourville", "serie": "Zemmourville", "partie": 1,
         "titre": "C'était mieux avant", "trame": "avant_apres", "fin": "boucle",
         "partage": "celui qui dit « de mon temps »", "mot_gag": "avant",
         "question": "Et toi, tu retournes en quelle année ?",
@@ -127,7 +127,7 @@ EPISODES = [
         },
         "lignes": [
             H("À Zemmourville, c'était mieux avant. Alors chaque matin, toute la ville recule.", "objet:calendrier",
-              params={"mois": "Aujourd'hui", "jour": "2026"}, effet="envol", visage="content"),
+              params={"mois": "Aujourd'hui", "jour": "2026", "peaux": PEAUX_UNIES}, effet="envol", visage="content"),
             H("Lundi, 1990. Plus de téléphones. Les ados rencontrent leurs parents.", "perso", badge="LUNDI : 1990", qui="petit_fils",
               visage="choque", geste="lean", bulle="Vous êtes qui, vous ?"),
             H("Mardi, 1930. Plus de télé. Pour un ancien chroniqueur, ça pique un peu.", "maire", badge="MARDI : 1930", visage="choque",
@@ -136,7 +136,7 @@ EPISODES = [
               panneau={"titre": "Éric Zemmour, 2027", "lignes": ["« Dernière", "campagne »"], "detail": "10 novembre 2026",
                        "source": "EURONEWS · LA GAZETTE"}),
             H("Ça tombe bien : mercredi, on est en 1780. Il n'y a plus d'élections.", "objet:urne", badge="MERCREDI : 1780", effet="envol",
-              visage="choque"),
+              visage="choque", params={"peaux": PEAUX_UNIES, "tenue": "cravate"}),
             H("Jeudi, Moyen Âge. Le dentiste, c'est le forgeron.", "perso", badge="JEUDI : AN 1100", qui="tonton", visage="fier", geste="point",
               bulle="Ouvre grand, ça va chier !"),
             H("Vendredi, les Gaulois. Enfin chez nous ! Puis quelqu'un a une question.", "lieu:place", badge="VENDREDI : LES GAULOIS", visage="choque",

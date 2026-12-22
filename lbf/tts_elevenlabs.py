@@ -39,6 +39,8 @@ def wanted() -> bool:
 def clean(text: str) -> str:
     t = text.replace("«", "").replace("»", "")
     t = re.sub(r"\bXXL\b", "ixe ixe elle", t)      # lu « winksel » par la voix (contrôle du 22/12)
+    t = re.sub(r"\bGlucksmannville\b", "Glouksmanne-ville", t)     # sinon « Glutsch-maldivie » (contrôle du 22/12)
+    t = re.sub(r"\bGlucksmann\b", "Glouksmanne", t)
     t = re.sub(r"\s+", " ", t).strip()
     t = re.sub(r"\s+([,.])", r"\1", t)
     return re.sub(r"([!?])\.", r"\1", t)
