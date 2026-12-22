@@ -1,0 +1,31 @@
+# Contrôle de la voix : retranscrit les vidéos finies de la réserve et compare au texte écrit (résultat dans le journal).
+name: Ecouter
+on:
+  workflow_dispatch:
+    inputs:
+      ids:
+        description: "Épisodes, séparés par des virgules (ex. mcv-v010,glv-v106)"
+        required: true
+permissions:
+  contents: read
+jobs:
+  ecouter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      IDS: ${{ inputs.ids }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q faster-whisper
+      - name: Ecouter et comparer
+        run: |
+          mkdir -p ecoute
+          for i in ${IDS//,/ }; do
+            [[ "$i" =~ ^[a-z0-9-]+$ ]] || { echo "identifiant refusé"; exit 1; }
+            gh release download reserve -p "$i.mp4" -p "$i.json" -D ecoute --clobber
+          done
+          python -m tools.ecouter "$IDS"
