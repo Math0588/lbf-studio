@@ -30,6 +30,9 @@ Modèles : `content/scripts/claude/histoire_2026-12-22.py` et `histoire_2026-12-
 - **Distribution** : un rôle ridicule, sale, bête ou inquiétant (préhistoire, voleur, type qui fait fuir la rame…) n'est jamais
   tiré au hasard : `qui=` pour un personnage, ou pour une foule `params={"peaux": ["#F1C9A5", "#F6D7B0"], "coiffures": […],
   "tenue": "cravate"}`. La couleur de peau ne doit jamais avoir l'air d'être la blague.
+- La fabrication réécoute chaque phrase avant le rendu et réenregistre celles qui sont mal dites (`lbf/oreille.py`). Dans le journal du
+  passage, une ligne `[oreille] … RESTE À VÉRIFIER` veut dire : reformuler la phrase. Un groupe court et isolé (« Treize heures. ») est
+  mal dit une fois sur deux : l'appuyer sur un petit mot (« à treize heures »).
 - **Lire chaque phrase à voix haute** : aucune ne doit pouvoir s'entendre autrement (« la rame » s'entendait « l'Arabe », la vidéo a
   été retirée le 22/12). Vidéo finie = workflow Ecouter ; une ligne « ALERTE » interdit la publication.
 - `refonte: 2` dans l'épisode = refaire une vidéo déjà fabriquée (elle remplace l'ancienne dans la réserve).
