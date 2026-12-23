@@ -66,12 +66,46 @@ def synthesize_all(texts: list[str], out_dir: Path, max_voice_s: float | None = 
     jf.write_text(json.dumps(job, ensure_ascii=False), encoding="utf-8")
     subprocess.run([PY, str(WORKER), str(jf)], check=True, timeout=5400)
     base = float(config.get("QWEN_TEMPO") or 1.15)
+    raw = _reecouter(texts, raw, job, out_dir, base)
     durs = [_finish(r, out_dir / f"seg_{i}.wav", base) for i, r in enumerate(raw)]
     if max_voice_s and sum(durs) > max_voice_s:
         tempo = round(base * min(1.25, sum(durs) / max_voice_s), 3)
         print(f"[voix] Qwen : {sum(durs):.1f} s > {max_voice_s:.0f} s, accélération ×{tempo}", flush=True)
         durs = [_finish(r, out_dir / f"seg_{i}.wav", tempo) for i, r in enumerate(raw)]
     return durs
+
+
+def _reecouter(texts: list[str], raw: list[Path], job: dict, out_dir: Path, tempo: float) -> list[Path]:
+    """Une phrase mal dite est réenregistrée avant le rendu (lbf/oreille.py). Au moindre souci : voix d'origine."""
+    try:
+        from . import oreille
+        from .tts_elevenlabs import clean
+        entendre = oreille.ecouteur()
+        if entendre is None:
+            print("[oreille] Whisper absent : voix non réécoutée", flush=True)
+            return raw
+
+        def ecoute(wav: Path) -> str:                # au débit final, comme le spectateur
+            essai = out_dir / "ecoute.wav"
+            _finish(Path(wav), essai, tempo)
+            return entendre(essai)
+
+        def enregistrer(liste: list[tuple]) -> dict:
+            wavs = {(i, k): out_dir / f"qwen_{i}_prise{k}.wav" for i, _, k in liste}
+            j = {**job, "seed": int(job["seed"]) + 1000,
+                 "items": [{"text": clean(t), "out": str(wavs[(i, k)])} for i, t, k in liste]}
+            jf = out_dir / "qwen_prises.json"
+            jf.write_text(json.dumps(j, ensure_ascii=False), encoding="utf-8")
+            subprocess.run([PY, str(WORKER), str(jf)], check=True, timeout=2400)
+            return {c: w for c, w in wavs.items() if w.exists()}
+
+        prises = list(raw)
+        journal = oreille.reprendre(texts, prises, enregistrer, ecoute)
+        (out_dir / "oreille.json").write_text(json.dumps(journal, ensure_ascii=False, indent=1), encoding="utf-8")
+        return prises
+    except Exception as e:
+        print(f"[oreille] réécoute impossible ({type(e).__name__}: {str(e)[:200]}) : voix d'origine gardée", flush=True)
+        return raw
 
 
 def report() -> dict:

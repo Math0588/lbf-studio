@@ -121,6 +121,8 @@ jobs:
           /opt/qwen/bin/pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
           /opt/qwen/bin/pip install -q qwen-tts soundfile
           /opt/qwen/bin/python -c "import qwen_tts; print('Qwen3-TTS prêt')"
+      - name: Oreille (Whisper, réécoute la voix avant le rendu)
+        run: pip install -q faster-whisper "av<14" || echo "Whisper absent, voix non réécoutée"
       - name: Préparer (script, voix, réalisation, cadrage)
         id: prep
         run: python -m lbf.cloud_studio preparer

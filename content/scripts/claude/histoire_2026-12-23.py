@@ -7,7 +7,7 @@ place de la présidentielle (Zemmourville, à publier du 2 au 6 janvier), « con
 EPISODES = [
     # 1 -------------------------------------------------------------------------------------------------------- Marineville
     {
-        "id": "mrv-v105", "refonte": 3, "city": "marineville", "serie": "Marineville", "partie": 2,
+        "id": "mrv-v105", "refonte": 4, "city": "marineville", "serie": "Marineville", "partie": 2,
         "titre": "Toi, on t'a déjà sondé ?", "trame": "journee", "fin": "retournement",
         "partage": "celui qui décroche jamais", "mot_gag": "sondage",
         "question": "Et toi, on t'a déjà appelé pour un sondage… ou tu as raccroché ?",
@@ -53,7 +53,7 @@ EPISODES = [
               geste="panic"),
             H("Alors toute la ville se prépare. Le prochain appel, on répond.", "foule", ecran="Allô ?", badge="MARDI, 12 H 59",
               visage="fier", geste="arms_up"),
-            H("Mardi, treize heures pile : ça sonne. Tout le monde décroche.", "objet:telephone", params={"lignes": ["INCONNU", "DÉCROCHER"]},
+            H("Mardi, à treize heures, ça sonne. Tout le monde décroche.", "objet:telephone", params={"lignes": ["INCONNU", "DÉCROCHER"]},
               visage="content", effet="tombe"),
             H("C'était pour l'isolation à un euro.", "perso", qui="tonton", visage="colere", geste="facepalm",
               bulle="Oh putain, encore eux !"),
