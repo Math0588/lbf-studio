@@ -54,6 +54,7 @@ Modèles : `content/scripts/claude/histoire_2026-12-22.py` et `histoire_2026-12-
   (la 2e en commentaire du lot). Les chiffres d'un panneau doivent figurer dans `fait` (contrôlé).
 - Panneau (`image="fait"`, `fait="clé"`, `panneau={titre, lignes, chiffre, detail}`) : titre ≤ 24 signes (la date),
   ≤ 3 lignes ≤ 26, chiffre ≤ 16 (le nombre choc), détail ≤ 28. La source s'ajoute seule.
+  Textes sur les objets : le validateur refuse ce qui serait coupé à l'image (addition : titre ≤ 18, lignes ≤ 20, total ≤ 16 ; tableau ≤ 22 ; écran du JT ≤ 28).
 - La voix dit le fait sans le déformer ; le reste est une fiction évidente qui pousse le vrai fait à l'absurde.
 
 ## Une image par réplique (champ `image`)

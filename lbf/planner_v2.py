@@ -518,8 +518,10 @@ def city_set_v3(city: str, seed: str, script: dict) -> dict:
                     "maire": {**MAYORS[city], "tenue": tenue} if tenue and city in MAYORS else MAYORS.get(city)})
         mood.update(style="brique", ville=city)
         if th.get("sepia"):        # Zemmourville : la France de 1965, ciel et soleil sépia
-            mood.update(hdri="", sky="#D9C08A", sky_strength=1.0, sun_color="#FFD08A", sky_top="#D2AE6E",
-                        sky_horizon="#F4E6C4")
+            # 23/12 : tout était ocre (galette orange sur ciel ocre, papier jaune) ; carte postale passée à la place :
+            # ciel bleu-vert délavé, horizon crème, lumière chaude mais blancs lisibles
+            mood.update(hdri="", sky="#E6DAC0", sky_strength=1.0, sun_color="#FFE0AE", sky_top="#8DBDBE",
+                        sky_horizon="#F8E9C6")
         if th.get("cosmos"):       # Durifville : ciel pastel de plein jour (planètes géantes : blender/monde.py)
             mood.update(hdri="", **CIEL_COSMIQUE)
     return {"city": city, "version": 3, "generated": True, "mood": mood, "set": out}

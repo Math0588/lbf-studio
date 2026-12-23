@@ -36,6 +36,27 @@ def H(texte, image="perso", bulle=None, badge=None, fait=None, panneau=None, par
 
 _PRIS: set = set()
 
+# Place réelle sur chaque support (blender/objets.py coupe au-delà, sans prévenir : « LE GAGNANT PAI », 23/12)
+PLACE = {"calendrier": {"mois": 12}, "cartons": {"texte": 14}, "plateau_tv": {"texte": 28}, "tableau": {"texte": 22, "lignes": 22},
+         "telephone": {"texte": 16, "lignes": 16}, "caddie": {"prix": 10}, "bureau": {"texte": 12}, "trophee": {"texte": 18},
+         "travaux": {"texte": 18}, "gateau": {"texte": 18}, "dinde": {"texte": 16}, "cartes": {"titre": 14, "nom": 16},
+         "viennoiserie": {"texte": 18}, "fromage": {"texte": 18}, "galette": {"texte": 18},
+         "addition": {"titre": 18, "lignes": 20, "total": 16}}
+
+
+def trop_long(image: str, params: dict, ecran: str | None = None) -> list[str]:
+    """Textes qui seraient coupés à l'image, sur l'objet ou l'écran demandé."""
+    nom = str(image).split(":")[-1]
+    vus = dict(params or {})
+    if ecran and nom == "plateau_tv":
+        vus["texte"] = ecran
+    out = []
+    for k, n in PLACE.get(nom, {}).items():
+        v = vus.get(k)
+        out += [f"« {x} » ({len(str(x))} signes, {nom} : {n} max)" for x in (v if isinstance(v, list) else [v])
+                if x is not None and len(str(x)) > n]
+    return out
+
 
 def _banque() -> list[dict]:
     out = []
@@ -119,6 +140,8 @@ def build(e: dict, banque: list[dict]) -> tuple[dict, list, list]:
             err.append(f"réplique {i + 1} : visage inconnu « {ln['visage']} » ({sorted(planner_v2.VISAGES)})")
         if ln.get("params"):
             sc["objet_params"] = dict(ln["params"])
+        for x in trop_long(ln["image"], ln.get("params"), ln.get("ecran")):
+            err.append(f"réplique {i + 1} : texte coupé à l'image {x}")
         if ln.get("carte"):
             sc["carte"] = {"type": ln["carte"][0], "texte": str(ln["carte"][1]).upper()[:30]}
         if ln["image"] == "rival" and e.get("rival"):

@@ -361,10 +361,20 @@ def o_plateau_tv(p, E):
     E.box(pid + "_bureau", (4.2, 1.2, 1.15), (0, -0.4, 0.58), E.mat("#1649FF", 0.35), r, bevel=0.1)
     E.box(pid + "_dessus", (4.4, 1.4, 0.08), (0, -0.4, 1.2), E.mat("#FFFDF7", 0.3), r)
     E.text(pid + "_logo", p.get("logo", "LA VILLE INFO"), 0.36, (0, -1.04, 0.62), E.mat("#FFFDF7", 0.4, 1.0), r)
-    E.box(pid + "_ecran", (7.5, 0.2, 4.2), (0, 3.8, 3.4), E.mat(p.get("fond", "#0E2A88"), 0.3, 1.2), r)
-    E.box(pid + "_cadre", (7.8, 0.15, 4.5), (0, 3.92, 3.4), E.mat("#111827", 0.4), r)
-    E.text(pid + "_txt", str(p.get("texte", "FLASH SPÉCIAL")).upper()[:28], 0.55, (0, 3.65, 3.4),
-           E.mat("#FFFDF7", 0.3, 2.5), r, max_width=7.0)
+    E.box(pid + "_ecran", (7.5, 0.2, 5.1), (0, 3.8, 3.85), E.mat(p.get("fond", "#0E2A88"), 0.3, 1.2), r)
+    E.box(pid + "_cadre", (7.8, 0.15, 5.4), (0, 3.92, 3.85), E.mat("#111827", 0.4), r)
+    # Titre sur 1 ou 2 lignes, centré, au-dessus de la tête : le cadre ne montre que ≈ 3,2 de large à cette distance
+    # (23/12 : l'ancien titre partait du centre et sortait de l'image).
+    mots, lignes = str(p.get("texte", "FLASH SPÉCIAL")).upper()[:28].split(), []
+    if len(" ".join(mots)) > 12 and len(mots) > 1:
+        c = min(range(1, len(mots)), key=lambda i: max(len(" ".join(mots[:i])), len(" ".join(mots[i:]))))
+        lignes = [" ".join(mots[:c]), " ".join(mots[c:])]
+    else:
+        lignes = [" ".join(mots)]
+    t = min(_tient(ln, 0.5, 2.9) for ln in lignes)
+    for i, ln in enumerate(lignes):
+        E.text(f"{pid}_txt{i}", ln, t, (0, 3.65, 5.4 + (len(lignes) - 1) * 0.29 - i * 0.58),
+               E.mat("#FFFDF7", 0.3, 2.5), r)
     E.box(pid + "_bandeau", (7.5, 0.22, 0.7), (0, 3.62, 1.65), E.mat("#EF233C", 0.4, 0.6), r)
     for x in (-5.5, 5.5):
         E.cyl(f"{pid}_spot{x}", 0.08, 5.0, (x, 0.5, 2.5), E.mat("#2B2F36", 0.5, metal=0.6), r)
@@ -725,7 +735,7 @@ def o_addition(p, E):
     for i in range(9):          # bas du ticket qui traîne par terre vers la caméra
         E.box(f"{pid}_v{i}", (2.6, 0.5, 0.05), (0, -0.25 - i * 0.48, 0.1 + 0.09 * math.sin(i * 1.3)), pap, r)
     enc = E.mat("#111827", 0.6)
-    t = str(p.get("titre", "ADDITION")).upper()[:14]
+    t = str(p.get("titre", "ADDITION")).upper()[:18]
     E.text(pid + "_ti", t, _tient(t, 0.42, 2.3), (0, -0.06, 4.3), enc, r)
     for i, ln in enumerate([str(x).upper()[:20] for x in (p.get("lignes") or [])][:4]):
         E.text(f"{pid}_l{i}", ln, _tient(ln, 0.25, 2.3), (0, -0.06, 3.65 - i * 0.42), enc, r)

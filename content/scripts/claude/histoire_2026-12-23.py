@@ -7,7 +7,7 @@ place de la présidentielle (Zemmourville, à publier du 2 au 6 janvier), « con
 EPISODES = [
     # 1 -------------------------------------------------------------------------------------------------------- Marineville
     {
-        "id": "mrv-v105", "city": "marineville", "serie": "Marineville", "partie": 2,
+        "id": "mrv-v105", "refonte": 2, "city": "marineville", "serie": "Marineville", "partie": 2,
         "titre": "Toi, on t'a déjà sondé ?", "trame": "journee", "fin": "retournement",
         "partage": "celui qui décroche jamais", "mot_gag": "sondage",
         "question": "Et toi, on t'a déjà appelé pour un sondage… ou tu as raccroché ?",
@@ -62,7 +62,7 @@ EPISODES = [
     },
     # 2 -------------------------------------------------------------------------------------------------------- Zemmourville
     {
-        "id": "zmv-v106", "city": "zemmourville", "serie": "Zemmourville", "partie": 2,
+        "id": "zmv-v106", "refonte": 2, "city": "zemmourville", "serie": "Zemmourville", "partie": 2,
         "titre": "Celui qui a la fève est président", "trame": "vote", "fin": "rappel",
         "partage": "celui qui cache la fève", "mot_gag": "galette",
         "question": "Et toi, quand tu as la fève, tu le dis… ou tu la planques ?",
