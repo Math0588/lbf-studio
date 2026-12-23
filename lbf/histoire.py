@@ -27,7 +27,7 @@ from pathlib import Path
 _SPEC = importlib.util.spec_from_file_location("lbf_objets", Path(__file__).resolve().parents[1] / "blender" / "objets.py")
 _OBJ = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(_OBJ)
-OBJETS = set(_OBJ.OBJETS) - {"fait", "salon", "table_noel"}
+OBJETS = set(_OBJ.OBJETS) - {"fait", "salon", "table_noel", "dessous_table"}
 LIEUX = {"rue", "boulangerie", "guichet", "assemblee", "plateau_tv", "ecole", "chantier", "place", "reveillon"}
 SIMPLES = {"fait", "perso", "maire", "rival", "foule", "ville"}
 EFFETS = {"tombe", "pluie", "envol", "geant", "course", "confettis"}
@@ -76,12 +76,13 @@ CADRE = {
     "vaisselle": (1.5, 6.4, 2.2, 32), "feu": (3.0, 7.4, 2.2, 32), "panneaux": (2.3, 7.4, 2.2, 30),
     "addition": (2.2, 7.0, 2.6, 30), "bureau": (1.5, 7.2, 2.4, 32),
     "viennoiserie": (1.6, 7.2, 2.3, 32), "fromage": (1.6, 7.4, 2.3, 32),
+    "galette": (2.35, 8.0, 2.5, 32),
 }
 FIGURANTS = {"bougies": 2, "panneau_solaire": 2, "valise": 1, "caddie": 1, "horloge": 2, "telephone": 2, "boussole": 2, "ovni": 4, "urne": 1,
-             "travaux": 2, "panneaux": 2, "gateau": 2, "dinde": 2, "trophee": 2, "vaisselle": 1, "cartons": 1, "addition": 2, "feu": 2, "bureau": 1, "viennoiserie": 2, "fromage": 2}
+             "travaux": 2, "panneaux": 2, "gateau": 2, "dinde": 2, "trophee": 2, "vaisselle": 1, "cartons": 1, "addition": 2, "feu": 2, "bureau": 1, "viennoiserie": 2, "fromage": 2, "galette": 2}
 # objets qui portent un texte : les autres angles restent presque de face (toujours lisible)
 TEXTE = {"tableau", "telephone", "calendrier", "gateau", "dinde", "cartes", "travaux", "trophee", "panneaux",
-         "addition", "caddie", "piece", "boussole", "horloge", "plateau_tv", "billets", "bureau", "viennoiserie", "fromage"}
+         "addition", "caddie", "piece", "boussole", "horloge", "plateau_tv", "billets", "bureau", "viennoiserie", "fromage", "galette"}
 REACTION = {"choque": ["panic", "facepalm", "arms_up"], "colere": ["shake", "point", "arms_up"],
             "blase": ["shrug", "facepalm", "nod"], "content": ["cheer", "clap", "wave"], "fier": ["cross_arms", "nod"],
             "fatigue": ["lean", "facepalm"], "neutre": ["look_l", "shrug"], "dort": ["nod"],
@@ -223,7 +224,7 @@ def scene(ctx: dict, sc: dict, k: int, cx: float, cy: float) -> None:
         z, d, cz, lens = CADRE.get(arg, (2.0, 5.5, 2.4, 33))
         if not shots and arg in ("calendrier", "tableau", "telephone"):    # 1er plan : le texte passe sous le titre
             z, d = z + 0.4, d * 1.25
-        ecart = {"dinde": 2.7, "gateau": 2.45, "addition": 2.0, "feu": 1.6, "panneaux": 2.3, "horloge": 1.75, "telephone": 1.6, "boussole": 2.0, "bureau": 2.5, "viennoiserie": 2.6, "fromage": 2.6}.get(arg, 1.9)
+        ecart = {"dinde": 2.7, "gateau": 2.45, "addition": 2.0, "feu": 1.6, "panneaux": 2.3, "horloge": 1.75, "telephone": 1.6, "boussole": 2.0, "bureau": 2.5, "viennoiserie": 2.6, "fromage": 2.6, "galette": 2.9}.get(arg, 1.9)
         for i in range(FIGURANTS.get(arg, 0)):
             side = -1 if i % 2 == 0 else 1
             figurant(i, cx + side * (ecart + 0.3 * i), cy + 0.7 + 0.4 * i, rot=-side * 20,
@@ -300,7 +301,7 @@ def scene(ctx: dict, sc: dict, k: int, cx: float, cy: float) -> None:
             vues = [_vue(cx, cy + 1.2, 1.7, 0, 7.6, 2.4, 29), _portrait(cx, cy + 2.6, -16, 4.6, 34, h=1.9)]
         elif arg == "reveillon":     # la table du réveillon : quatre convives face caméra, dinde, sapin
             extra.append({"type": "salon", "id": f"{pre}_salon", "at": [cx, cy + 0.4], "piece": "noel"})
-            extra.append({"type": "table_noel", "id": f"{pre}_table", "at": [cx, cy]})
+            extra.append({"type": "table_noel", "id": f"{pre}_table", "at": [cx, cy], **({"plat": params["plat"]} if params.get("plat") else {})})
             conv = [("petit_fils", -1.6), ("gendre", -0.5), ("mamie", 0.55), ("tonton", 1.65)]
             fv = {"mamie": sc.get("visage_mamie") or "blase"}
             for i, (q, x) in enumerate(conv):
@@ -392,6 +393,10 @@ def scene(ctx: dict, sc: dict, k: int, cx: float, cy: float) -> None:
         q = sc.get("qui")
         look = dict(QUI.get(q) or ctx.get("hero_look") or {})
         f_ = visage or "choque"
+        if params.get("tenue"):
+            look["tenue"] = params["tenue"]
+        if params.get("table"):                # il est sous la table (le plus jeune, à la galette)
+            extra.append({"type": "dessous_table", "id": f"{pre}_table", "at": [cx, cy + 0.1]})
         extra.append(_char(f"{pre}_hero", [cx, cy], 0, rnd, list(dict.fromkeys([f_, bouche(f_)])), **look))
         ech = look.get("scale", 1.0)
         entre = sc.get("entre")

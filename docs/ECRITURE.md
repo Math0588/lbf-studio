@@ -2,7 +2,7 @@
 
 **Format « histoire » v8** (21/12). Demande du propriétaire : « du contenu extrêmement viral, extrêmement
 intelligent », et « arrête de faire l'explosion tout le temps, on sait pas pourquoi elle est là ». Donc **aucune
-explosion, jamais** (le contrôle refuse le mot). Modèle à imiter : `content/scripts/claude/histoire_2026-12-22.py`.
+explosion, jamais** (le contrôle refuse le mot). Modèle à imiter : `content/scripts/claude/histoire_2026-12-23.py`.
 Contrôle : `python -m tools.ecrire_histoire <lot>` puis `--write`. Lots nommés `histoire_AAAA-MM-JJ.py`.
 3 épisodes par jour, 3 villes différentes.
 
@@ -65,9 +65,10 @@ aérien, plutôt la fin) · `objet:<nom>` · `lieu:<nom>`.
   plateau_tv, tableau (lignes), telephone (lignes ≤ 12 signes), caddie (prix), trophee (texte), micro, travaux (texte),
   gateau (texte), dinde (texte), cartes (titre, nom, visage), vaisselle, feu (etat rouge/orange/vert/eteint),
   panneaux (textes, 3 au plus), addition (titre, lignes ≤ 4, total),
-  viennoiserie (texte), fromage (texte, barbele=True), bureau (cale=True : un papier sous le pied ; sinon il penche), caddie aussi avec voisins=3 (des habitants dedans).
+  viennoiserie (texte), fromage (texte, barbele=True), bureau (texte ; cale=True : un papier sous le pied ; sinon il penche), galette (texte, part=3 : une part de 3 % en sort), caddie aussi avec voisins=3 (des habitants dedans).
 - Lieux : rue, boulangerie, guichet (`ecran=` sur la façade, 16 signes, longue file), assemblee, plateau_tv (`ecran=`), ecole (`ecran=` au tableau), chantier, place,
-  reveillon (la famille à table).
+  reveillon (la famille à table ; params={"plat": "galette"} : la galette des rois à la place de la dinde).
+- `perso` : `params={"table": True}` = il est sous la table ; `params={"tenue": "couronne_carton"}` = il porte la couronne.
 - Au moins 3 objets ou lieux différents ; jamais la même image 3 fois de suite. Choisis l'objet qui ILLUSTRE la
   phrase mot pour mot (« il ne sait plus où il va » → boussole ; « il part en vacances » → valise).
 - 2 à 6 bulles (≤ 40 signes) : ce que disent les gens (« QUELQU'UN A UN CHARGEUR ? »), jamais une fausse citation

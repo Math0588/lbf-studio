@@ -787,19 +787,99 @@ def o_table_noel(p, E):
     pid, r = E.root(p, "table_noel")
     E.box(pid + "_nappe", (5.6, 1.7, 1.02), (0, 0, 0.51), E.mat("#FFFDF7", 0.7), r, bevel=0.04)
     E.box(pid + "_chemin", (5.62, 0.6, 1.03), (0, 0, 0.515), E.mat("#C8102E", 0.6), r)
-    _dinde(E, pid, 1.03, r, 0.42)
+    galette = p.get("plat") == "galette"
+    if galette:                                     # la galette des rois, inclinée vers la caméra, et sa couronne
+        g = E.empty(pid + "_gg", (0, -0.05, 1.5), 0, r)
+        g.rotation_euler = (_rad(-38), 0, 0)
+        _galette(E, pid, g, 0.72)
+        _couronne(E, pid, r, 1.0, -0.45, 1.05, 0.55)
+    else:
+        _dinde(E, pid, 1.03, r, 0.42)
     for i, x in enumerate((-1.35, 1.35)):
         E.cyl(f"{pid}_bg{i}", 0.06, 0.62, (x, 0.05, 1.34), E.mat("#FFF4E0", 0.6), r)
         fl = E.sphere(f"{pid}_fl{i}", 0.06, (x, 0.05, 1.72), E.mat("#FFB347", 0.3, 12.0), r, scale=(1, 1, 1.9))
         _flotte(E, fl, amp=0.02, periode_f=12 + i * 3)
     for i, (x, y, s_, c, c2) in enumerate(((-1.35, -1.5, 0.8, "#1649FF", "#F2B134"), (-0.35, -1.85, 0.62, "#2ECC71", "#EF233C"),
-                                           (0.62, -1.6, 0.9, "#EF233C", "#FFFDF7"), (1.6, -1.8, 0.66, "#8E44AD", "#F2B134"))):
+                                           (0.62, -1.6, 0.9, "#EF233C", "#FFFDF7"), (1.6, -1.8, 0.66, "#8E44AD", "#F2B134"))[:0 if galette else 4]):
         g = E.box(f"{pid}_ca{i}", (s_, s_ * 0.9, s_ * 0.8), (x, y, 0.12 + s_ * 0.4), E.mat(c, 0.35), r, bevel=0.03)
         E.box(f"{pid}_ru{i}", (s_ * 0.16, s_ * 0.92, s_ * 0.82), (0, 0, 0), E.mat(c2, 0.35), g)
         E.box(f"{pid}_rv{i}", (s_ * 1.02, s_ * 0.16, s_ * 0.82), (0, 0, 0), E.mat(c2, 0.35), g)
     for i, x in enumerate((-2.2, -0.95, 0.95, 2.2)):
         E.cyl(f"{pid}_as{i}", 0.36, 0.04, (x, -0.45, 1.06), E.mat("#DDE6F0", 0.2), r)
         E.cyl(f"{pid}_ve{i}", 0.09, 0.3, (x + 0.42, -0.3, 1.2), E.mat("#8E1B32", 0.1), r, r2=0.12)
+
+
+def _galette(E, pid, r, R=1.55, part=0.0):
+    """Galette des rois vue de face (plan XZ) : bord cannelé, rosace, et la part retirée (« part » en %)."""
+    dore, cuit, clair = E.mat("#E0A03C", 0.35), E.mat("#A8641F", 0.45), E.mat("#F0BE62", 0.35)
+    E.cyl(pid + "_ga", R, 0.26, (0, 0, 0), dore, r, rot=(90, 0, 0), seg=64)
+    n = 26
+    for i in range(n):                              # bord cannelé
+        a = 2 * math.pi * i / n
+        E.sphere(f"{pid}_gb{i}", 0.17 * R / 1.55, (R * math.cos(a), 0, R * math.sin(a)), dore if i % 2 else clair, r, scale=(1, 0.85, 1))
+    E.torus(pid + "_gt", R * 0.86, 0.035, (0, -0.13, 0), cuit, r, rot=(90, 0, 0), ring=8)
+    for i in range(12):                             # rosace : traits courbes, en deux segments
+        a = 360 * i / 12
+        for j, (d, da, inc) in enumerate(((0.32, 0, 24), (0.62, 17, 46))):
+            b = _rad(a + da)
+            E.box(f"{pid}_gr{i}{j}", (R * 0.36, 0.03, 0.055), (R * d * math.cos(b), -0.14, R * d * math.sin(b)), cuit, r,
+                  rot=(0, -(a + da + inc), 0))
+    E.sphere(pid + "_gc", 0.1, (0, -0.13, 0), cuit, r)
+    if part:                                        # le trou laissé par la part, pointe au centre
+        t = math.tan(math.pi * min(float(part), 45) / 100)
+        E.prism(pid + "_trou", 2 * (R + 0.12) * t, R + 0.12, 0.34, (0, -0.02, R + 0.12), E.mat("#3A2416", 0.8), r, rot=(0, 180, 0))
+
+
+def _couronne(E, pid, r, x, y, z, k=1.0):
+    """Couronne en carton doré, posée."""
+    o = E.mat("#F2B134", 0.35, metal=0.4)
+    for i in range(12):
+        a = 2 * math.pi * i / 12
+        b = E.empty(f"{pid}_co{i}", (x + 0.5 * k * math.cos(a), y + 0.5 * k * math.sin(a), z), 0, r)
+        b.rotation_euler = (0, 0, a + math.pi / 2)
+        E.box(f"{pid}_cb{i}", (0.28 * k, 0.04, 0.24 * k), (0, 0, 0.12 * k), o, b)
+        E.prism(f"{pid}_cp{i}", 0.28 * k, 0.26 * k, 0.04, (0, 0, 0.24 * k), o, b)
+
+
+def o_galette(p, E):
+    """Galette des rois géante sur son présentoir ; « part » (en %) : une part de cette taille sort de la galette ;
+    « texte » sur l'écriteau."""
+    pid, r = E.root(p, "galette")
+    part = float(p.get("part") or 0)
+    E.cyl(pid + "_pied", 0.95, 0.12, (0, 0.2, 0.06), E.mat("#2B2F36", 0.4), r, seg=40)
+    g = E.empty(pid + "_g", (-0.5 if part else 0, 0, 1.95), 0, r)
+    g.rotation_euler = (_rad(-14), 0, 0)
+    E.cyl(pid + "_carton", 1.85, 0.08, (0, 0.2, 0), E.mat("#F2D27A", 0.3, metal=0.5), g, rot=(90, 0, 0), seg=48)
+    _galette(E, pid, g, 1.55, part)
+    if part:                                        # la part, sortie, grandeur nature… et sa minuscule assiette
+        t = math.tan(math.pi * min(part, 45) / 100)
+        s = E.empty(pid + "_s", (1.0, -1.35, 0.35), 0, r)
+        E.cyl(pid + "_as", 0.62, 0.07, (0, 0, 0.0), E.mat("#FFFDF7", 0.2), s, seg=40)
+        E.prism(pid + "_pa", 2 * 1.55 * t, 1.55, 0.26, (0, 0, 1.62), E.mat("#F0BE62", 0.35), s, rot=(0, 180, 0))
+        E.box(pid + "_pb", (2 * 1.55 * t + 0.03, 0.3, 0.12), (0, 0, 1.62), E.mat("#A8641F", 0.45), s, bevel=0.02)
+    else:
+        _couronne(E, pid, r, 1.35, -0.7, 0.02, 1.15)
+    if p.get("texte"):
+        _ecriteau(E, pid, r, p["texte"], 4.05)
+
+
+def o_dessous_table(p, E):
+    """Sous la table : le plateau et la nappe au-dessus de la tête, les pieds de table, et les jambes des convives derrière."""
+    pid, r = E.root(p, "dessous_table")
+    nappe, bord, bois = E.mat("#FFFDF7", 0.7), E.mat("#C8102E", 0.6), E.mat("#7A4A26", 0.6)
+    z = float(p.get("z", 3.5))
+    E.box(pid + "_pl", (3.3, 2.6, 0.14), (0, 0.3, z), bois, r)
+    E.box(pid + "_na", (3.5, 2.8, 0.05), (0, 0.3, z + 0.1), nappe, r)
+    E.box(pid + "_av", (3.5, 0.05, 0.4), (0, -1.1, z - 0.08), nappe, r)
+    E.box(pid + "_bo", (3.5, 0.06, 0.09), (0, -1.11, z - 0.25), bord, r)
+    for i, x in enumerate((-1.4, 1.4)):
+        for j, y in enumerate((-0.75, 1.4)):
+            E.box(f"{pid}_p{i}{j}", (0.2, 0.2, z), (x, y, z / 2), bois, r)
+    for i, (x, c) in enumerate(((-0.95, "#9B72CF"), (0.0, "#22306B"), (0.95, "#C8102E"))):      # les convives, assis derrière
+        for k in (-0.2, 0.2):
+            E.box(f"{pid}_j{i}{k}", (0.34, 0.36, 1.9), (x + k, 2.0, 1.15), E.mat(c, 0.6), r, bevel=0.03)
+            E.box(f"{pid}_c{i}{k}", (0.36, 0.62, 0.2), (x + k, 1.86, 0.1), E.mat("#1C1C22", 0.4), r, bevel=0.03)
+    E.point_light(pid + "_l", 130, (0, -1.7, z - 0.6), color="#FFE3B8", radius=0.6, parent=r, shadow=False)
 
 
 OBJETS = {k[2:]: v for k, v in globals().items() if k.startswith("o_")}
