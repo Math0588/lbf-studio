@@ -260,7 +260,9 @@ def o_calendrier(p, E):
            E.mat("#FFFDF7", 0.5, 0.5), r)
     E.text(pid + "_jour", str(p.get("jour", "1"))[:4], 1.2, (0, -0.1, z - 0.3), E.mat("#111827", 0.5), r)
     if p.get("annee"):
-        E.text(pid + "_an", str(p["annee"])[:6], 0.3, (0, -0.1, z - 1.2), E.mat("#5B6068", 0.5), r)
+        an = str(p["annee"])[:12]         # l'année, ou l'événement du jour (« FIN DU MONDE »), alors en rouge
+        long = len(an) > 6
+        E.text(pid + "_an", an.upper(), 0.27 if long else 0.3, (0, -0.1, z - 1.2), E.mat("#D11A2F" if long else "#5B6068", 0.5), r)
     for x in (-0.8, 0, 0.8):
         E.torus(f"{pid}_an{x}", 0.16, 0.04, (x, 0, z + 1.55), E.mat("#9AA3AF", 0.3, metal=0.9), r, ring=8)
     E.cyl(pid + "_pied", 0.1, z - 1.5, (0, 0.2, (z - 1.5) / 2), E.mat("#5B6068", 0.5, metal=0.5), r)

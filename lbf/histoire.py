@@ -225,7 +225,10 @@ def scene(ctx: dict, sc: dict, k: int, cx: float, cy: float) -> None:
         if not shots and arg in ("calendrier", "tableau", "telephone"):    # 1er plan : le texte passe sous le titre
             z, d = z + 0.4, d * 1.25
         ecart = {"dinde": 2.7, "gateau": 2.45, "addition": 2.0, "feu": 1.6, "panneaux": 2.3, "horloge": 1.75, "telephone": 1.6, "boussole": 2.0, "bureau": 2.5, "viennoiserie": 2.6, "fromage": 2.6, "galette": 2.9}.get(arg, 1.9)
-        for i in range(FIGURANTS.get(arg, 0)):
+        if sc.get("seul") and QUI.get(sc.get("qui")):      # un seul personnage à côté de l'objet (qui=, tenue possible)
+            lk = dict(QUI[sc["qui"]], **({"tenue": params["tenue"]} if params.get("tenue") else {}))
+            figurant(0, cx - ecart, cy + 0.5, rot=22, faces=[visage or "blase"], geste=sc.get("geste"), **lk)
+        for i in range(0 if sc.get("seul") else FIGURANTS.get(arg, 0)):
             side = -1 if i % 2 == 0 else 1
             figurant(i, cx + side * (ecart + 0.3 * i), cy + 0.7 + 0.4 * i, rot=-side * 20,
                      faces=[visage or rnd.choice(["choque", "blase", "content"])])
@@ -355,7 +358,7 @@ def scene(ctx: dict, sc: dict, k: int, cx: float, cy: float) -> None:
         else:
             extra.append({"type": "tribune", "id": f"{pre}_pupitre", "at": [cx, cy + 0.9], "scale": 1.25,
                           "color": "#1649FF" if kind == "maire" else "#5A1E2C",
-                          "label": "MAIRE" if kind == "maire" else "VILLE D'À CÔTÉ"})
+                          "label": "MAIRE"})      # le rival : pupitre bordeaux, et le badge dit sa ville
         if not dedans:
             extra.append(affiche(ville if ville in MAYORS else city, f"{pre}_aff", [cx - 1.8, cy + 9.0]))
         fond(3)

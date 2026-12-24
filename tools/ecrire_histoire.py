@@ -37,7 +37,7 @@ def H(texte, image="perso", bulle=None, badge=None, fait=None, panneau=None, par
 _PRIS: set = set()
 
 # Place réelle sur chaque support (blender/objets.py coupe au-delà, sans prévenir : « LE GAGNANT PAI », 23/12)
-PLACE = {"calendrier": {"mois": 12}, "cartons": {"texte": 14}, "plateau_tv": {"texte": 28}, "tableau": {"texte": 22, "lignes": 22},
+PLACE = {"calendrier": {"mois": 12, "annee": 12}, "cartons": {"texte": 14}, "plateau_tv": {"texte": 28}, "tableau": {"texte": 22, "lignes": 22},
          "telephone": {"texte": 16, "lignes": 16}, "caddie": {"prix": 10}, "bureau": {"texte": 12}, "trophee": {"texte": 18},
          "travaux": {"texte": 18}, "gateau": {"texte": 18}, "dinde": {"texte": 16}, "cartes": {"titre": 14, "nom": 16},
          "viennoiserie": {"texte": 18}, "fromage": {"texte": 18}, "galette": {"texte": 18},
@@ -134,6 +134,8 @@ def build(e: dict, banque: list[dict]) -> tuple[dict, list, list]:
                           ("decor", histoire.DECORS)):
             if sc.get(k) and sc[k].split(":")[0] not in connus:
                 err.append(f"réplique {i + 1} : {k} inconnu « {sc[k]} » ({', '.join(sorted(connus))})")
+        if sc.get("effet") == "geant" and ln["image"] not in ("maire", "rival"):
+            err.append(f"réplique {i + 1} : l'effet « geant » grandit le maire, il ne se voit que sur l'image « maire » ou « rival »")
         if sc.get("qui") and sc["qui"] != "maire" and sc["qui"] not in histoire.QUI:
             err.append(f"réplique {i + 1} : personnage inconnu « {sc['qui']} » ({', '.join(sorted(histoire.QUI))})")
         if ln.get("visage") and ln["visage"] not in planner_v2.VISAGES:

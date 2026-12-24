@@ -2,7 +2,7 @@
 
 **Format « histoire » v8** (21/12). Demande du propriétaire : « du contenu extrêmement viral, extrêmement
 intelligent », et « arrête de faire l'explosion tout le temps, on sait pas pourquoi elle est là ». Donc **aucune
-explosion, jamais** (le contrôle refuse le mot). Modèle à imiter : `content/scripts/claude/histoire_2026-12-23.py`.
+explosion, jamais** (le contrôle refuse le mot). Modèle à imiter : `content/scripts/claude/histoire_2026-12-24.py`.
 Contrôle : `python -m tools.ecrire_histoire <lot>` puis `--write`. Lots nommés `histoire_AAAA-MM-JJ.py`.
 3 épisodes par jour, 3 villes différentes.
 
@@ -41,12 +41,12 @@ Modèles : `content/scripts/claude/histoire_2026-12-22.py` et `histoire_2026-12-
 
 ## Mise en scène (le montage fait 2 à 3 angles par réplique tout seul)
 - La **1re réplique a toujours un `effet`**, différent de l'épisode d'avant : `tombe` (l'objet s'écrase au sol),
-  `pluie:cartes|bulletins|billets|papiers`, `envol` (l'objet s'envole), `geant` (le maire géant), `course` (la foule traverse),
+  `pluie:cartes|bulletins|billets|papiers`, `envol` (l'objet s'envole), `geant` (le maire géant, seulement avec `maire` ou `rival`), `course` (la foule traverse),
   `confettis`. L'effet montre l'idée de l'épisode, il n'est jamais gratuit.
 - `decor` de l'épisode : `noel` (salon, sapin) ou `mairie` (salle, drapeaux) ; rien = la rue. Par réplique : `decor=""`.
 - `qui` : mamie, papi, petit_fils, tonton, gendre, tante, boulanger, facteur, agent, comptable, eleve, touriste, breton.
 - `geste` : ce que fait le personnage (point, shrug, arms_up, wave, lean, bow, cross_arms, cheer, shake, panic…).
-  `entre="gauche|droite"` : il arrive en marchant. `seul=True` : personne derrière. `vide=True` : tribune sans maire.
+  `entre="gauche|droite"` : il arrive en marchant. `seul=True` : personne derrière (sur un objet : aucun voisin, ou seulement `qui=`). `vide=True` : tribune sans maire.
 - `partage` : à qui l'envoyer, ≤ 30 signes (« ta mamie », « l'indécis du groupe ») : affiché à la fin et dans la légende.
 
 `H(texte, image, bulle=, badge=, fait=, panneau=, params=, visage=, ecran=, qui=, effet=, geste=, entre=, seul=, vide=, decor=)`
@@ -65,7 +65,7 @@ Modèles : `content/scripts/claude/histoire_2026-12-22.py` et `histoire_2026-12-
 la ville d'à côté : sa vraie position, `"rival": "<ville>"`) · `foule` (`ecran=` sur les pancartes, 14 signes, ou 2 lignes de 14) · `ville` (plan
 aérien, plutôt la fin) · `objet:<nom>` · `lieu:<nom>`.
 - Objets : boussole, horloge (heure, vite), eolienne, centrale, panneau_solaire, pylones, ampoule, bougies, urne,
-  billets (texte), piece, calendrier (mois, jour, annee), valise, cartons (texte), fusee, ovni, hemicycle,
+  billets (texte), piece, calendrier (mois, jour, annee ou événement ≤ 12 signes), valise, cartons (texte), fusee, ovni, hemicycle,
   plateau_tv, tableau (lignes), telephone (lignes ≤ 12 signes), caddie (prix), trophee (texte), micro, travaux (texte),
   gateau (texte), dinde (texte), cartes (titre, nom, visage), vaisselle, feu (etat rouge/orange/vert/eteint),
   panneaux (textes, 3 au plus), addition (titre, lignes ≤ 4, total),
