@@ -62,7 +62,7 @@ EPISODES = [
     # 2 -------------------------------------------------------------------------------------------------------- Bardellaville
     {
         "id": "bdv-v105", "city": "bardellaville", "serie": "Bardellaville", "partie": 2,
-        "titre": "Un qui bosse, trois qui signent", "trame": "duel", "fin": "rappel", "rival": "marineville",
+        "titre": "Un qui bosse, trois qui signent", "refonte": 2, "trame": "duel", "fin": "rappel", "rival": "marineville",
         "partage": "celui qui n'a rien fait", "mot_gag": "exposé",
         "question": "Et toi, dans le groupe, tu bossais… ou tu mettais ton prénom ?",
         "ouvertures": ["Un qui bosse, trois qui signent", "L'exposé de groupe", "Il fait tout. Elle présente."],
@@ -98,9 +98,9 @@ EPISODES = [
             H("Au bout d'une semaine, une seule personne travaille encore : le maire.", "maire", badge="POPULATION ACTIVE : 1",
               visage="fatigue", geste="facepalm"),
             H("Vendredi, il craque. Il rend le dossier. Sans rien dire.", "objet:cartons",
-              params={"texte": "À vous !"}, effet="tombe", visage="choque"),
-            H("Grand oral. La maire de Marineville prend le micro. Elle ouvre le fichier.", "objet:micro",
-              badge="VENDREDI, 14 H 00", visage="choque"),
+              params={"texte": "À vous !"}, effet="tombe", decor="mairie", visage="choque"),
+            H("Grand oral. La maire de Marineville prend le micro. Elle ouvre le fichier.", "rival",
+              badge="MAIRE DE MARINEVILLE, 14 H 00", visage="fier"),
             H("Page un : merci de votre attention. Et c'est tout. Le reste, il l'a effacé.", "objet:tableau",
               params={"lignes": ["Merci de votre", "attention"]}, visage="choque"),
             H("Silence. Toute la ville découvre qu'elle ne sait rien faire.", "foule", ecran="C'est la m*rde", visage="choque",
@@ -113,7 +113,7 @@ EPISODES = [
     # 3 -------------------------------------------------------------------------------------------------------- Macronville
     {
         "id": "mcv-v011", "city": "macronville", "serie": "Macronville", "partie": 3,
-        "titre": "Bloqués au 31 décembre", "trame": "panne", "fin": "image",
+        "titre": "Bloqués au 31 décembre", "refonte": 2, "trame": "panne", "fin": "image",
         "partage": "celui qui commence demain", "mot_gag": "demain",
         "question": "Et toi, ta résolution, tu la commences… ou tu attends demain ?",
         "ouvertures": ["Bloqués au 31 décembre", "Il garde la dernière seconde", "31 décembre, jour 7"],
@@ -129,13 +129,13 @@ EPISODES = [
         },
         "lignes": [
             H("À Macronville, on est bloqués au 31 décembre. Le maire refuse de lâcher la dernière seconde.", "objet:horloge",
-              params={"heure": "23:59"}, badge="31 DÉCEMBRE, 23 H 59", effet="confettis", visage="choque"),
+              params={"heure": "23:59"}, effet="confettis", visage="choque"),
             H("L'an dernier, le vrai Macron avait prévenu : au travail « jusqu'à la dernière seconde ».", "fait", fait="seconde",
               panneau={"titre": "31 décembre 2025", "lignes": ["Il promet de travailler", "« jusqu'à la dernière", "seconde »"],
                        "detail": "Vœux aux Français", "source": "ÉLYSÉE · EUROPE 1"}),
             H("On aurait dû demander laquelle.", "perso", qui="mamie", decor="noel", visage="blase", geste="shrug",
               bulle="Et ma bûche, elle fond, merde !"),
-            H("Neuf fois déjà, il nous a souhaité la bonne année. Alors la dixième, il la savoure.", "fait", fait="neuf",
+            H("Il nous a déjà souhaité neuf fois la bonne année. Alors la dixième, il la savoure.", "fait", fait="neuf",
               panneau={"titre": "Vœux du 31 décembre", "lignes": ["De 2017 à 2025 :"], "chiffre": "9 fois",
                        "detail": "2 mandats d'affilée maximum", "source": "EUROPE 1 · CONSTITUTION"}),
             H("À vingt heures, il commence. À vingt-trois heures, il en est au mois de mars.", "lieu:plateau_tv", ecran="Bilan : mars",

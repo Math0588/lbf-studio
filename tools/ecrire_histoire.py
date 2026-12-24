@@ -95,6 +95,8 @@ def variete(e: dict, sid: str, banque: list[dict]) -> tuple[list[str], list[str]
         err.append("1re réplique sans « effet » : il doit se passer quelque chose d'énorme à l'écran avant 2 s")
     elif any(((s.get("scenes") or [{}])[0].get("effet") or "").split(":")[0] == ouv for s in autres[-1:]):
         err.append(f"ouverture « {ouv} » déjà utilisée dans l'épisode précédent : en choisir une autre")
+    if e["lignes"][0].get("badge"):
+        err.append("1re réplique avec « badge » : l'étiquette rouge s'affiche par-dessus le titre, l'enlever")
     imgs = {ln["image"] for ln in e["lignes"] if ln["image"].startswith(("objet:", "lieu:"))}
     if der:
         prev = {sc.get("image") for sc in der[-1].get("scenes", []) if str(sc.get("image", "")).startswith(("objet:", "lieu:"))}

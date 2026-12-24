@@ -448,7 +448,7 @@ def scene(ctx: dict, sc: dict, k: int, cx: float, cy: float) -> None:
     if sc.get("bulle"):
         bubbles.append({"text": str(sc["bulle"])[:40], "shot": sid, "at": 0.1, "until": 0.99, "x": 540, "y": 400,
                         "tail": [540, 545]})
-    if sc.get("badge") and kind not in ("fait", "rival"):
+    if sc.get("badge") and kind not in ("fait", "rival") and not premiere:     # 1er plan : la place est au titre
         badges.append({"text": sc["badge"], "shot": sid, "y": 245 if sc.get("bulle") else 300})
     for x in extra[n_avant:]:       # distribution choisie de la foule (peaux, cheveux, coiffures, tenue), jamais au hasard
         if x.get("type") == "crowd":

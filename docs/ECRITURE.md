@@ -37,6 +37,8 @@ Modèles : `content/scripts/claude/histoire_2026-12-22.py` et `histoire_2026-12-
   été retirée le 22/12). Vidéo finie = workflow Ecouter ; une ligne « ALERTE » interdit la publication.
 - `refonte: 2` dans l'épisode = refaire une vidéo déjà fabriquée (elle remplace l'ancienne dans la réserve).
 - `badge` = compteur ou jour (« + 4 MILLIARDS € », « MERCREDI : 1780 ») : l'histoire se suit sans le son.
+  Jamais sur la 1re réplique (il cacherait le titre). Quand le texte nomme une personne, c'est elle qu'on voit : « la maire de
+  Marineville prend le micro » = image `rival`, pas `objet:micro` (une foule d'inconnus).
 - La question finale met les gens dos à dos (« Et toi, tu dis pain au chocolat… ou tu dis une connerie ? »).
 
 ## Mise en scène (le montage fait 2 à 3 angles par réplique tout seul)

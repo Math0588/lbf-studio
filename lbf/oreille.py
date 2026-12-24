@@ -73,6 +73,7 @@ def _son(m: str) -> str:
                  (r"ai|ei|ay|ey", "è"), (r"qu|q", "k"), (r"c(?=[eiyè])", "s"), (r"c", "k"), (r"ge(?=[ao3U])", "j"),
                  (r"g(?=[eiyè])", "j"), (r"gu(?=[eiyè])", "g"), (r"ss", "S"), (r"(?<=[aeiouyè9U123])s(?=[aeiouyè9U123])", "z"),
                  (r"S", "s"), (r"x", "ks"), (r"y", "i"), (r"w", "v"), (r"e(?=([^aeiouyè9U123])\1)", "è"),
+                 (r"e(?=[rlfk]$)", "è"),                 # mer = maire, quel = quelle
                  (r"([a-zèU9])\1+", r"\1")):
         w = re.sub(a, b, w)
     return w

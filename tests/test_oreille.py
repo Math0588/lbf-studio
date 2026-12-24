@@ -18,6 +18,8 @@ BIEN_DITES = [
      "Mme la mère a une sueur froide, 31% chez ceux qui décrochent."),
     ("Celui du 17 décembre met la vraie Marine Le Pen en tête, à 31 %.",
      "Celui du 17 décembre met la vraie Marine Le Pen en tête à 31%."),
+    ("Au matin, la maire de Marineville arrive, les mains dans les poches. C'est quoi, le sujet ?",
+     "Au matin, la mer de Marineville arrive, les mains dans les poches. C'est quoi le sujet ?"),
 ]
 MAL_DITES = [
     ("Mardi, treize heures pile : ça sonne.", "Mardi, trésor pile, ça sonne."),
