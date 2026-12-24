@@ -2269,39 +2269,39 @@
     {
      "t": 0,
      "loc": [
-      -39.854,
-      -54.177,
-      2.3
+      -39.248,
+      -53.347,
+      2.55
      ],
      "look": [
       -40,
-      -50,
-      1.9
+      -48.0,
+      2.07
      ]
     },
     {
      "t": 1,
      "loc": [
-      -39.874,
-      -53.608,
-      2.3
+      -39.748,
+      -52.799,
+      2.55
      ],
      "look": [
       -40.0,
-      -50,
-      1.9
+      -48.0,
+      2.116
      ]
     }
    ],
-   "lens": 38,
+   "lens": 37,
    "lead_in": 0.08,
    "tail": 0.12,
    "dof": true,
    "fstop": 2.8,
    "comic_action": "Grand oral. La maire de Marineville prend le micro. Elle ouvre le fichier.",
    "effet": null,
-   "cadre_voulu": true,
-   "image": "objet",
+   "cadre_voulu": false,
+   "image": "rival",
    "plans": [
     {
      "a": 0.0,
@@ -2310,31 +2310,31 @@
       {
        "t": 0,
        "loc": [
-        -39.854,
-        -54.177,
-        2.3
+        -39.248,
+        -53.347,
+        2.55
        ],
        "look": [
         -40,
-        -50,
-        1.9
+        -48.0,
+        2.07
        ]
       },
       {
        "t": 1,
        "loc": [
-        -39.874,
-        -53.608,
-        2.3
+        -39.748,
+        -52.799,
+        2.55
        ],
        "look": [
         -40.0,
-        -50,
-        1.9
+        -48.0,
+        2.116
        ]
       }
      ],
-     "lens": 38,
+     "lens": 37,
      "dof": true,
      "fstop": 2.8
     },
@@ -2345,27 +2345,27 @@
       {
        "t": 0,
        "loc": [
-        -41.587,
-        -53.115,
-        1.426
+        -41.797,
+        -51.685,
+        2.0
        ],
        "look": [
         -40,
-        -50,
-        2.0
+        -48.0,
+        2.102
        ]
       },
       {
        "t": 1,
        "loc": [
-        -40.612,
-        -53.21,
-        1.426
+        -41.128,
+        -51.47,
+        2.0
        ],
        "look": [
         -40.0,
-        -50,
-        2.0
+        -48.0,
+        2.144
        ]
       }
      ],
@@ -3132,42 +3132,51 @@
    "lourd": true
   },
   {
-   "type": "gesture",
-   "target": "s10_foule",
-   "kind": "arms_up",
+   "type": "talk",
+   "target": "s10_maire",
+   "rest": "fier",
+   "open": "parle_fier",
    "shot": "s10a",
    "at": 0.05,
-   "until": 1.0
+   "until": 0.92
+  },
+  {
+   "type": "gesture",
+   "target": "s10_maire",
+   "kind": "point",
+   "shot": "s10a",
+   "at": 0.25,
+   "until": 0.75
   },
   {
    "type": "gesture",
    "target": "s11_f7",
-   "kind": "lean",
+   "kind": "look_r",
    "shot": "s11a",
-   "at": 0.23,
+   "at": 0.38,
    "until": 0.95
   },
   {
    "type": "gesture",
    "target": "s11_f8",
-   "kind": "look_l",
+   "kind": "shake",
    "shot": "s11a",
-   "at": 0.35,
+   "at": 0.36,
    "until": 0.95
   },
   {
    "type": "gesture",
    "target": "s11_f9",
-   "kind": "look_l",
+   "kind": "nod",
    "shot": "s11a",
-   "at": 0.2,
+   "at": 0.37,
    "until": 0.95
   },
   {
    "type": "talk",
    "target": "s11_f9",
-   "rest": "blase",
-   "open": "parle_blase",
+   "rest": "content",
+   "open": "parle_content",
    "shot": "s11a",
    "at": 0.3,
    "until": 0.9
@@ -3585,35 +3594,28 @@
   },
   {
    "type": "scene_life",
-   "target": "s9_deco0",
+   "target": "s9_salon",
    "shot": "s9a",
    "at": 0.0,
    "until_shot": "s10a"
   },
   {
    "type": "scene_life",
-   "target": "s9_deco1",
-   "shot": "s9a",
-   "at": 0.0,
-   "until_shot": "s10a"
-  },
-  {
-   "type": "scene_life",
-   "target": "s9_deco2",
-   "shot": "s9a",
-   "at": 0.0,
-   "until_shot": "s10a"
-  },
-  {
-   "type": "scene_life",
-   "target": "s10_obj",
+   "target": "s10_maire",
    "shot": "s10a",
    "at": 0.0,
    "until_shot": "s11a"
   },
   {
    "type": "scene_life",
-   "target": "s10_foule",
+   "target": "s10_pupitre",
+   "shot": "s10a",
+   "at": 0.0,
+   "until_shot": "s11a"
+  },
+  {
+   "type": "scene_life",
+   "target": "s10_aff",
    "shot": "s10a",
    "at": 0.0,
    "until_shot": "s11a"
@@ -4610,69 +4612,80 @@
    "seul_plan": "s9a"
   },
   {
-   "type": "tree",
-   "id": "s9_deco0",
+   "type": "salon",
+   "id": "s9_salon",
    "at": [
-    49.19,
-    5.47
+    44,
+    0.6
    ],
-   "height": 5.2,
-   "color": "#4FA35A",
+   "piece": "mairie",
    "seul_plan": "s9a"
   },
   {
-   "type": "lamp",
-   "id": "s9_deco1",
-   "at": [
-    38.31,
-    7.87
-   ],
-   "seul_plan": "s9a"
-  },
-  {
-   "type": "flag",
-   "id": "s9_deco2",
-   "at": [
-    49.33,
-    4.83
-   ],
-   "seul_plan": "s9a",
-   "img": "cravate"
-  },
-  {
-   "type": "micro",
-   "id": "s10_obj",
+   "type": "char",
+   "id": "s10_maire",
    "at": [
     -40,
-    -50
+    -48.0
    ],
+   "rot": 0,
+   "suit": true,
+   "sash": true,
+   "shirt": "#22306B",
+   "pants": "#22306B",
+   "tie": "#22306B",
+   "hair": "long",
+   "hair_color": "#E2C27A",
+   "iris": "bleu",
+   "faces": [
+    "fier",
+    "sourire_pro",
+    "parle",
+    "parle_fier"
+   ],
+   "scale": 1.0,
    "seul_plan": "s10a"
   },
   {
-   "type": "crowd",
-   "id": "s10_foule",
+   "type": "tribune",
+   "id": "s10_pupitre",
    "at": [
     -40,
-    -48.5
+    -49.1
    ],
-   "count": 10,
-   "cols": 5,
-   "dx": 1.15,
-   "dy": 1.6,
+   "scale": 1.25,
+   "color": "#5A1E2C",
+   "label": "MAIRE",
+   "seul_plan": "s10a"
+  },
+  {
+   "type": "affiche",
+   "id": "s10_aff",
+   "at": [
+    -41.8,
+    -41.0
+   ],
    "rot": 0,
-   "faces": [
-    "choque"
-   ],
-   "hand_up_ratio": 0.6,
-   "seed": 31,
+   "scale": 1.7,
+   "bg": "#22306B",
+   "accent": "#FFFDF7",
+   "texte": "MARINE ET C'EST TOUT",
+   "hair": "long",
+   "hair_color": "#E2C27A",
+   "iris": "bleu",
+   "face": "fier",
+   "beard": false,
+   "beard_color": null,
+   "glasses": false,
+   "skin": "#E8B98F",
    "seul_plan": "s10a"
   },
   {
    "type": "tree",
    "id": "s10_deco0",
    "at": [
-    -36.02,
-    -42.08
+    -34.81,
+    -44.53
    ],
    "height": 5.2,
    "color": "#4FA35A",
@@ -4682,8 +4695,8 @@
    "type": "lamp",
    "id": "s10_deco1",
    "at": [
-    -46.16,
-    -43.72
+    -45.69,
+    -42.13
    ],
    "seul_plan": "s10a"
   },
@@ -4691,11 +4704,11 @@
    "type": "flag",
    "id": "s10_deco2",
    "at": [
-    -35.59,
-    -44.56
+    -34.67,
+    -45.17
    ],
    "seul_plan": "s10a",
-   "img": "tricolore"
+   "img": "cravate"
   },
   {
    "type": "tableau",
@@ -4720,14 +4733,14 @@
    ],
    "rot": 0,
    "faces": [
-    "choque",
-    "parle_choque"
+    "colere",
+    "parle_colere"
    ],
-   "shirt": "#EF6F6C",
+   "shirt": "#7BC47F",
    "skin": "#8D5524",
    "hair": "casquette",
    "iris": "bleu",
-   "hair_color": "#8A8A8A",
+   "hair_color": "#6B4423",
    "parent": "s11_obj",
    "seul_plan": "s11a"
   },
@@ -4741,14 +4754,14 @@
    ],
    "rot": 0,
    "faces": [
-    "fatigue",
-    "parle_fatigue"
+    "choque",
+    "parle_choque"
    ],
    "shirt": "#5B8DEF",
-   "skin": "#E0AC7E",
-   "hair": "herisse",
+   "skin": "#8D5524",
+   "hair": "meche",
    "iris": "bleu",
-   "hair_color": "#2B1D14",
+   "hair_color": "#B5542C",
    "parent": "s11_obj",
    "seul_plan": "s11a"
   },
@@ -4762,14 +4775,14 @@
    ],
    "rot": 0,
    "faces": [
-    "blase",
-    "parle_blase"
+    "content",
+    "parle_content"
    ],
-   "shirt": "#EF6F6C",
-   "skin": "#F1C9A5",
-   "hair": "meche",
+   "shirt": "#2EC4B6",
+   "skin": "#F6D7B0",
+   "hair": "beret",
    "iris": "brun",
-   "hair_color": "#8A8A8A",
+   "hair_color": "#6B4423",
    "parent": "s11_obj",
    "seul_plan": "s11a"
   },
@@ -4777,19 +4790,19 @@
    "type": "tree",
    "id": "s11_deco0",
    "at": [
-    3.61,
-    -87.17
+    6.13,
+    -83.58
    ],
-   "height": 4.9,
-   "color": "#6BBF59",
+   "height": 5.1,
+   "color": "#4FA35A",
    "seul_plan": "s11a"
   },
   {
    "type": "lamp",
    "id": "s11_deco1",
    "at": [
-    -6.25,
-    -84.78
+    -6.27,
+    -86.68
    ],
    "seul_plan": "s11a"
   },
@@ -4797,11 +4810,11 @@
    "type": "flag",
    "id": "s11_deco2",
    "at": [
-    6.34,
-    -87.38
+    5.1,
+    -86.77
    ],
    "seul_plan": "s11a",
-   "img": "cravate"
+   "img": "tricolore"
   },
   {
    "type": "crowd",
@@ -4831,19 +4844,19 @@
    "type": "tree",
    "id": "s12_deco0",
    "at": [
-    4.49,
-    -41.85
+    3.61,
+    -45.17
    ],
-   "height": 4.4,
-   "color": "#4FA35A",
+   "height": 4.9,
+   "color": "#6BBF59",
    "seul_plan": "s12a"
   },
   {
    "type": "lamp",
    "id": "s12_deco1",
    "at": [
-    -6.04,
-    -44.27
+    -6.25,
+    -42.78
    ],
    "seul_plan": "s12a"
   },
@@ -4851,8 +4864,8 @@
    "type": "flag",
    "id": "s12_deco2",
    "at": [
-    6.3,
-    -43.93
+    6.34,
+    -45.38
    ],
    "seul_plan": "s12a",
    "img": "cravate"
@@ -4861,8 +4874,8 @@
    "type": "bench",
    "id": "s12_deco3",
    "at": [
-    -3.49,
-    -41.64
+    -4.49,
+    -41.85
    ],
    "seul_plan": "s12a"
   },
@@ -4930,10 +4943,10 @@
    "type": "tree",
    "id": "s13_deco0",
    "at": [
-    5.37,
-    44.51
+    4.67,
+    44.76
    ],
-   "height": 5.4,
+   "height": 4.6,
    "color": "#6BBF59",
    "seul_plan": "s13a"
   },
@@ -4941,8 +4954,8 @@
    "type": "lamp",
    "id": "s13_deco1",
    "at": [
-    -6.45,
-    47.49
+    -4.5,
+    44.85
    ],
    "seul_plan": "s13a"
   },
@@ -4950,11 +4963,11 @@
    "type": "flag",
    "id": "s13_deco2",
    "at": [
-    4.73,
-    48.09
+    6.38,
+    47.13
    ],
    "seul_plan": "s13a",
-   "img": "tricolore"
+   "img": "cravate"
   },
   {
    "type": "tableau",
@@ -5113,7 +5126,7 @@
  "format_court": false,
  "tenue": null,
  "format_histoire": true,
- "refonte": null,
+ "refonte": 2,
  "badges": [
   {
    "text": "C'EST ARRIVÉ EN VRAI",
@@ -5140,9 +5153,8 @@
    "y": 300
   },
   {
-   "text": "VENDREDI, 14 H 00",
-   "shot": "s10a",
-   "y": 300
+   "text": "MAIRE DE MARINEVILLE, 14 H 00",
+   "shot": "s10a"
   }
  ],
  "partie": 2,
