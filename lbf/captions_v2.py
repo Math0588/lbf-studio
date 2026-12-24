@@ -227,7 +227,7 @@ def build(ep: dict, timeline: dict, out_path: Path) -> dict:
     for bd in ep.get("badges") or []:          # format histoire : petit bandeau de contexte en haut (« C'EST ARRIVÉ EN VRAI »)
         try:
             a = _shot_time(timeline, bd["shot"], bd.get("at", 0.0))
-            b = _shot_time(timeline, bd.get("until_shot", bd["shot"]), bd.get("until", 1.0))
+            b = _shot_time(timeline, bd.get("until_shot", bd["shot"]), bd.get("until", 1.0)) - 0.07     # jamais sur le plan suivant
         except StopIteration:
             continue
         txt = str(bd["text"]).upper()[:40]
