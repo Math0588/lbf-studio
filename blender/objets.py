@@ -894,4 +894,37 @@ def o_dessous_table(p, E):
     E.point_light(pid + "_l", 130, (0, -1.7, z - 0.6), color="#FFE3B8", radius=0.6, parent=r, shadow=False)
 
 
+def o_rond_point(p, E):
+    """Rond-point plein à ras bord : les voitures tournent sans fin autour d'un îlot. « texte » : le panneau au milieu
+    (≤ 14 signes) ; « voitures » : combien ; « habitants » : combien de gens vivent sur l'îlot (4 au plus)."""
+    pid, r = E.root(p, "rond_point")
+    E.cyl(pid + "_route", 5.0, 0.08, (0, 0, 0.05), E.mat("#4A4E57", 0.7), r, seg=72)
+    E.cyl(pid + "_ilot", 2.0, 0.36, (0, 0, 0.2), E.mat("#5FBF4F", 0.6), r, seg=56)
+    E.torus(pid + "_bord", 2.02, 0.11, (0, 0, 0.3), E.mat("#FFFDF7", 0.5), r, seg=56, ring=8)
+    n = max(2, min(8, int(p.get("voitures", 8))))
+    cols = ["#EF233C", "#FFFDF7", "#1649FF", "#F2B134", "#2E8B57", "#8E9AAF", "#FF6A13", "#B983FF"]
+    peaux = ["#F1C9A5", "#8D5524", "#E0AC7E", "#F6D7B0", "#C68642"]
+    for i in range(n):
+        pv = E.empty(f"{pid}_pv{i}", (0, 0, 0.09), 360.0 * i / n, r)
+        E.OBJ[f"{pid}_pv{i}"] = pv
+        pv["orbit_period"] = float(p.get("periode", 11.0))
+        c = {"id": f"{pid}_car{i}", "at": [3.45, 0, 0], "rot": 90, "color": cols[i % len(cols)]}
+        if i % 2 == 0:              # une voiture sur deux est décapotée : on voit le conducteur
+            c["driver"] = {"skin": peaux[i % 5], "shirt": cols[(i + 3) % 8], "hair": ("court", "long", "herisse", "plaque")[i // 2 % 4],
+                           "hair_color": "#2B1D14", "faces": [("fatigue", "colere", "blase", "choque")[i // 2 % 4]], "scale": 0.8}
+        o = E.p_car(c, parent=pv)
+        o.scale = (0.6, 0.6, 0.6)
+    t = str(p.get("texte", "")).upper()[:14]
+    if t:
+        for x in (-1.2, 1.2):
+            E.cyl(f"{pid}_mat{x}", 0.06, 2.9, (x, 0.12, 1.8), E.mat("#9AA3AF", 0.4, metal=0.6), r)
+        E.box(pid + "_pan", (3.5, 0.1, 1.1), (0, 0.05, 3.1), E.mat("#FFFDF7", 0.4), r, bevel=0.05)
+        E.box(pid + "_fond", (3.34, 0.12, 0.94), (0, 0.045, 3.1), E.mat("#1649FF", 0.4), r, bevel=0.04)
+        E.text(pid + "_t", t, _tient(t, 0.5, 3.05), (0, -0.03, 3.1), E.mat("#FFFDF7", 0.4, 0.7), r)
+    for i in range(min(4, int(p.get("habitants", 0)))):
+        E.p_char({"id": f"{pid}_hab{i}", "at": [(-1.25, 1.25, -0.45, 0.45)[i], (-0.55, -0.55, -1.15, -1.15)[i], 0.38], "scale": 0.5,
+                  "rot": (12, -12, 6, -6)[i], "shirt": cols[(i * 3 + 2) % 8], "skin": peaux[i], "hair_color": "#6B4423",
+                  "hair": ("long", "court", "chignon", "casquette")[i], "faces": [p.get("humeur", "content")]}, parent=r)
+
+
 OBJETS = {k[2:]: v for k, v in globals().items() if k.startswith("o_")}

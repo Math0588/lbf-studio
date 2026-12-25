@@ -76,13 +76,13 @@ CADRE = {
     "vaisselle": (1.5, 6.4, 2.2, 32), "feu": (3.0, 7.4, 2.2, 32), "panneaux": (2.3, 7.4, 2.2, 30),
     "addition": (2.2, 7.0, 2.6, 30), "bureau": (1.5, 7.2, 2.4, 32),
     "viennoiserie": (1.6, 7.2, 2.3, 32), "fromage": (1.6, 7.4, 2.3, 32),
-    "galette": (2.35, 8.0, 2.5, 32),
+    "galette": (2.35, 8.0, 2.5, 32), "rond_point": (1.5, 11.0, 6.4, 30),
 }
 FIGURANTS = {"bougies": 2, "panneau_solaire": 2, "valise": 1, "caddie": 1, "horloge": 2, "telephone": 2, "boussole": 2, "ovni": 4, "urne": 1,
              "travaux": 2, "panneaux": 2, "gateau": 2, "dinde": 2, "trophee": 2, "vaisselle": 1, "cartons": 1, "addition": 2, "feu": 2, "bureau": 1, "viennoiserie": 2, "fromage": 2, "galette": 2}
 # objets qui portent un texte : les autres angles restent presque de face (toujours lisible)
 TEXTE = {"tableau", "telephone", "calendrier", "gateau", "dinde", "cartes", "travaux", "trophee", "panneaux",
-         "addition", "caddie", "piece", "boussole", "horloge", "plateau_tv", "billets", "bureau", "viennoiserie", "fromage", "galette"}
+         "addition", "caddie", "piece", "boussole", "horloge", "plateau_tv", "billets", "bureau", "viennoiserie", "fromage", "galette", "rond_point"}
 REACTION = {"choque": ["panic", "facepalm", "arms_up"], "colere": ["shake", "point", "arms_up"],
             "blase": ["shrug", "facepalm", "nod"], "content": ["cheer", "clap", "wave"], "fier": ["cross_arms", "nod"],
             "fatigue": ["lean", "facepalm"], "neutre": ["look_l", "shrug"], "dort": ["nod"],
@@ -151,7 +151,7 @@ def scene(ctx: dict, sc: dict, k: int, cx: float, cy: float) -> None:
     decor = sc.get("decor") or ctx.get("decor")
     dedans = decor in DECORS and kind in ("perso", "objet", "maire") and arg not in (
         "eolienne", "centrale", "pylones", "fusee", "ovni", "panneau_solaire", "feu", "panneaux", "travaux", "hemicycle",
-        "plateau_tv", "caddie")
+        "plateau_tv", "caddie", "rond_point")
     params = dict(sc.get("objet_params") or {})
 
     def joue(cible, geste, at=0.12, until=0.9):
@@ -341,6 +341,8 @@ def scene(ctx: dict, sc: dict, k: int, cx: float, cy: float) -> None:
         md = dict(MAYORS.get(ville) or MAYORS[city])
         md["faces"] = list(dict.fromkeys(([visage] if visage else []) + md["faces"] + ["parle"]))
         md["faces"] = list(dict.fromkeys(md["faces"] + [bouche(md["faces"][0])]))
+        if params.get("holo"):      # le maire n'est pas là : c'est son hologramme
+            md["holo"] = True
         geant = effet == "geant"
         e = 2.6 if geant else 1.0
         my = cy + (3.2 if geant else 2.0)
@@ -398,9 +400,17 @@ def scene(ctx: dict, sc: dict, k: int, cx: float, cy: float) -> None:
         f_ = visage or "choque"
         if params.get("tenue"):
             look["tenue"] = params["tenue"]
+        if params.get("holo"):                 # c'est son hologramme (bleu, translucide)
+            look["holo"] = True
         if params.get("table"):                # il est sous la table (le plus jeune, à la galette)
             extra.append({"type": "dessous_table", "id": f"{pre}_table", "at": [cx, cy + 0.1]})
-        extra.append(_char(f"{pre}_hero", [cx, cy], 0, rnd, list(dict.fromkeys([f_, bouche(f_)])), **look))
+        double = bool(params.get("double"))    # lui en vrai à gauche, son hologramme à droite
+        hero = _char(f"{pre}_hero", [cx - 1.05 if double else cx, cy], 0, rnd, list(dict.fromkeys([f_, bouche(f_)])), **look)
+        extra.append(hero)
+        if double:
+            fh = params.get("visage_holo") or "sourire_pro"
+            extra.append({**hero, "id": f"{pre}_holo", "at": [cx + 1.1, cy], "holo": True, "faces": list(dict.fromkeys([fh, bouche(fh)]))})
+            joue("holo", "bow", at=0.45, until=0.9)
         ech = look.get("scale", 1.0)
         entre = sc.get("entre")
         if entre in ("gauche", "droite"):      # il arrive dans le champ, en marchant (ou en courant s'il est choqué)
@@ -416,6 +426,10 @@ def scene(ctx: dict, sc: dict, k: int, cx: float, cy: float) -> None:
         vues = [_portrait(cx, cy, 6, 4.9, 38, ech=ech, az2=2),
                 _portrait(cx, cy, -18, 3.4, 40, haut=0.16, ech=ech, az2=-10),
                 _portrait(cx, cy, 24, 4.0, 38, h=2.0, haut=0.2, ech=ech, az2=15)]
+        if double:
+            vues = [_portrait(cx, cy, 5, 7.6, 36, haut=0.14, ech=ech, az2=0),
+                    _portrait(cx + 1.1, cy, 14, 4.2, 38, haut=0.18, ech=ech, az2=8),
+                    _portrait(cx - 1.05, cy, -14, 4.2, 38, haut=0.18, ech=ech, az2=-8)]
     # ------------------------------------------------------------------ effets (énormes, sans explosion)
     premiere = not shots
     if effet == "tombe" and principal:
@@ -452,7 +466,7 @@ def scene(ctx: dict, sc: dict, k: int, cx: float, cy: float) -> None:
         badges.append({"text": sc["badge"], "shot": sid, "y": 245 if sc.get("bulle") else 300})
     for x in extra[n_avant:]:       # distribution choisie de la foule (peaux, cheveux, coiffures, tenue), jamais au hasard
         if x.get("type") == "crowd":
-            x.update({c_: params[c_] for c_ in ("peaux", "cheveux", "coiffures", "tenue", "shirts") if params.get(c_)})
+            x.update({c_: params[c_] for c_ in ("peaux", "cheveux", "coiffures", "tenue", "shirts", "holo") if params.get(c_)})
     for x in extra[n_avant:]:       # ce décor n'existe que pendant ce plan (emplacements partagés entre scènes)
         x["seul_plan"] = sid
     n = nb_angles(int(sc.get("mots") or 9), len(vues))

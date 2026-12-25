@@ -47,7 +47,51 @@ def rgb(hexstr):
     return tuple(srgb_to_lin(int(h[i:i + 2], 16) / 255.0) for i in (0, 2, 4))
 
 
+HOLO = False         # pendant la construction d'un personnage en hologramme (bleu, translucide, à lignes)
+
+
+def _mat_holo(color):
+    """Hologramme : la couleur d'origine vire au cyan, elle éclaire, et des lignes horizontales la découpent."""
+    key = ("holo", color)
+    if key in _MATS:
+        return _MATS[key]
+    m = bpy.data.materials.new(f"m_{len(_MATS)}")
+    try:
+        m.use_nodes = True
+    except Exception:
+        pass
+    nt = m.node_tree
+    bsdf = nt.nodes.get("Principled BSDF")
+    r, g, b = rgb(color)
+    lum = 0.25 + 0.75 * (0.3 * r + 0.6 * g + 0.1 * b) ** 0.6
+    c = (0.03 * lum, 0.55 * lum, 1.0 * lum)
+    bsdf.inputs["Base Color"].default_value = (*c, 1.0)
+    bsdf.inputs["Emission Color"].default_value = (*c, 1.0)
+    bsdf.inputs["Emission Strength"].default_value = 0.85
+    bsdf.inputs["Roughness"].default_value = 0.4
+    geo, sep = nt.nodes.new("ShaderNodeNewGeometry"), nt.nodes.new("ShaderNodeSeparateXYZ")
+    onde, alpha = nt.nodes.new("ShaderNodeMath"), nt.nodes.new("ShaderNodeMapRange")
+    ech = nt.nodes.new("ShaderNodeMath")
+    ech.operation, ech.inputs[1].default_value = "MULTIPLY", 62.0      # une ligne tous les 10 cm
+    onde.operation = "SINE"
+    alpha.inputs["From Min"].default_value, alpha.inputs["From Max"].default_value = -0.5, 0.5
+    alpha.inputs["To Min"].default_value, alpha.inputs["To Max"].default_value = 0.42, 0.86
+    for a_, b_ in ((geo.outputs["Position"], sep.inputs[0]), (sep.outputs["Z"], ech.inputs[0]),
+                   (ech.outputs[0], onde.inputs[0]), (onde.outputs[0], alpha.inputs["Value"]),
+                   (alpha.outputs[0], bsdf.inputs["Alpha"])):
+        nt.links.new(a_, b_)
+    try:
+        m.surface_render_method = "DITHERED"
+    except Exception:
+        pass
+    m.diffuse_color = (*c, 1.0)
+    _MATS[key] = m
+    return m
+
+
 def mat(color="#cccccc", rough=0.55, emit=0.0, metal=0.0, alpha=1.0, emit_color=None):
+    if HOLO:
+        return _mat_holo(color)
     if STYLE["brique"] and emit < 1.0 and alpha >= 1.0 and metal < 0.5:
         rough = min(rough, 0.32)        # plastique brillant
     key = (color, round(rough, 2), round(emit, 2), metal, alpha, emit_color)
@@ -1052,7 +1096,23 @@ def tenue_costume(pid, r, veste, cravate):
 
 
 def p_char(p, parent=None):
+    """Un personnage ; « holo » : le même en hologramme, avec son socle lumineux."""
+    global HOLO
+    HOLO = bool(p.get("holo"))
+    try:
+        r = _personnage(p, parent)
+    finally:
+        HOLO = False
+    if p.get("holo"):
+        pid = r.name
+        cyl(pid + "_socle", 0.85, 0.1, (0, 0, 0.05), mat("#1F2937", 0.4), r, seg=40)
+        torus(pid + "_halo", 0.72, 0.05, (0, 0, 0.12), mat("#6FE3FF", 0.3, 4.0), r, seg=40, ring=6)
+    return r
+
+
+def _personnage(p, parent=None):
     """Personnage cubique original. Visages interchangeables (événements face/talk), marche (événement walk)."""
+    global HOLO
     pid = p.get("id") or f"char_{len(OBJ)}"
     at = p.get("at", [0, 0, 0])
     par = OBJ.get(p["parent"]) if p.get("parent") else parent
@@ -1152,7 +1212,9 @@ def p_char(p, parent=None):
     if p.get("hold"):
         sh, hand = arms[1]
         sh.rotation_euler.x = math.radians(-80 if p["hold"] != "pancarte" else 170)
+        HOLO = False                             # la pancarte d'un hologramme reste une vraie pancarte : elle se lit
         held_prop(p["hold"], pid, r, p.get("sign_text"))
+        HOLO = bool(p.get("holo"))
     if p.get("hand_up"):
         arms[1][0].rotation_euler.x = math.radians(170)
     if p.get("arms_crossed"):
@@ -1189,7 +1251,7 @@ def p_crowd(p):
               "faces": p.get("faces", ["neutre"]), "iris": rnd.choice(["brun", "bleu", "vert"]),
               "hold": p.get("hold") if rnd.random() < p.get("hold_ratio", 1.0) else None,
               "hand_up": rnd.random() < p.get("hand_up_ratio", 0.0), "scale": rnd.uniform(0.92, 1.06),
-              "tenue": p.get("tenue"),
+              "tenue": p.get("tenue"), "holo": p.get("holo"),
               "sign_text": (p.get("sign_texts") or [None])[i % len(p.get("sign_texts") or [None])]}
         p_char(cp)
     OBJ[p.get("id", "crowd")] = OBJ[f"{p.get('id', 'crowd')}_0"]
