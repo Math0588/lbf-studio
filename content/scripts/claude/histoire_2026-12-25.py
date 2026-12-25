@@ -8,7 +8,7 @@
 EPISODES = [
     # 1 -------------------------------------------------------------------------------------------------------- Mélenchonville
     {
-        "id": "mlv-v105", "city": "melenchonville", "serie": "Mélenchonville", "partie": 3,
+        "id": "mlv-v105", "refonte": 2, "city": "melenchonville", "serie": "Mélenchonville", "partie": 3,
         "titre": "Envoie ton hologramme au boulot", "trame": "avant_apres", "fin": "retournement",
         "partage": "ton collègue de réunion", "mot_gag": "hologramme",
         "question": "Et toi, ton hologramme, tu l'envoies au boulot… ou chez ta belle-mère ?",
@@ -109,7 +109,7 @@ EPISODES = [
     },
     # 3 -------------------------------------------------------------------------------------------------------- Marineville
     {
-        "id": "mrv-v106", "city": "marineville", "serie": "Marineville", "partie": 3,
+        "id": "mrv-v106", "refonte": 2, "city": "marineville", "serie": "Marineville", "partie": 3,
         "titre": "Priorité à droite", "trame": "chantier", "fin": "question",
         "partage": "celui qui oublie son clignotant", "mot_gag": "clignotant",
         "question": "Et toi, au rond-point, tu mets ton clignotant… ou on doit deviner ?",
@@ -144,8 +144,8 @@ EPISODES = [
               visage="sourire_pro", geste="bow", bulle="C'est très recherché."),
             H("On s'y marie. On y vote. On y prend sa retraite : soixante ans, si on est entré tôt.", "objet:rond_point",
               params={"texte": "Mairie", "habitants": 4}, badge="UN AN PLUS TARD"),
-            H("Et puis un matin, une dame met son clignotant. À gauche. Et elle sort.", "objet:feu", params={"etat": "vert"},
-              visage="choque"),
+            H("Et puis un matin, une dame met son clignotant. À gauche. Et elle sort.", "objet:rond_point",
+              params={"texte": "À droite", "sortie": True, "habitants": 3, "humeur": "choque"}, visage="choque"),
             H("Silence. Six cents personnes la regardent partir.", "foule", visage="choque", geste="look_l",
               bulle="On avait le droit, bordel ?"),
             H("Madame la maire a voulu la suivre. Elle a mis les warnings.", "maire", visage="fier", geste="lean"),

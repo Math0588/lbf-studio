@@ -725,8 +725,16 @@ def p_fountain(p):
     cyl(pid + "_water", 2.0, 0.1, (0, 0, 0.58), mat("#7FB3D9", 0.05, 0.3), parent=r)
 
 
+def insecable(s):
+    """« 40 000 », « 0 ? » et « 20 € » ne se coupent jamais en fin de ligne (25/12 : « MANIF : 40 / 000 OU 0 ? »)."""
+    import re as _re
+    s = " ".join(str(s).split())
+    s = _re.sub(r"(?<=\d) (?=\d{3}(?!\d))", "\u00a0", s)
+    return _re.sub(r" (?=[:;?!»%€])", "\u00a0", s)
+
+
 def _wrap(s, n=14):
-    words, lines, cur = s.split(), [], ""
+    words, lines, cur = [w for w in insecable(s).split(" ") if w], [], ""
     for w in words:
         if len(cur) + len(w) + 1 > n and cur:
             lines.append(cur)
@@ -735,7 +743,7 @@ def _wrap(s, n=14):
             cur = (cur + " " + w).strip()
     if cur:
         lines.append(cur)
-    return "\n".join(lines[:4])
+    return "\n".join(lines[:4]).replace("\u00a0", " ")
 
 
 def p_screen(p):
@@ -2039,6 +2047,9 @@ def apply_events(events, starts):
             shown[base] = a
         elif t == "gesture":
             gesture(ev, f, shot_frame(starts, {"shot": ev["shot"], "at": ev.get("until", 0.95)}))
+        elif t == "sortie":        # rond-point : une voiture met son clignotant et s'en va
+            objets.sortie_rond_point(ev["target"], E, f, shot_frame(starts, {"shot": ev["shot"], "at": ev.get("part", 0.7)}),
+                                     shot_frame(starts, {"shot": ev["shot"], "at": ev.get("until", 1.0)}))
         elif t == "walk":
             # marche (ou course) : le personnage se tourne dans le sens de la marche, jambes et bras balancés,
             # tête qui monte et descend. « from » : il entre dans le champ (part de repère + from, arrive au repère) ;

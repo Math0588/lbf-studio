@@ -367,7 +367,7 @@ def o_plateau_tv(p, E):
     E.box(pid + "_cadre", (7.8, 0.15, 5.4), (0, 3.92, 3.85), E.mat("#111827", 0.4), r)
     # Titre sur 1 ou 2 lignes, centré, au-dessus de la tête : le cadre ne montre que ≈ 3,2 de large à cette distance
     # (23/12 : l'ancien titre partait du centre et sortait de l'image).
-    mots, lignes = str(p.get("texte", "FLASH SPÉCIAL")).upper()[:28].split(), []
+    mots, lignes = [m.replace("\u00a0", " ") for m in E.insecable(str(p.get("texte", "FLASH SPÉCIAL")).upper()[:28]).split(" ") if m], []
     if len(" ".join(mots)) > 12 and len(mots) > 1:
         c = min(range(1, len(mots)), key=lambda i: max(len(" ".join(mots[:i])), len(" ".join(mots[i:]))))
         lignes = [" ".join(mots[:c]), " ".join(mots[c:])]
@@ -894,9 +894,39 @@ def o_dessous_table(p, E):
     E.point_light(pid + "_l", 130, (0, -1.7, z - 0.6), color="#FFE3B8", radius=0.6, parent=r, shadow=False)
 
 
+SORTIE = ((-2.44, -2.44, -45), (-0.9, -3.9, -52), (-0.45, -6.1, -82), (-0.9, -10.4, -95))      # x, y, cap (degrés)
+
+
+def sortie_rond_point(cible, E, f0, f1, f2):
+    """La voiture qui sort : clignotant dès l'image f0 (10 images allumé, 10 éteint), départ à f1, hors champ à f2."""
+    import math
+    for k in range(2):
+        for nom in (f"{cible}_cl{k}", f"{cible}_ch{k}"):
+            o = E.bpy.data.objects[nom]
+            o.hide_render = True
+            o.keyframe_insert("hide_render", frame=1)
+            for j, f in enumerate(range(f0, f2 + 1, 10)):
+                if f > 1:
+                    o.keyframe_insert("hide_render", frame=f - 1)
+                o.hide_render = j % 2 == 1
+                o.keyframe_insert("hide_render", frame=f)
+    v = E.OBJ[cible + "_sort"]
+    z = v.location.z
+    E.set_interp("BEZIER")
+    v.keyframe_insert("location", frame=1)
+    v.keyframe_insert("rotation_euler", frame=1)
+    for u, (x, y, h) in zip((0.0, 0.38, 0.66, 1.0), SORTIE):
+        f = round(f1 + u * (f2 - f1))
+        v.location = (x, y, z)
+        v.rotation_euler.z = math.radians(h)
+        v.keyframe_insert("location", frame=f)
+        v.keyframe_insert("rotation_euler", frame=f)
+
+
 def o_rond_point(p, E):
     """Rond-point plein à ras bord : les voitures tournent sans fin autour d'un îlot. « texte » : le panneau au milieu
-    (≤ 14 signes) ; « voitures » : combien ; « habitants » : combien de gens vivent sur l'îlot (4 au plus)."""
+    (≤ 14 signes) ; « voitures » : combien ; « habitants » : combien de gens vivent sur l'îlot (4 au plus) ;
+    « sortie » : tout le monde s'arrête, une seule voiture met son clignotant et s'en va (événement « sortie »)."""
     pid, r = E.root(p, "rond_point")
     E.cyl(pid + "_route", 5.0, 0.08, (0, 0, 0.05), E.mat("#4A4E57", 0.7), r, seg=72)
     E.cyl(pid + "_ilot", 2.0, 0.36, (0, 0, 0.2), E.mat("#5FBF4F", 0.6), r, seg=56)
@@ -904,16 +934,33 @@ def o_rond_point(p, E):
     n = max(2, min(8, int(p.get("voitures", 8))))
     cols = ["#EF233C", "#FFFDF7", "#1649FF", "#F2B134", "#2E8B57", "#8E9AAF", "#FF6A13", "#B983FF"]
     peaux = ["#F1C9A5", "#8D5524", "#E0AC7E", "#F6D7B0", "#C68642"]
+    sortie = bool(p.get("sortie"))
     for i in range(n):
+        if sortie and 200 < 360.0 * i / n < 300:       # la place devant : c'est par là qu'elle sort
+            continue
         pv = E.empty(f"{pid}_pv{i}", (0, 0, 0.09), 360.0 * i / n, r)
         E.OBJ[f"{pid}_pv{i}"] = pv
-        pv["orbit_period"] = float(p.get("periode", 11.0))
+        if not sortie:
+            pv["orbit_period"] = float(p.get("periode", 11.0))
         c = {"id": f"{pid}_car{i}", "at": [3.45, 0, 0], "rot": 90, "color": cols[i % len(cols)]}
-        if i % 2 == 0:              # une voiture sur deux est décapotée : on voit le conducteur
+        if i % 2 == 0 or sortie:    # une voiture sur deux est décapotée : on voit le conducteur
             c["driver"] = {"skin": peaux[i % 5], "shirt": cols[(i + 3) % 8], "hair": ("court", "long", "herisse", "plaque")[i // 2 % 4],
-                           "hair_color": "#2B1D14", "faces": [("fatigue", "colere", "blase", "choque")[i // 2 % 4]], "scale": 0.8}
+                           "hair_color": "#2B1D14", "scale": 0.8,
+                           "faces": ["choque" if sortie else ("fatigue", "colere", "blase", "choque")[i // 2 % 4]]}
         o = E.p_car(c, parent=pv)
         o.scale = (0.6, 0.6, 0.6)
+    if sortie:
+        E.box(pid + "_voie", (2.7, 9.0, 0.1), (-0.75, -8.9, 0.13), E.mat("#4A4E57", 0.7), r)       # la voie de sortie
+        for j in range(4):
+            E.box(f"{pid}_tiret{j}", (0.14, 1.0, 0.02), (-0.75, -6.0 - 2.0 * j, 0.19), E.mat("#FFFDF7", 0.5), r)
+        x, y, h = SORTIE[0]
+        o = E.p_car({"id": pid + "_sort", "at": [x, y, 0.09], "rot": h, "color": "#FF4FA3",
+                     "driver": {"skin": "#E0AC7E", "shirt": "#F2B134", "hair": "long", "hair_color": "#6B2A16",
+                                "faces": ["fier"], "tenue": "lunettes_soleil", "scale": 0.8}}, parent=r)
+        o.scale = (0.72, 0.72, 0.72)
+        for k, cx in enumerate((1.72, -1.78)):      # clignotants gauches (avant, arrière), énormes
+            E.sphere(f"{pid}_cl{k}", 0.27, (cx, 0.92, 1.08), E.mat("#FF9A1F", 0.3, 9.0), o)
+            E.sphere(f"{pid}_ch{k}", 0.55, (cx, 0.92, 1.08), E.mat("#FFB347", 0.4, 2.5, alpha=0.28), o)
     t = str(p.get("texte", "")).upper()[:14]
     if t:
         for x in (-1.2, 1.2):

@@ -71,7 +71,7 @@ aérien, plutôt la fin) · `objet:<nom>` · `lieu:<nom>`.
   plateau_tv, tableau (lignes), telephone (lignes ≤ 12 signes), caddie (prix), trophee (texte), micro, travaux (texte),
   gateau (texte), dinde (texte), cartes (titre, nom, visage), vaisselle, feu (etat rouge/orange/vert/eteint),
   panneaux (textes, 3 au plus), addition (titre, lignes ≤ 4, total),
-  rond_point (texte ≤ 14 au milieu, voitures ≤ 8, habitants ≤ 4 sur l'îlot : elles tournent sans fin), telephone aussi avec `fond`
+  rond_point (texte ≤ 14 au milieu, voitures ≤ 8, habitants ≤ 4 sur l'îlot : elles tournent sans fin ; `sortie: True` = tout le monde s'arrête et une conductrice à lunettes noires met son clignotant et s'en va), telephone aussi avec `fond`
   ("#0B5D4E" = groupe de messages), viennoiserie (texte), fromage (texte, barbele=True), bureau (texte ; cale=True : un papier sous le pied ; sinon il penche), galette (texte, part=3 : une part de 3 % en sort), caddie aussi avec voisins=3 (des habitants dedans).
 - Lieux : rue, boulangerie, guichet (`ecran=` sur la façade, 16 signes, longue file), assemblee, plateau_tv (`ecran=`), ecole (`ecran=` au tableau), chantier, place,
   reveillon (la famille à table ; params={"plat": "galette"} : la galette des rois à la place de la dinde).

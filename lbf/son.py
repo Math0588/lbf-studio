@@ -459,6 +459,15 @@ def foley(kind: str, rng, bab: np.ndarray | None = None) -> np.ndarray:
         tt = _t(0.12)
         return (_bruit(len(tt), 800, 7000, int(rng.integers(1e6))) * np.exp(-tt * 60) * 0.7 +
                 np.sin(2 * np.pi * 1100 * tt) * np.exp(-tt * 50) * 0.3).astype(np.float32)
+    if kind in ("tic", "tac"):                  # relais de clignotant
+        tt = _t(0.06)
+        f = 2100 if kind == "tic" else 1500
+        return ((np.sin(2 * np.pi * f * tt) * np.exp(-tt * 130) + _bruit(len(tt), 1500, 7000, 11) * np.exp(-tt * 260) * 0.6) * 0.75).astype(np.float32)
+    if kind == "demarre":                       # petite voiture qui s'en va
+        tt = _t(1.3)
+        f = 62 + 95 * np.minimum(1, tt / 0.9)
+        m = sum(np.sin(2 * np.pi * np.cumsum(f * h) / SR) / h for h in (1, 2, 3, 5))
+        return (m * np.minimum(1, tt / 0.12) * np.minimum(1, (1.3 - tt) / 0.5) * 0.3).astype(np.float32)
     if kind == "applaudissements":
         return _applaudissements(2.2, int(rng.integers(1e6)))
     if kind == "acclamation":

@@ -245,6 +245,10 @@ def scene(ctx: dict, sc: dict, k: int, cx: float, cy: float) -> None:
                 _vue(cx, cy, z + 0.1, -a, d * 0.92, max(0.9, cz * 0.62), lens, az2=-a * 0.4, d2=d * 0.86),
                 _vue(cx, cy, z, a * 1.3, d * 0.95, cz * 1.25, lens, az2=a * 0.6, d2=d * 0.84)]
         dof = d < 8
+        if arg == "rond_point" and params.get("sortie"):      # la conductrice de près, puis elle sort vers nous
+            events.append({"type": "sortie", "target": principal, "shot": sid, "at": 0.24, "part": 0.7, "until": 1.0})
+            vues = [_vue(cx - 2.2, cy - 2.6, 1.25, 38, 5.0, 2.3, 34, az2=30, d2=4.3),
+                    _vue(cx, cy - 2.2, 0.9, 8, 10.5, 5.0, 28, az2=3, d2=9.6)]
         if arg == "bureau" and params.get("cale"):      # insert : le bulletin sous le pied
             vues[1:] = [_vue(cx + 1.45, cy - 0.7, 0.95, -14, 3.9, 1.5, 34, az2=-6, d2=3.2)]
         if effet == "envol":        # l'objet s'envole et découvre la foule qui était cachée derrière
