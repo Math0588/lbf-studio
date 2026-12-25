@@ -2060,34 +2060,34 @@
     {
      "t": 0,
      "loc": [
-      44.284,
-      -8.135,
-      2.2
+      44.878,
+      -6.54,
+      2.3
      ],
      "look": [
-      44,
-      0,
-      3.0
+      41.8,
+      -2.6,
+      1.25
      ]
     },
     {
      "t": 1,
      "loc": [
-      44.245,
-      -7.026,
-      2.2
+      43.95,
+      -6.324,
+      2.3
      ],
      "look": [
-      44.0,
-      0,
-      3.0
+      41.8,
+      -2.6,
+      1.25
      ]
     }
    ],
-   "lens": 32,
+   "lens": 34,
    "lead_in": 0.08,
    "tail": 0.12,
-   "dof": true,
+   "dof": false,
    "fstop": 2.8,
    "comic_action": "Et puis un matin, une dame met son clignotant. À gauche. Et elle sort.",
    "effet": null,
@@ -2101,32 +2101,32 @@
       {
        "t": 0,
        "loc": [
-        44.284,
-        -8.135,
-        2.2
+        44.878,
+        -6.54,
+        2.3
        ],
        "look": [
-        44,
-        0,
-        3.0
+        41.8,
+        -2.6,
+        1.25
        ]
       },
       {
        "t": 1,
        "loc": [
-        44.245,
-        -7.026,
-        2.2
+        43.95,
+        -6.324,
+        2.3
        ],
        "look": [
-        44.0,
-        0,
-        3.0
+        41.8,
+        -2.6,
+        1.25
        ]
       }
      ],
-     "lens": 32,
-     "dof": true,
+     "lens": 34,
+     "dof": false,
      "fstop": 2.8
     },
     {
@@ -2136,32 +2136,32 @@
       {
        "t": 0,
        "loc": [
-        40.909,
-        -6.066,
-        1.364
+        45.461,
+        -12.598,
+        5.0
        ],
        "look": [
         44,
-        0,
-        3.1
+        -2.2,
+        0.9
        ]
       },
       {
        "t": 1,
        "loc": [
-        42.808,
-        -6.251,
-        1.364
+        44.502,
+        -11.787,
+        5.0
        ],
        "look": [
         44.0,
-        0,
-        3.1
+        -2.2,
+        0.9
        ]
       }
      ],
-     "lens": 32,
-     "dof": true,
+     "lens": 28,
+     "dof": false,
      "fstop": 2.8
     }
    ]
@@ -2632,20 +2632,12 @@
    "until": 0.95
   },
   {
-   "type": "gesture",
-   "target": "s9_f0",
-   "kind": "facepalm",
+   "type": "sortie",
+   "target": "s9_obj",
    "shot": "s9a",
-   "at": 0.33,
-   "until": 0.89
-  },
-  {
-   "type": "gesture",
-   "target": "s9_f1",
-   "kind": "panic",
-   "shot": "s9a",
-   "at": 0.13,
-   "until": 0.8
+   "at": 0.24,
+   "part": 0.7,
+   "until": 1.0
   },
   {
    "type": "gesture",
@@ -3075,20 +3067,6 @@
   {
    "type": "scene_life",
    "target": "s9_obj",
-   "shot": "s9a",
-   "at": 0.0,
-   "until_shot": "s10a"
-  },
-  {
-   "type": "scene_life",
-   "target": "s9_f0",
-   "shot": "s9a",
-   "at": 0.0,
-   "until_shot": "s10a"
-  },
-  {
-   "type": "scene_life",
-   "target": "s9_f1",
    "shot": "s9a",
    "at": 0.0,
    "until_shot": "s10a"
@@ -3942,59 +3920,26 @@
    "img": "tricolore"
   },
   {
-   "type": "feu",
+   "type": "rond_point",
    "id": "s9_obj",
    "at": [
     44,
     0
    ],
-   "etat": "vert",
-   "seul_plan": "s9a"
-  },
-  {
-   "type": "char",
-   "id": "s9_f0",
-   "at": [
-    42.4,
-    0.7
-   ],
-   "rot": 20,
-   "faces": [
-    "choque"
-   ],
-   "shirt": "#2EC4B6",
-   "skin": "#F6D7B0",
-   "hair": "court",
-   "iris": "vert",
-   "hair_color": "#B5542C",
-   "seul_plan": "s9a"
-  },
-  {
-   "type": "char",
-   "id": "s9_f1",
-   "at": [
-    45.9,
-    1.1
-   ],
-   "rot": -20,
-   "faces": [
-    "choque"
-   ],
-   "shirt": "#B983FF",
-   "skin": "#8D5524",
-   "hair": "herisse",
-   "iris": "bleu",
-   "hair_color": "#2B1D14",
+   "texte": "À droite",
+   "sortie": true,
+   "habitants": 3,
+   "humeur": "choque",
    "seul_plan": "s9a"
   },
   {
    "type": "tree",
    "id": "s9_deco0",
    "at": [
-    47.94,
-    6.39
+    48.29,
+    4.5
    ],
-   "height": 5.1,
+   "height": 5.2,
    "color": "#3E8E4F",
    "seul_plan": "s9a"
   },
@@ -4002,8 +3947,8 @@
    "type": "lamp",
    "id": "s9_deco1",
    "at": [
-    39.96,
-    8.13
+    39.54,
+    7.79
    ],
    "seul_plan": "s9a"
   },
@@ -4011,8 +3956,8 @@
    "type": "flag",
    "id": "s9_deco2",
    "at": [
-    47.82,
-    8.35
+    50.37,
+    5.59
    ],
    "seul_plan": "s9a",
    "img": "lys_bleu"
@@ -4043,19 +3988,19 @@
    "type": "tree",
    "id": "s10_deco0",
    "at": [
-    -35.31,
-    -45.06
+    -35.68,
+    -42.37
    ],
-   "height": 5.3,
-   "color": "#6BBF59",
+   "height": 3.7,
+   "color": "#4FA35A",
    "seul_plan": "s10a"
   },
   {
    "type": "lamp",
    "id": "s10_deco1",
    "at": [
-    -45.79,
-    -42.71
+    -43.24,
+    -44.6
    ],
    "seul_plan": "s10a"
   },
@@ -4063,8 +4008,8 @@
    "type": "flag",
    "id": "s10_deco2",
    "at": [
-    -33.83,
-    -41.52
+    -35.24,
+    -42.25
    ],
    "seul_plan": "s10a",
    "img": "lys_blanc"
@@ -4073,8 +4018,8 @@
    "type": "bench",
    "id": "s10_deco3",
    "at": [
-    -45.38,
-    -42.96
+    -45.08,
+    -43.07
    ],
    "seul_plan": "s10a"
   },
@@ -4141,19 +4086,19 @@
    "type": "tree",
    "id": "s11_deco0",
    "at": [
-    5.29,
-    -87.44
+    3.31,
+    -84.78
    ],
-   "height": 3.7,
-   "color": "#6BBF59",
+   "height": 4.6,
+   "color": "#3E8E4F",
    "seul_plan": "s11a"
   },
   {
    "type": "lamp",
    "id": "s11_deco1",
    "at": [
-    -5.66,
-    -84.98
+    -3.56,
+    -83.92
    ],
    "seul_plan": "s11a"
   },
@@ -4161,8 +4106,8 @@
    "type": "flag",
    "id": "s11_deco2",
    "at": [
-    3.55,
-    -86.27
+    4.33,
+    -86.66
    ],
    "seul_plan": "s11a",
    "img": "tricolore"
@@ -4194,7 +4139,7 @@
     -51.9
    ],
    "rot": 90,
-   "color": "#1649FF",
+   "color": "#EF233C",
    "seul_plan": "s12a"
   },
   {
@@ -4205,17 +4150,17 @@
     -42.5
    ],
    "rot": -90,
-   "color": "#FFFFFF",
+   "color": "#EF233C",
    "seul_plan": "s12a"
   },
   {
    "type": "tree",
    "id": "s12_deco0",
    "at": [
-    4.12,
-    -41.89
+    4.11,
+    -45.09
    ],
-   "height": 5.3,
+   "height": 5.0,
    "color": "#3E8E4F",
    "seul_plan": "s12a"
   },
@@ -4223,8 +4168,8 @@
    "type": "lamp",
    "id": "s12_deco1",
    "at": [
-    -5.21,
-    -44.75
+    -5.5,
+    -44.14
    ],
    "seul_plan": "s12a"
   },
@@ -4232,8 +4177,8 @@
    "type": "flag",
    "id": "s12_deco2",
    "at": [
-    4.1,
-    -42.86
+    4.17,
+    -43.97
    ],
    "seul_plan": "s12a",
    "img": "lys_bleu"
@@ -4352,7 +4297,7 @@
  "format_court": false,
  "tenue": null,
  "format_histoire": true,
- "refonte": null,
+ "refonte": 2,
  "badges": [
   {
    "text": "LUNDI, 8 H 00",
