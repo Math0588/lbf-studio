@@ -805,6 +805,12 @@ def o_table_noel(p, E):
         g.rotation_euler = (_rad(-38), 0, 0)
         _galette(E, pid, g, 0.72)
         _couronne(E, pid, r, 1.0, -0.45, 1.05, 0.55)
+    elif p.get("plat") == "jeu":                    # le jeu de société, relevé vers la caméra
+        galette = True
+        g = E.empty(pid + "_gj", (0, -0.1, 1.42), 0, r)
+        g.rotation_euler = (_rad(28), 0, 0)
+        _jeu(E, pid, g, 1.75, p.get("texte", ""))
+        E.box(pid + "_gk", (1.3, 0.5, 0.36), (0, 0.35, 1.2), E.mat("#7A4A26", 0.6), r)
     else:
         _dinde(E, pid, 1.03, r, 0.42)
     for i, x in enumerate((-1.35, 1.35)):
@@ -892,6 +898,17 @@ def o_dessous_table(p, E):
             E.box(f"{pid}_j{i}{k}", (0.34, 0.36, 1.9), (x + k, 2.0, 1.15), E.mat(c, 0.6), r, bevel=0.03)
             E.box(f"{pid}_c{i}{k}", (0.36, 0.62, 0.2), (x + k, 1.86, 0.1), E.mat("#1C1C22", 0.4), r, bevel=0.03)
     E.point_light(pid + "_l", 130, (0, -1.7, z - 0.6), color="#FFE3B8", radius=0.6, parent=r, shadow=False)
+    if p.get("butin"):                              # la fraude : quatre hôtels rouges et les liasses, à ses pieds
+        rouge = E.mat("#EF233C", 0.35)
+        for i, (x, y, s_) in enumerate(((-1.28, -1.15, 0.72), (1.3, -1.1, 0.78), (-1.5, -2.0, 0.6), (1.42, -2.0, 0.64))):
+            E.box(f"{pid}_ho{i}", (s_, s_ * 1.1, s_ * 1.25), (x, y, 0.62 * s_ + 0.12), rouge, r, bevel=0.02)
+            E.prism(f"{pid}_ht{i}", s_ * 1.3, s_ * 0.55, s_ * 1.2, (x, y, 1.24 * s_ + 0.12), rouge, r)
+            for q in (-0.2, 0.2):
+                E.box(f"{pid}_hf{i}{q}", (0.2 * s_, 0.03, 0.26 * s_), (x + q * s_, y - 0.56 * s_, 0.8 * s_ + 0.12), E.mat("#FFE08A", 0.3, 1.6), r)
+        for i, (x, y, c, n_) in enumerate(((-0.5, -1.75, "#8CD0FF", 7), (0.2, -1.95, "#F9C74F", 10), (0.72, -1.55, "#F78FB3", 5))):
+            for j in range(n_):
+                E.box(f"{pid}_bi{i}{j}", (0.62, 0.36, 0.06), (x + 0.03 * ((j * 7) % 3 - 1), y, 0.16 + 0.07 * j), E.mat(c, 0.6), r,
+                      rot=(0, 0, ((j * 13) % 9) - 4))
 
 
 SORTIE = ((-2.44, -2.44, -45), (-0.9, -3.9, -52), (-0.45, -6.1, -82), (-0.9, -10.4, -95))      # x, y, cap (degrés)
@@ -972,6 +989,136 @@ def o_rond_point(p, E):
         E.p_char({"id": f"{pid}_hab{i}", "at": [(-1.25, 1.25, -0.45, 0.45)[i], (-0.55, -0.55, -1.15, -1.15)[i], 0.38], "scale": 0.5,
                   "rot": (12, -12, 6, -6)[i], "shirt": cols[(i * 3 + 2) % 8], "skin": peaux[i], "hair_color": "#6B4423",
                   "hair": ("long", "court", "chignon", "casquette")[i], "faces": [p.get("humeur", "content")]}, parent=r)
+
+
+def o_thermostat(p, E):
+    """Thermostat géant sur son mur : cadran bleu (froid) → rouge (chaud), aiguille, température en énorme.
+    « temp » : 19, 24… (le cadran va de 14 à 26)."""
+    pid, r = E.root(p, "thermostat")
+    temp = float(p.get("temp", 19))
+    z = 2.45
+    chaud = temp >= 20.5
+    E.box(pid + "_mur", (3.7, 0.3, 4.5), (0, 0.32, 2.25), E.mat("#F3E4C8" if chaud else "#CFE3F5", 0.7), r, bevel=0.06)
+    E.box(pid + "_plinthe", (3.76, 0.4, 0.4), (0, 0.3, 0.2), E.mat("#FFFDF7", 0.6), r)
+    E.box(pid + "_boite", (3.3, 0.4, 3.5), (0, 0, z), E.mat("#FFFDF7", 0.35), r, bevel=0.28)
+    E.cyl(pid + "_cad", 1.42, 0.1, (0, -0.22, z + 0.12), E.mat("#111827", 0.35), r, rot=(90, 0, 0), seg=64)
+    n = 25
+    for i in range(n):                              # la couronne graduée, bleue puis orange puis rouge
+        k = i / (n - 1)
+        a = _rad(-130 + 260 * k)
+        froid = 14 + 12 * k <= temp + 0.01
+        c = "#38A3FF" if k < 0.45 else ("#FFB02E" if k < 0.62 else "#FF3B30")
+        b = E.box(f"{pid}_g{i}", (0.1, 0.06, 0.3), (1.18 * math.sin(a), -0.3, z + 0.12 + 1.18 * math.cos(a)),
+                  E.mat(c if froid else "#3B4252", 0.4, 2.2 if froid else 0.0), r)
+        b.rotation_euler = (0, a, 0)
+    a = _rad(-130 + 260 * (min(26, max(14, temp)) - 14) / 12)      # le repère blanc, sur la couronne
+    b = E.box(pid + "_ai", (0.17, 0.12, 0.52), (1.16 * math.sin(a), -0.36, z + 0.12 + 1.16 * math.cos(a)), E.mat("#FFFDF7", 0.3, 1.4), r,
+              bevel=0.03)
+    b.rotation_euler = (0, a, 0)
+    t = f"{temp:g}".replace(".", ",") + "°"
+    E.text(pid + "_t", t, 1.02 if len(t) <= 3 else 0.7, (0.06, -0.3, z + 0.1), E.mat("#FF5A3C" if chaud else "#8CD0FF", 0.3, 2.4), r)
+    for s_, x in (("-", -0.55), ("+", 0.55)):       # les deux boutons de la discorde
+        E.cyl(f"{pid}_b{x}", 0.24, 0.16, (x, -0.24, z - 1.42), E.mat("#38A3FF" if s_ == "-" else "#FF3B30", 0.35), r, rot=(90, 0, 0), seg=32)
+        E.text(f"{pid}_s{x}", s_, 0.42, (x, -0.34, z - 1.43), E.mat("#FFFDF7", 0.4, 0.8), r)
+
+
+def _jeu(E, pid, r, L=3.7, texte="", jardin=False):
+    """Plateau de jeu de société (dessin original), à plat dans le plan XY de « r », bas vers -Y : parcours de cases de couleur,
+    maisons, pions, dés, liasses ; « jardin » : les maisons sont remplacées par des choux et une pancarte verte."""
+    cols = ("#EF233C", "#F2B134", "#2ECC71", "#1649FF", "#F78FB3", "#FF7A1A", "#8E44AD", "#38C6D9")
+    E.box(pid + "_pl", (L, L, 0.14), (0, 0, 0), E.mat("#7A4A26", 0.5), r, bevel=0.03)
+    E.box(pid + "_ta", (L * 0.96, L * 0.96, 0.15), (0, 0, 0.01), E.mat("#CFEBD9", 0.6), r)
+    m, c = 7, L * 0.96 / 7
+    k = 0
+    for i in range(m):
+        for j in range(m):
+            if i not in (0, m - 1) and j not in (0, m - 1):
+                continue
+            coin = i in (0, m - 1) and j in (0, m - 1)
+            x, y = (i - (m - 1) / 2) * c, (j - (m - 1) / 2) * c
+            E.box(f"{pid}_c{i}{j}", (c * 0.92, c * 0.92, 0.17), (x, y, 0.012), E.mat("#FFFDF7", 0.5), r, bevel=0.01)
+            E.box(f"{pid}_k{i}{j}", (c * (0.72 if coin else 0.8), c * (0.72 if coin else 0.42), 0.18), (x, y, 0.016),
+                  E.mat("#111827" if coin else cols[k % 8], 0.4), r, bevel=0.01)
+            k += 1
+    E.box(pid + "_ce", (L * 0.56, L * 0.2, 0.18), (0, 0.02 * L, 0.012), E.mat("#2E8B57" if jardin else "#C8102E", 0.4), r, bevel=0.03)
+    t = str(texte or "Partage").upper()[:14]
+    E.text(pid + "_tx", t, _tient(t, L * 0.13, L * 0.5), (0, 0.02 * L - 0.012 * L, 0.115), E.mat("#FFFDF7", 0.4, 0.9), r, rot=(0, 0, 0))
+    u = L / 3.7
+    for i, (x, y) in enumerate(((-0.75, 0.85), (-0.2, 0.95), (0.4, 0.85), (0.95, 0.95), (-0.95, -0.55), (0.95, -0.6))):
+        if jardin:                                  # le jardin partagé : rangs de choux
+            E.sphere(f"{pid}_ch{i}", 0.21 * u, (x * u, y * u, 0.2 * u), E.mat("#6BBF59", 0.6), r, scale=(1, 1, 0.75))
+            E.sphere(f"{pid}_ci{i}", 0.12 * u, (x * u, y * u, 0.33 * u), E.mat("#B7E48B", 0.6), r)
+        else:
+            s_ = (0.34 if i in (1, 3) else 0.26) * u
+            cm = E.mat("#EF233C" if i in (1, 3) else "#2E9E57", 0.4)
+            E.box(f"{pid}_ma{i}", (s_, s_ * 1.2, s_), (x * u, y * u, 0.08 + s_ / 2), cm, r, bevel=0.01)
+            E.prism(f"{pid}_to{i}", s_ * 1.3, s_ * 0.6, s_ * 1.3, (x * u, y * u, 0.08 + s_), cm, r)
+    for i, (x, y, c_) in enumerate(((-1.5, -1.52, "#1649FF"), (-0.95, -1.5, "#EF233C"), (0.55, -1.52, "#F2B134"))):      # les pions
+        E.cyl(f"{pid}_pb{i}", 0.17 * u, 0.5 * u, (x * u, y * u, 0.33 * u), E.mat(c_, 0.3), r, r2=0.07 * u)
+        E.sphere(f"{pid}_pt{i}", 0.15 * u, (x * u, y * u, 0.66 * u), E.mat(c_, 0.3), r)
+    for i, (x, y, a) in enumerate(((0.12, -0.75, 24), (0.5, -0.95, -18))):       # les dés
+        d = E.box(f"{pid}_de{i}", (0.3 * u,) * 3, (x * u, y * u, 0.23 * u), E.mat("#FFFDF7", 0.3), r, rot=(0, 0, a), bevel=0.05 * u)
+        for q, (dx, dy) in enumerate(((-0.07, -0.07), (0.07, 0.07), (0, 0))[:3 if i else 1] if i else ((0, 0),)):
+            E.sphere(f"{pid}_dp{i}{q}", 0.032 * u, (dx * u, dy * u, 0.15 * u), E.mat("#111827", 0.4), d)
+
+
+def o_jeu(p, E):
+    """Jeu de société géant, plateau incliné vers nous, et ses liasses de billets. « texte » (≤ 14 signes) au centre ;
+    « jardin » : les immeubles deviennent un jardin partagé."""
+    pid, r = E.root(p, "jeu")
+    g = E.empty(pid + "_g", (0, 0.25, 1.75), 0, r)
+    g.rotation_euler = (_rad(52), 0, 0)
+    _jeu(E, pid, g, 3.9, p.get("texte", ""), bool(p.get("jardin")))
+    E.box(pid + "_cale", (2.6, 0.9, 1.5), (0, 1.0, 0.75), E.mat("#7A4A26", 0.6), r, bevel=0.04)
+    for i, (x, c) in enumerate(((-1.35, "#8CD0FF"), (0.0, "#F9C74F"), (1.35, "#F78FB3"))):
+        for j in range(4):
+            E.box(f"{pid}_li{i}{j}", (0.85, 0.46, 0.06), (x + 0.03 * (j % 2), -1.75 - 0.02 * j, 0.09 + 0.07 * j), E.mat(c, 0.6), r,
+                  rot=(0, 0, (4, -5, 3, -2)[j]))
+            E.cyl(f"{pid}_lr{i}{j}", 0.13, 0.065, (x + 0.03 * (j % 2), -1.75 - 0.02 * j, 0.092 + 0.07 * j), E.mat("#FFFDF7", 0.6), r, seg=20)
+
+
+def o_papier_toilette(p, E):
+    """Rouleau de papier toilette géant. Sans rien : il se déroule jusqu'à nous, « lignes » (≤ 3, ≤ 12 signes) imprimées dessus.
+    « ecrin » : posé sur un coussin rouge, sous cloche, comme un bijou, avec son prix (« prix », ≤ 9 signes)."""
+    pid, r = E.root(p, "papier_toilette")
+    pap, carton = E.mat("#FFFDF7", 0.75), E.mat("#B98A5A", 0.8)
+    if p.get("ecrin"):
+        E.cyl(pid + "_socle", 1.35, 1.2, (0, 0, 0.6), E.mat("#1B1B2A", 0.3), r, seg=56, r2=1.2)
+        E.torus(pid + "_filet", 1.22, 0.06, (0, 0, 1.2), E.mat("#D4AF37", 0.25, metal=0.9), r, seg=56, ring=8)
+        E.box(pid + "_cous", (1.7, 1.5, 0.36), (0, 0, 1.4), E.mat("#B3122B", 0.6), r, bevel=0.16)
+        g = E.empty(pid + "_g", (0, 0, 2.22), 24, r)          # couché, le trou en carton vers nous : on le reconnaît d'un coup d'œil
+        E.cyl(pid + "_rl", 0.66, 0.95, (0, 0, 0), pap, g, rot=(90, 0, 0), seg=56)
+        for k_ in range(3):
+            E.torus(f"{pid}_sp{k_}", 0.34 + 0.11 * k_, 0.012, (0, -0.48, 0), E.mat("#C9CED6", 0.8), g, rot=(90, 0, 0), seg=48, ring=6)
+        E.cyl(pid + "_ct", 0.27, 1.0, (0, 0, 0), carton, g, rot=(90, 0, 0), seg=32)
+        E.cyl(pid + "_tr", 0.21, 1.03, (0, 0, 0), E.mat("#3A2618", 0.9), g, rot=(90, 0, 0), seg=32)
+        E.box(pid + "_f", (0.04, 0.93, 0.62), (0.655, 0, -0.3), pap, g)
+        E.cyl(pid + "_cl", 1.02, 1.7, (0, 0, 2.1), E.mat("#CFEFFF", 0.05, alpha=0.14), r, seg=56)
+        E.sphere(pid + "_cd", 1.02, (0, 0, 2.95), E.mat("#CFEFFF", 0.05, alpha=0.14), r, scale=(1, 1, 0.45))
+        E.sphere(pid + "_cb", 0.12, (0, 0, 3.5), E.mat("#D4AF37", 0.25, metal=0.9), r)
+        E.point_light(pid + "_lu", 90, (0, -1.6, 3.4), color="#FFF1C9", radius=0.3, parent=r, shadow=False)
+        t = str(p.get("prix", "249 €")).upper()[:9]
+        E.box(pid + "_et", (1.7, 0.08, 0.66), (0, -1.36, 0.68), E.mat("#D4AF37", 0.3, metal=0.7), r, bevel=0.04, rot=(-8, 0, 0))
+        E.text(pid + "_ep", t, _tient(t, 0.48, 1.5), (0, -1.43, 0.68), E.mat("#111827", 0.5), r, rot=(82, 0, 0))
+        return
+    r.rotation_euler = (0, 0, r.rotation_euler[2] + _rad(-20))      # de biais : on voit le bout du rouleau et son carton
+    z, R, L = 3.35, 0.9, 2.5
+    for x in (-1.62, 1.62):
+        E.cyl(f"{pid}_pi{x}", 0.09, z + 0.1, (x, 0.35, z / 2), E.mat("#9AA3AF", 0.3, metal=0.8), r)
+        E.sphere(f"{pid}_bo{x}", 0.17, (x, 0.35, z + 0.1), E.mat("#9AA3AF", 0.3, metal=0.8), r)
+    E.cyl(pid + "_axe", 0.08, 3.3, (0, 0.35, z), E.mat("#9AA3AF", 0.3, metal=0.8), r, rot=(0, 90, 0))
+    E.cyl(pid + "_rl", R, L, (0, 0.35, z), pap, r, rot=(0, 90, 0), seg=64)
+    E.cyl(pid + "_ct", 0.36, L + 0.05, (0, 0.35, z), carton, r, rot=(0, 90, 0), seg=32)
+    E.cyl(pid + "_tr", 0.29, L + 0.08, (0, 0.35, z), E.mat("#3A2618", 0.9), r, rot=(0, 90, 0), seg=32)
+    yf = 0.35 - R
+    E.box(pid + "_f", (L, 0.05, z), (0, yf, z / 2 + 0.02), pap, r)                   # la feuille qui pend devant
+    for k in range(6):                                                            # puis traîne par terre vers la caméra
+        E.box(f"{pid}_v{k}", (L, 0.5, 0.05), (0, yf - 0.24 - k * 0.46, 0.15 + 0.04 * math.sin(k * 1.4)), pap, r)
+    for k in range(3):                                                            # les prédécoupes
+        for j in range(16):
+            E.box(f"{pid}_d{k}{j}", (0.08, 0.02, 0.025), (-1.15 + j * 0.153, yf - 0.03, 0.42 + k * 1.12), E.mat("#C9CED6", 0.8), r)
+    for k, ln in enumerate([str(x).upper()[:12] for x in (p.get("lignes") or [])][:3]):
+        E.text(f"{pid}_l{k}", ln, _tient(ln, 0.44, 2.2), (0, yf - 0.04, 2.0 - k * 0.52), E.mat("#C8102E" if k == 0 else "#111827", 0.6), r)
 
 
 OBJETS = {k[2:]: v for k, v in globals().items() if k.startswith("o_")}

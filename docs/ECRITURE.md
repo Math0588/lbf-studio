@@ -2,7 +2,7 @@
 
 **Format « histoire » v8** (21/12). Demande du propriétaire : « du contenu extrêmement viral, extrêmement
 intelligent », et « arrête de faire l'explosion tout le temps, on sait pas pourquoi elle est là ». Donc **aucune
-explosion, jamais** (le contrôle refuse le mot). Modèle à imiter : `content/scripts/claude/histoire_2026-12-25.py`.
+explosion, jamais** (le contrôle refuse le mot). Modèle à imiter : `content/scripts/claude/histoire_2026-12-26.py`.
 Contrôle : `python -m tools.ecrire_histoire <lot>` puis `--write`. Lots nommés `histoire_AAAA-MM-JJ.py`.
 3 épisodes par jour, 3 villes différentes.
 
@@ -46,7 +46,7 @@ Modèles : `content/scripts/claude/histoire_2026-12-22.py` et `histoire_2026-12-
   `pluie:cartes|bulletins|billets|papiers`, `envol` (l'objet s'envole), `geant` (le maire géant, seulement avec `maire` ou `rival`), `course` (la foule traverse),
   `confettis`. L'effet montre l'idée de l'épisode, il n'est jamais gratuit.
 - `decor` de l'épisode : `noel` (salon, sapin) ou `mairie` (salle, drapeaux) ; rien = la rue. Par réplique : `decor=""`.
-- `qui` : mamie, papi, petit_fils, tonton, gendre, tante, boulanger, facteur, agent, comptable, eleve, touriste, breton.
+- `qui` : papa (pull vert), maman, mamie, papi, petit_fils, tonton, gendre, tante, boulanger, facteur, agent, comptable, eleve, touriste, breton.
 - `geste` : ce que fait le personnage (point, shrug, arms_up, wave, lean, bow, cross_arms, cheer, shake, panic…).
   `entre="gauche|droite"` : il arrive en marchant. `seul=True` : personne derrière (sur un objet : aucun voisin, ou seulement `qui=`). `vide=True` : tribune sans maire.
 - `partage` : à qui l'envoyer, ≤ 30 signes (« ta mamie », « l'indécis du groupe ») : affiché à la fin et dans la légende.
@@ -73,11 +73,14 @@ aérien, plutôt la fin) · `objet:<nom>` · `lieu:<nom>`.
   panneaux (textes, 3 au plus), addition (titre, lignes ≤ 4, total),
   rond_point (texte ≤ 14 au milieu, voitures ≤ 8, habitants ≤ 4 sur l'îlot : elles tournent sans fin ; `sortie: True` = tout le monde s'arrête et une conductrice à lunettes noires met son clignotant et s'en va), telephone aussi avec `fond`
   ("#0B5D4E" = groupe de messages), viennoiserie (texte), fromage (texte, barbele=True), bureau (texte ; cale=True : un papier sous le pied ; sinon il penche), galette (texte, part=3 : une part de 3 % en sort), caddie aussi avec voisins=3 (des habitants dedans).
+- Objets du 26/12 : thermostat (`temp` 14 à 26 ; avec `seul=True` et `qui=` : la personne est de dos, face au mur), jeu (jeu de société
+  géant, `texte` ≤ 14 ; `jardin: True` = des choux à la place des maisons), papier_toilette (`lignes` ≤ 3 de 12 signes imprimées dessus, ou
+  `ecrin: True` + `prix` : sous cloche, comme un bijou). `lieu:reveillon` avec `params={"plat": "jeu", "texte": …}` : la famille joue.
 - Lieux : rue, boulangerie, guichet (`ecran=` sur la façade, 16 signes, longue file), assemblee, plateau_tv (`ecran=`), ecole (`ecran=` au tableau), chantier, place,
   reveillon (la famille à table ; params={"plat": "galette"} : la galette des rois à la place de la dinde).
 - Hologrammes (25/12) : `params={"holo": True}` sur `perso`, `maire` ou `foule` = bleu, translucide ; `perso` avec
   `params={"double": True}` = lui en vrai à côté de son hologramme.
-- `perso` : `params={"table": True}` = il est sous la table ; `params={"tenue": "couronne_carton"}` = il porte la couronne.
+- `perso` : `params={"table": True}` = il est sous la table (`"butin": True` : avec les hôtels et les liasses qu'il a cachés) ; `params={"tenue": "couronne_carton"}` = il porte la couronne.
 - Au moins 3 objets ou lieux différents ; jamais la même image 3 fois de suite. Choisis l'objet qui ILLUSTRE la
   phrase mot pour mot (« il ne sait plus où il va » → boussole ; « il part en vacances » → valise).
 - 2 à 6 bulles (≤ 40 signes) : ce que disent les gens (« QUELQU'UN A UN CHARGEUR ? »), jamais une fausse citation
@@ -99,6 +102,7 @@ aérien, plutôt la fin) · `objet:<nom>` · `lieu:<nom>`.
 - `question` : une question au public, posée par la dernière réplique (« Et toi, tu … ? »).
 - Humour : précis (chiffres, objets, heures), mot drôle en dernier ; vise le politicien dans son rôle public.
 - Pas d'animaux. Pas de prénom de héros.
+- Durif : pas de nouvel épisode tant que le propriétaire n'a pas tranché (26/12 : ses propos récents font polémique).
 - Interdit : handicap, trouble de la parole, santé, physique, âge, origine, religion, sexualité, sexuel sur une
   personne réelle, vie privée, justice et affaires, fausse citation présentée comme réelle, appel à voter, violence
   réelle, moquerie des électeurs ou d'un groupe. Durif : son personnage public seulement.

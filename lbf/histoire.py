@@ -58,6 +58,8 @@ QUI = {
               "scale": 0.8},
     "breton": {"hair": "beret", "hair_color": "#1B2A4A", "shirt": "#1B2A4A", "pants": "#2B3A55", "skin": "#F1C9A5",
                "rayures": "#F4F1E8"},
+    "papa": {"hair": "court", "hair_color": "#3A2A1F", "shirt": "#2F6B4F", "pants": "#6B5B47", "skin": "#F1C9A5", "glasses": True},       # pull vert, tyran du thermostat
+    "maman": {"hair": "long", "hair_color": "#6B2A16", "shirt": "#F78FB3", "pants": "#F78FB3", "skin": "#F1C9A5"},     # en robe de chambre
     "touriste": {"hair": "casquette", "hair_color": "#FFFDF7", "shirt": "#F78FB3", "pants": "#E6C79C", "skin": "#F6D7B0",
                  "glasses": True},
 }
@@ -77,12 +79,15 @@ CADRE = {
     "addition": (2.2, 7.0, 2.6, 30), "bureau": (1.5, 7.2, 2.4, 32),
     "viennoiserie": (1.6, 7.2, 2.3, 32), "fromage": (1.6, 7.4, 2.3, 32),
     "galette": (2.35, 8.0, 2.5, 32), "rond_point": (1.5, 11.0, 6.4, 30),
+    "thermostat": (2.25, 7.9, 2.4, 32), "jeu": (1.55, 7.4, 3.3, 32), "papier_toilette": (2.05, 7.6, 2.4, 32),
 }
 FIGURANTS = {"bougies": 2, "panneau_solaire": 2, "valise": 1, "caddie": 1, "horloge": 2, "telephone": 2, "boussole": 2, "ovni": 4, "urne": 1,
-             "travaux": 2, "panneaux": 2, "gateau": 2, "dinde": 2, "trophee": 2, "vaisselle": 1, "cartons": 1, "addition": 2, "feu": 2, "bureau": 1, "viennoiserie": 2, "fromage": 2, "galette": 2}
+             "travaux": 2, "panneaux": 2, "gateau": 2, "dinde": 2, "trophee": 2, "vaisselle": 1, "cartons": 1, "addition": 2, "feu": 2, "bureau": 1, "viennoiserie": 2, "fromage": 2, "galette": 2,
+             "thermostat": 2, "jeu": 2, "papier_toilette": 2}
 # objets qui portent un texte : les autres angles restent presque de face (toujours lisible)
 TEXTE = {"tableau", "telephone", "calendrier", "gateau", "dinde", "cartes", "travaux", "trophee", "panneaux",
-         "addition", "caddie", "piece", "boussole", "horloge", "plateau_tv", "billets", "bureau", "viennoiserie", "fromage", "galette", "rond_point"}
+         "addition", "caddie", "piece", "boussole", "horloge", "plateau_tv", "billets", "bureau", "viennoiserie", "fromage", "galette", "rond_point",
+         "thermostat", "jeu", "papier_toilette"}
 REACTION = {"choque": ["panic", "facepalm", "arms_up"], "colere": ["shake", "point", "arms_up"],
             "blase": ["shrug", "facepalm", "nod"], "content": ["cheer", "clap", "wave"], "fier": ["cross_arms", "nod"],
             "fatigue": ["lean", "facepalm"], "neutre": ["look_l", "shrug"], "dort": ["nod"],
@@ -224,10 +229,14 @@ def scene(ctx: dict, sc: dict, k: int, cx: float, cy: float) -> None:
         z, d, cz, lens = CADRE.get(arg, (2.0, 5.5, 2.4, 33))
         if not shots and arg in ("calendrier", "tableau", "telephone"):    # 1er plan : le texte passe sous le titre
             z, d = z + 0.4, d * 1.25
-        ecart = {"dinde": 2.7, "gateau": 2.45, "addition": 2.0, "feu": 1.6, "panneaux": 2.3, "horloge": 1.75, "telephone": 1.6, "boussole": 2.0, "bureau": 2.5, "viennoiserie": 2.6, "fromage": 2.6, "galette": 2.9}.get(arg, 1.9)
+        ecart = {"dinde": 2.7, "gateau": 2.45, "addition": 2.0, "feu": 1.6, "panneaux": 2.3, "horloge": 1.75, "telephone": 1.6, "boussole": 2.0, "bureau": 2.5, "viennoiserie": 2.6, "fromage": 2.6, "galette": 2.9,
+                 "thermostat": 2.4, "jeu": 2.75, "papier_toilette": 2.35}.get(arg, 1.9)
         if sc.get("seul") and QUI.get(sc.get("qui")):      # un seul personnage à côté de l'objet (qui=, tenue possible)
             lk = dict(QUI[sc["qui"]], **({"tenue": params["tenue"]} if params.get("tenue") else {}))
-            figurant(0, cx - ecart, cy + 0.5, rot=22, faces=[visage or "blase"], geste=sc.get("geste"), **lk)
+            if arg == "thermostat":           # de dos, face au mur : on regarde avec lui
+                figurant(0, cx - 1.6, cy - 1.7, rot=165, faces=[visage or "blase"], geste=sc.get("geste"), **lk)
+            else:
+                figurant(0, cx - ecart, cy + 0.5, rot=22, faces=[visage or "blase"], geste=sc.get("geste"), **lk)
         for i in range(0 if sc.get("seul") else FIGURANTS.get(arg, 0)):
             side = -1 if i % 2 == 0 else 1
             figurant(i, cx + side * (ecart + 0.3 * i), cy + 0.7 + 0.4 * i, rot=-side * 20,
@@ -249,6 +258,8 @@ def scene(ctx: dict, sc: dict, k: int, cx: float, cy: float) -> None:
             events.append({"type": "sortie", "target": principal, "shot": sid, "at": 0.24, "part": 0.7, "until": 1.0})
             vues = [_vue(cx - 2.2, cy - 2.6, 1.25, 38, 5.0, 2.3, 34, az2=30, d2=4.3),
                     _vue(cx, cy - 2.2, 0.9, 8, 10.5, 5.0, 28, az2=3, d2=9.6)]
+        if arg == "thermostat" and sc.get("seul"):
+            vues = [_vue(cx - 0.35, cy, 2.2, 3, 8.8, 3.0, 32, d2=7.9), _vue(cx - 0.2, cy, 2.3, 15, 8.0, 2.2, 32, az2=10, d2=7.0)]
         if arg == "bureau" and params.get("cale"):      # insert : le bulletin sous le pied
             vues[1:] = [_vue(cx + 1.45, cy - 0.7, 0.95, -14, 3.9, 1.5, 34, az2=-6, d2=3.2)]
         if effet == "envol":        # l'objet s'envole et découvre la foule qui était cachée derrière
@@ -308,7 +319,7 @@ def scene(ctx: dict, sc: dict, k: int, cx: float, cy: float) -> None:
             vues = [_vue(cx, cy + 1.2, 1.7, 0, 7.6, 2.4, 29), _portrait(cx, cy + 2.6, -16, 4.6, 34, h=1.9)]
         elif arg == "reveillon":     # la table du réveillon : quatre convives face caméra, dinde, sapin
             extra.append({"type": "salon", "id": f"{pre}_salon", "at": [cx, cy + 0.4], "piece": "noel"})
-            extra.append({"type": "table_noel", "id": f"{pre}_table", "at": [cx, cy], **({"plat": params["plat"]} if params.get("plat") else {})})
+            extra.append({"type": "table_noel", "id": f"{pre}_table", "at": [cx, cy], **{c_: params[c_] for c_ in ("plat", "texte") if params.get(c_)}})
             conv = [("petit_fils", -1.6), ("gendre", -0.5), ("mamie", 0.55), ("tonton", 1.65)]
             fv = {"mamie": sc.get("visage_mamie") or "blase"}
             for i, (q, x) in enumerate(conv):
@@ -407,7 +418,8 @@ def scene(ctx: dict, sc: dict, k: int, cx: float, cy: float) -> None:
         if params.get("holo"):                 # c'est son hologramme (bleu, translucide)
             look["holo"] = True
         if params.get("table"):                # il est sous la table (le plus jeune, à la galette)
-            extra.append({"type": "dessous_table", "id": f"{pre}_table", "at": [cx, cy + 0.1]})
+            extra.append({"type": "dessous_table", "id": f"{pre}_table", "at": [cx, cy + 0.1],
+                          **({"butin": True} if params.get("butin") else {})})
         double = bool(params.get("double"))    # lui en vrai à gauche, son hologramme à droite
         hero = _char(f"{pre}_hero", [cx - 1.05 if double else cx, cy], 0, rnd, list(dict.fromkeys([f_, bouche(f_)])), **look)
         extra.append(hero)
@@ -430,6 +442,8 @@ def scene(ctx: dict, sc: dict, k: int, cx: float, cy: float) -> None:
         vues = [_portrait(cx, cy, 6, 4.9, 38, ech=ech, az2=2),
                 _portrait(cx, cy, -18, 3.4, 40, haut=0.16, ech=ech, az2=-10),
                 _portrait(cx, cy, 24, 4.0, 38, h=2.0, haut=0.2, ech=ech, az2=15)]
+        if params.get("butin"):                # d'abord la table entière et le tas, puis son sourire
+            vues = [_vue(cx, cy - 0.5, 1.5, 7, 8.4, 2.1, 32, az2=2, d2=7.2), _portrait(cx, cy, -14, 3.9, 38, haut=0.18, ech=ech, az2=-7)]
         if double:
             vues = [_portrait(cx, cy, 5, 7.6, 36, haut=0.14, ech=ech, az2=0),
                     _portrait(cx + 1.1, cy, 14, 4.2, 38, haut=0.18, ech=ech, az2=8),

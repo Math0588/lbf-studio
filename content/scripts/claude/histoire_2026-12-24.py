@@ -16,7 +16,7 @@ EPISODES = [
         "ouvertures": ["La fin du monde, c'est férié ?", "Fin du monde : jeudi", "On fait le pont ?"],
         "faits": {
             "bugarach": {"fait": "La rumeur faisait du village de Bugarach, dans l'Aude, un refuge pour la fin du monde annoncée au 21 "
-                                 "décembre 2012 ; Sylvain Durif y était, filmé par France 24.",
+                                 "décembre 2012 ; Sylvain Durif y était, rencontré par France 24 et filmé par Le Parisien.",
                          "source": "https://france3-regions.franceinfo.fr/occitanie/aude/carcassonne/bugarach-aude-dix-apres-la-fin-du-monde-annoncee-un-livre-remonte-le-fil-de-la-rumeur-2718690.html",
                          "repere": "21 décembre 2012 : la fin du monde est annoncée, Bugarach (Aude) sert de refuge, Sylvain Durif y est"},
             "candidat": {"fait": "Le 23 août 2026, Sylvain Durif annonce sur Instagram sa candidature à la présidentielle de 2027 ; il lui "
