@@ -70,7 +70,7 @@ CADRE = {
     "bougies": (1.4, 4.6, 2.4, 35), "urne": (1.6, 5.0, 2.6, 35), "billets": (0.8, 5.4, 3.0, 32),
     "piece": (1.6, 4.8, 2.0, 35), "calendrier": (2.4, 5.4, 2.8, 35), "valise": (0.9, 4.6, 1.9, 32),
     "cartons": (1.1, 5.6, 2.3, 32), "fusee": (4.2, 11.0, 2.0, 30), "ovni": (4.4, 12.0, 1.8, 28),
-    "tableau": (2.2, 6.4, 2.6, 30), "telephone": (2.2, 5.0, 2.4, 35), "caddie": (1.2, 4.8, 2.2, 33),
+    "tableau": (2.2, 6.4, 2.6, 30), "telephone": (2.2, 5.0, 2.4, 35), "caddie": (1.45, 5.6, 2.5, 33),
     "trophee": (1.5, 5.2, 2.1, 34), "micro": (1.9, 3.8, 2.3, 38), "travaux": (1.7, 6.8, 2.0, 30),
     "panneau_solaire": (1.0, 9.0, 4.6, 28), "eolienne": (7.0, 16.0, 2.2, 28), "centrale": (7.0, 26.0, 3.0, 30),
     "pylones": (6.0, 10.0, 2.0, 26), "plateau_tv": (2.0, 6.6, 2.4, 30), "hemicycle": (2.5, 6.0, 5.5, 24),
@@ -227,6 +227,8 @@ def scene(ctx: dict, sc: dict, k: int, cx: float, cy: float) -> None:
         else:
             extra.append(o)
         z, d, cz, lens = CADRE.get(arg, (2.0, 5.5, 2.4, 33))
+        if params.get("ecrin"):               # sous cloche : plus bas dans le cadre, l'étiquette du prix reste au-dessus des sous-titres
+            z -= 0.5
         if not shots and arg in ("calendrier", "tableau", "telephone"):    # 1er plan : le texte passe sous le titre
             z, d = z + 0.4, d * 1.25
         ecart = {"dinde": 2.7, "gateau": 2.45, "addition": 2.0, "feu": 1.6, "panneaux": 2.3, "horloge": 1.75, "telephone": 1.6, "boussole": 2.0, "bureau": 2.5, "viennoiserie": 2.6, "fromage": 2.6, "galette": 2.9,

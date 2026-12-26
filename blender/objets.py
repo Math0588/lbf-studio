@@ -239,7 +239,8 @@ def o_billets(p, E):
         pile = E.box(f"{pid}_p{i}", (1.0, 0.5, h), (x, y, h / 2), vert, r)
         pile.rotation_euler = (0, 0, _rad(rnd.uniform(-8, 8)))
         E.box(f"{pid}_b{i}", (0.25, 0.52, h * 0.3 + 0.05), (x, y, h * 0.55), bande, r)
-    E.text(pid + "_eur", p.get("texte", "€"), 0.8, (0, -0.6, 2.3), E.mat("#F2B134", 0.3, 0.8), r)
+    tx = str(p.get("texte", "€"))
+    E.text(pid + "_eur", tx, _tient(tx, 0.8, 3.1), (0, -0.6, 2.3), E.mat("#F2B134", 0.3, 0.8), r)
 
 
 def o_piece(p, E):
@@ -416,20 +417,45 @@ def o_telephone(p, E):
 def o_caddie(p, E):
     pid, r = E.root(p, "caddie")
     m = E.mat("#B8C0CC", 0.3, metal=0.9)
-    for (sx, sy, sz, x, y, z) in ((1.6, 0.06, 1.0, 0, -0.5, 1.4), (1.6, 0.06, 1.0, 0, 0.5, 1.4),
-                                  (0.06, 1.0, 1.0, -0.8, 0, 1.4), (0.06, 1.0, 1.0, 0.8, 0, 1.4),
-                                  (1.6, 1.0, 0.06, 0, 0, 0.9)):
-        E.box(f"{pid}_g{x}{y}{z}{sx}", (sx, sy, sz), (x, y, z), m, r)
+    E.box(pid + "_fond", (1.6, 1.0, 0.05), (0, 0, 0.9), m, r)
+    for k_ in range(5):                                     # le panier : un vrai grillage, on voit les courses à travers
+        zz, e_ = 0.92 + 0.245 * k_, 0.07 if k_ == 4 else 0.035
+        for s_ in (-1, 1):
+            E.box(f"{pid}_gx{k_}{s_}", (1.64, e_, e_), (0, 0.5 * s_, zz), m, r)
+            E.box(f"{pid}_gy{k_}{s_}", (e_, 1.04, e_), (0.8 * s_, 0, zz), m, r)
+    for k_ in range(9):
+        for s_ in (-1, 1):
+            E.box(f"{pid}_gz{k_}{s_}", (0.035, 0.035, 1.0), (-0.8 + 0.2 * k_, 0.5 * s_, 1.4), m, r)
+            if k_ < 6:
+                E.box(f"{pid}_gw{k_}{s_}", (0.035, 0.035, 1.0), (0.8 * s_, -0.5 + 0.2 * k_, 1.4), m, r)
     E.cyl(pid + "_poignee", 0.05, 1.3, (1.05, 0, 2.0), E.mat("#EF233C", 0.4), r, rot=(90, 0, 0))
     for x in (-0.7, 0.7):
         for y in (-0.4, 0.4):
             E.cyl(f"{pid}_r{x}{y}", 0.12, 0.08, (x, y, 0.14), E.mat("#111827", 0.6), r, rot=(0, 90, 0))
             E.box(f"{pid}_m{x}{y}", (0.05, 0.05, 0.75), (x, y, 0.55), m, r)
     rnd = random.Random(pid)
-    for i in range(int(p.get("articles", 5))):
-        col = rnd.choice(["#EF233C", "#F2B134", "#2ECC71", "#1649FF", "#FFFDF7", "#F78FB3"])
-        E.box(f"{pid}_a{i}", (rnd.uniform(0.3, 0.5), rnd.uniform(0.25, 0.4), rnd.uniform(0.3, 0.7)),
-              (rnd.uniform(-0.55, 0.55), rnd.uniform(-0.3, 0.3), 1.2 + rnd.uniform(0, 0.25)), E.mat(col, 0.5), r)
+    plein = 0 if p.get("voisins") else int(p.get("articles", 9))      # ça déborde : rouleaux, fromages, bouteilles, saucissons, boîtes
+    for i in range(plein):
+        x, y = (-0.52, 0.02, 0.54, -0.28, 0.3)[i % 5] + rnd.uniform(-0.05, 0.05), (-0.2, 0.18)[i // 5 % 2] + rnd.uniform(-0.05, 0.05)
+        zz = 1.18 + 0.44 * (i // 5) + (0.2 if i % 5 > 2 else 0.0)
+        g = E.empty(f"{pid}_ag{i}", (x, y, zz), rnd.uniform(-18, 18), r)
+        k_ = i * 3 % 5
+        if k_ == 0:                                         # papier toilette
+            E.cyl(f"{pid}_a{i}", 0.25, 0.36, (0, 0, 0), E.mat("#FFFDF7", 0.7), g, rot=(90, 0, 0), seg=32)
+            E.cyl(f"{pid}_t{i}", 0.09, 0.38, (0, 0, 0), E.mat("#8A6240", 0.8), g, rot=(90, 0, 0), seg=20)
+        elif k_ == 1:                                       # part de fromage
+            E.prism(f"{pid}_a{i}", 0.52, 0.42, 0.34, (0, 0, -0.18), E.mat("#F9C74F", 0.4), g)
+            for q, (dx, dz) in enumerate(((-0.08, -0.07), (0.1, -0.09), (0.0, 0.07))):
+                E.sphere(f"{pid}_t{i}{q}", 0.045, (dx, -0.17, dz), E.mat("#E09F1F", 0.5), g)
+        elif k_ == 2:                                       # bouteille
+            E.cyl(f"{pid}_a{i}", 0.13, 0.5, (0, 0, 0.05), E.mat("#2E8B57", 0.15), g, seg=24)
+            E.cyl(f"{pid}_t{i}", 0.05, 0.26, (0, 0, 0.42), E.mat("#2E8B57", 0.15), g, seg=16)
+            E.cyl(f"{pid}_u{i}", 0.135, 0.18, (0, 0, 0.05), E.mat("#FFFDF7", 0.5), g, seg=24)
+        elif k_ == 3:                                       # saucisson
+            E.cyl(f"{pid}_a{i}", 0.12, 0.6, (0, 0, 0.08), E.mat("#A23B2A", 0.5), g, rot=(0, 24, 0), seg=20)
+            E.sphere(f"{pid}_t{i}", 0.12, (0.12, 0, 0.35), E.mat("#A23B2A", 0.5), g)
+        else:                                               # boîte
+            E.box(f"{pid}_a{i}", (0.36, 0.28, 0.46), (0, 0, 0), E.mat(rnd.choice(["#EF233C", "#1649FF", "#F78FB3"]), 0.4), g, bevel=0.02)
     for i in range(min(3, int(p.get("voisins", 0)))):       # des voisins neufs, livrés debout dans le caddie
         x, c = (-0.5, 0.02, 0.52)[i], ("#F1C9A5", "#F6D7B0", "#F1C9A5")[i]     # rôle ridicule : peaux unies
         zt = 2.3 + (0.0, 0.32, 0.1)[i]
@@ -440,8 +466,8 @@ def o_caddie(p, E):
             E.sphere(f"{pid}_vy{i}{s_}", 0.055, (x + s_, -0.2, zt + 0.05), E.mat("#111827", 0.3), r)
         E.box(f"{pid}_vb{i}", (0.2, 0.03, 0.05), (x, -0.21, zt - 0.13), E.mat("#5A1E2C", 0.5), r)
     if p.get("prix"):
-        E.box(pid + "_etiq", (1.3, 0.05, 0.55), (0, -0.56, 1.45 if p.get("voisins") else 2.25), E.mat("#FFFDF7", 0.6), r)
-        E.text(pid + "_prix", str(p["prix"])[:10], 0.32, (0, -0.6, 1.45 if p.get("voisins") else 2.25), E.mat("#C8102E", 0.5), r)
+        E.box(pid + "_etiq", (1.3, 0.05, 0.55), (0, -0.56, 1.45), E.mat("#FFFDF7", 0.6), r)
+        E.text(pid + "_prix", str(p["prix"])[:10], _tient(str(p["prix"])[:10], 0.32, 1.2), (0, -0.6, 1.45), E.mat("#C8102E", 0.5), r)
 
 
 def o_bureau(p, E):

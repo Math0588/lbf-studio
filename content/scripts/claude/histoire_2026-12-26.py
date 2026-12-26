@@ -8,7 +8,7 @@ papier toilette (Bardellaville), le jeu de société que personne n'a le droit d
 EPISODES = [
     # 1 -------------------------------------------------------------------------------------------------------- Lisnardville
     {
-        "id": "lsv-v110", "city": "lisnardville", "serie": "Lisnardville", "partie": 4,
+        "id": "lsv-v110", "refonte": 2, "city": "lisnardville", "serie": "Lisnardville", "partie": 4,
         "titre": "Qui a touché au chauffage ?", "trame": "duel", "fin": "rappel",
         "partage": "ton père", "mot_gag": "Papa",
         "question": "Et toi, t'as touché au chauffage… ou t'as mis un pull ?",
@@ -30,7 +30,7 @@ EPISODES = [
             H("Oui, c'est une vraie norme. En France, chez toi, c'est dix-neuf degrés. Pas plus.", "fait", fait="dixneuf",
               panneau={"titre": "Code de l'énergie", "lignes": ["Article R241-26 :", "chauffage des logements"], "chiffre": "19 °C",
                        "detail": "la moyenne à ne pas dépasser", "source": "LÉGIFRANCE · SERVICE-PUBLIC"}),
-            H("Le vrai Lisnard, lui, promet de geler les normes. Geler. On aurait dû se méfier.", "fait", fait="gel",
+            H("Le vrai Lisnard, lui, promet un gel des normes. Un gel. On aurait dû se méfier.", "fait", fait="gel",
               panneau={"titre": "Son programme", "lignes": ["Les nouvelles normes :"], "chiffre": "gelées",
                        "detail": "dès le 1er jour", "source": "PROGRAMMES-2027.FR"}),
             H("À midi, il fait vingt-six degrés partout. On transpire. Mais on transpire libres.", "lieu:place", badge="MIDI : 26 °C",
@@ -42,7 +42,7 @@ EPISODES = [
             H("Il dit juste : qui a touché au chauffage ?", "perso", qui="papa", decor="noel", seul=True, visage="colere", geste="point"),
             H("Silence. Toute la ville regarde ses chaussures. Même le maire.", "maire", visage="choque", geste="bow",
               bulle="C'est pas moi."),
-            H("Le maire brandit son arrêté. Papa lui tend un pull.", "perso", qui="papa", visage="blase", geste="point",
+            H("Le maire brandit son arrêté. Papa lui donne un gros pull.", "perso", qui="papa", visage="blase", geste="point",
               bulle="T'as froid ? Mets un pull, bordel."),
             H("À dix-neuf heures, la ville est à dix-neuf degrés. Sans loi. Sans police.", "objet:thermostat", params={"temp": 19},
               badge="19 H 00 : 19 °C", visage="fatigue"),
@@ -51,8 +51,8 @@ EPISODES = [
                                       "detail": "ce qu'il propose", "source": "ÉCONOMIE MATIN"}),
             H("À vingt heures, il éteint les lampadaires de la rue. Un par un.", "perso", qui="papa", badge="20 H 00", visage="colere",
               geste="shake", bulle="C'est pas Versailles, ici !"),
-            H("On peut supprimer toutes les normes de France. Mais pas Papa.", "ville", visage="blase"),
-            H("Sauf qu'à minuit, quelqu'un traverse le couloir. Vingt et un degrés.", "objet:thermostat", params={"temp": 21},
+            H("On peut supprimer toutes les normes de France. Papa, non.", "ville", visage="blase"),
+            H("Et puis, à minuit, quelqu'un traverse le couloir. Vingt et un degrés.", "objet:thermostat", params={"temp": 21},
               qui="maman", seul=True, decor="noel", badge="MINUIT", visage="fier", geste="point"),
             H("C'est Maman. Depuis vingt ans, c'est elle.", "perso", qui="maman", decor="noel", seul=True, visage="content",
               geste="shrug", bulle="Tu dis rien, putain."),
@@ -61,7 +61,7 @@ EPISODES = [
     },
     # 2 -------------------------------------------------------------------------------------------------------- Bardellaville
     {
-        "id": "bdv-v106", "city": "bardellaville", "serie": "Bardellaville", "partie": 3,
+        "id": "bdv-v106", "refonte": 2, "city": "bardellaville", "serie": "Bardellaville", "partie": 3,
         "titre": "Raclette ou papier toilette ?", "trame": "promesse", "fin": "retournement",
         "partage": "celui qui stocke", "mot_gag": "papier toilette",
         "question": "Et toi, tu gardes quoi : la raclette… ou le papier toilette ?",
@@ -81,7 +81,7 @@ EPISODES = [
         },
         "lignes": [
             H("À Bardellaville, la TVA disparaît sur cent produits. Cent, pas un de plus. Reste à faire la liste.", "objet:caddie",
-              params={"prix": "0 % TVA", "articles": 9}, effet="course", visage="content"),
+              params={"prix": "0 % TVA", "articles": 14}, effet="course", visage="content"),
             H("C'est une vraie promesse du RN : zéro TVA sur cent produits de première nécessité.", "fait", fait="tva",
               panneau={"titre": "Programmes 2022 et 2024", "lignes": ["100 produits de", "première nécessité :"], "chiffre": "TVA à 0 %",
                        "detail": "promesse du RN", "source": "ASSEMBLÉE NATIONALE"}),
@@ -115,7 +115,7 @@ EPISODES = [
     },
     # 3 -------------------------------------------------------------------------------------------------------- Mélenchonville
     {
-        "id": "mlv-v106", "city": "melenchonville", "serie": "Mélenchonville", "partie": 4,
+        "id": "mlv-v106", "refonte": 2, "city": "melenchonville", "serie": "Mélenchonville", "partie": 4,
         "titre": "Interdit de gagner", "trame": "enquete", "fin": "boucle",
         "partage": "celui qui triche", "mot_gag": "règle",
         "question": "Et toi, au jeu de société, tu triches… ou tu perds ?",
@@ -147,9 +147,9 @@ EPISODES = [
               params={"texte": "Jardin partagé", "jardin": True}, decor="noel", badge="21 H 00", visage="choque", bulle="J'avais mis un hôtel, putain !"),
             H("La prison est fermée. À la place, il y a un débat.", "objet:panneaux", params={"textes": ["Prison", "Fermée", "Débat : 4 h"]},
               badge="22 H 00", visage="fatigue"),
-            H("À minuit, personne n'a gagné. Personne n'a perdu. Et surtout, personne ne s'est engueulé.", "perso", qui="gendre",
+            H("À minuit, personne n'a gagné. Personne n'a perdu. Et surtout, personne n'a crié.", "perso", qui="gendre",
               decor="noel", badge="MINUIT", visage="fatigue", geste="shrug", bulle="C'est normal, ça ?"),
-            H("En France, un jeu de société sans engueulade, c'est suspect. On ouvre une enquête.", "perso", qui="agent",
+            H("En France, un jeu de société sans dispute, c'est suspect. On ouvre une enquête.", "perso", qui="agent",
               visage="blase", geste="point"),
             H("Il en manque. Beaucoup.", "objet:billets", params={"texte": "Manquants"}, badge="0 H 30", visage="choque"),
             H("On soulève la nappe. Mamie. Quatre hôtels, deux gares, et un compte en Suisse.", "perso", qui="mamie",
