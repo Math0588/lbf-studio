@@ -217,7 +217,7 @@ EPISODES = [
     },
     # 3 -------------------------------------------------------------------------------------------------------- Macronville
     {
-        "id": "mcv-v014", "city": "macronville", "decor": "noel", "serie": "La télécommande", "partie": 3, "saga": {**TELE},
+        "id": "mcv-v014", "refonte": 2, "city": "macronville", "decor": "noel", "serie": "La télécommande", "partie": 3, "saga": {**TELE},
         "titre": "Tu l'as raté dans la partie 1", "trame": "promesse", "fin": "retournement", "mot_gag": "piles",
         "partage": "celui qui la garde", "question": "Et toi, chez toi, la télécommande, qui est assis dessus ?",
         "ouvertures": ["Tu l'as raté dans la partie 1", "Il est assis dessus", "Il manque les piles"],
@@ -252,7 +252,7 @@ EPISODES = [
             H("Sans télécommande, personne ne zappe.", "objet:tele", params={"maire": True, "visage_maire": "fier"}, qui="papa",
               seul=True, visage="fatigue", geste="facepalm",
               bulle="J'ai regardé jusqu'au bout, putain !"),
-            H("Sauf que la Constitution est claire. Deux mandats de suite, et tu rends la télécommande.", "fait", fait="mandats",
+            H("Sauf que la Constitution dit : pas plus de deux mandats d'affilée. Après, tu rends la télécommande.", "fait", fait="mandats",
               panneau={"titre": "Constitution, article 6", "lignes": ["Mandats présidentiels", "d'affilée :"], "chiffre": "2 maximum",
                        "detail": "après, on rend", "source": "ACTU-JURIDIQUE"}),
             H("On lui demande de se lever. Il répond : deux minutes.", "lieu:canape",
