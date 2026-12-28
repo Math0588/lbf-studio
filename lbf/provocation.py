@@ -82,6 +82,11 @@ def apply(ep: dict) -> dict:
         ep["hook_overlay"] = {"text": title, "until": 2.5, "net": True}   # 2 lignes contourées, l'action reste visible
         ep["endcard"] = {"title": f"Envoie ça à {ep['partage']}" if ep.get("partage") else "Abonne-toi",
                          "sub": "ET ABONNE-TOI" if ep.get("partage") else "POUR LA SUITE DE L'HISTOIRE", "at": 0.55}
+        sg = ep.get("saga") or {}
+        if sg.get("sur"):           # feuilleton (28/12, demande du propriétaire) : « PARTIE 1 SUR 3 » sous le titre, et la coupure
+            ep["hook_overlay"]["partie"] = f"Partie {sg['partie']} sur {sg['sur']}"
+            if sg["partie"] < sg["sur"]:
+                ep["endcard"] = {"title": f"Partie {sg['partie'] + 1}", "sub": "ABONNE-TOI POUR LA SUITE", "at": 0.62}
     elif ep.get("format_court"):
         # format court (11/12, retour du propriétaire : « l'intro n'a aucun sens ») : la 1re image dit QUI et QUOI,
         # son coupé, sans rien savoir de nous : « SI DURIF ÉTAIT MAIRE » + la loi sur un bandeau rouge.

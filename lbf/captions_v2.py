@@ -272,6 +272,9 @@ def build(ep: dict, timeline: dict, out_path: Path) -> dict:
             ev.append((7, "HookNet", t0, ho.get("until", 2.4),
                        "{\\an5\\pos(540,%d)\\fscx%d\\fscy%d\\t(0,110,\\fscx%d\\fscy%d)\\t(110,190,\\fscx%d\\fscy%d)\\fad(0,120)}"
                        % (y0 + i * pas_l, kh * 72 // 100, kh * 72 // 100, kh * 106 // 100, kh * 106 // 100, kh, kh) + col + ln))
+        if ho.get("partie"):       # feuilleton : l'étiquette rouge juste sous le titre
+            ev.append((11, "Badge", 0.0, ho.get("until", 2.4), "{\\an5\\pos(540,%d)\\fscx112\\fscy112\\fad(0,120)}%s"
+                       % (y0 + len(lignes) * pas_l + 8, ho["partie"].upper())))
     elif ho:  # accroche choc écrite, visible dès la 1re image (le son est souvent coupé au départ)
         txt = ho["text"].upper()
         if ho.get("big") and " " in txt:       # format court : « SI DURIF / ÉTAIT MAIRE » en très gros, 2 lignes

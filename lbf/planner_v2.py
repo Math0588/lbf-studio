@@ -882,6 +882,7 @@ def plan(script: dict) -> dict:
         "format_v5": bool(script.get("format_v5")), "style_voix": script.get("style_voix"),
         "format_v6": v6, "format_court": bool(script.get("format_court")), "tenue": script.get("tenue"),
         "format_histoire": histoire, "refonte": script.get("refonte"), "badges": badges, "partie": script.get("partie"),
+        "saga": script.get("saga"),
         "serie": script.get("serie"), "question": script.get("question"), "reperes": script.get("reperes", []),
         "mot_gag": script.get("mot_gag") if v6 else None, "cartes": cartes,
         "heros": heros if v6 else None,
@@ -893,7 +894,7 @@ def plan(script: dict) -> dict:
                                                           if str(sc_.get("image", "")).startswith(("objet", "lieu"))),
                                                          shots[0]["id"]), "at": 0.6} if histoire else
                     _cover_still(script, shots, events)) if v6 else {"name": "still_cover", "shot": shots[0]["id"], "at": 0.6}],
-        "cover_still": "still_cover", "cover_variant": sum(map(ord, script["id"])) % 12,
+        "cover_still": "still_cover", "cover_variant": sum(map(ord, (script.get("saga") or {}).get("id") or script["id"])) % 12,
         "cta_primary": script.get("cta_primary"), "cta_commercial": script.get("cta_commercial"),
         "sources": script.get("sources", []), "claims": script.get("claims", []), "product_ids": [PRODUCT],
         "disclosure": "", "editorial_status": "scripted", "render_profile": "final", "scheduled_at": None,

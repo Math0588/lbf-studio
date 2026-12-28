@@ -24,7 +24,7 @@ def _fit(draw, text, font_file, max_w, start=150, min_size=60):
     return ImageFont.truetype(str(config.FONTS / font_file), min_size)
 
 
-def make_cover(still: Path, title: str, kicker: str, out: Path, variant: int = 0) -> Path:
+def make_cover(still: Path, title: str, kicker: str, out: Path, variant: int = 0, partie: str = "") -> Path:
     fond, accent, encre = VARIANTES[variant % len(VARIANTES)]
     haut = False
     img = Image.open(still).convert("RGB").resize((1080, 1920))
@@ -51,6 +51,11 @@ def make_cover(still: Path, title: str, kicker: str, out: Path, variant: int = 0
     kw = d.textlength(kicker.upper(), font=kf)
     d.rectangle([(1080 - kw) / 2 - 22, y0 - 64, (1080 + kw) / 2 + 22, y0], fill=accent)
     d.text(((1080 - kw) / 2, y0 - 58), kicker.upper(), font=kf, fill=BLACK if accent == YELLOW else WHITE)
+    if partie:                 # feuilleton : « 1/3 » énorme en haut à gauche, lisible dans la grille du profil
+        pf = ImageFont.truetype(str(config.FONTS / "Anton-Regular.ttf"), 190)
+        pw = d.textlength(partie, font=pf)
+        d.rectangle([60, 290, 60 + pw + 70, 530], fill=(215, 38, 61))
+        d.text((95, 283), partie, font=pf, fill=WHITE)
     img.save(out, quality=92)
     # aperçu de la grille (recadrage 3:4 centré)
     img.crop((0, 240, 1080, 1680)).save(out.with_name(out.stem + "_grille.jpg"), quality=90)

@@ -141,6 +141,10 @@ def avec_credit(meta: dict | None, piste: dict | None) -> dict:
     return m
 
 
+SUITE = "La partie {n} arrive : abonne-toi pour ne pas la rater 🔔"      # remplacée par l'heure exacte (lbf-diffusion, publisher.py)
+FIN_SAGA = "La prochaine histoire arrive : abonne-toi 🔔"
+
+
 def build(ep: dict) -> dict:
     """Renvoie {caption, hashtags, yt_title, yt_description, yt_tags} pour un épisode."""
     city, key = ep["city_id"], ep["id"]
@@ -173,6 +177,15 @@ def build(ep: dict) -> dict:
         lines = [titre + " 😭", ""] + (["Les vrais repères :", *reperes, ""] if reperes else []) + [
             "(Fiction humoristique : la ville et l'histoire sont inventées, les repères ci-dessus sont réels.)", "",
             ep.get("question") or _pick(QUESTIONS, key, "q").format(**f), *([partage] if ep.get("partage") else []), "Abonne-toi pour la suite de l'histoire 🔔"]
+        sg = ep.get("saga") or {}
+        if sg.get("sur"):            # feuilleton : l'enquête d'abord ; la ligne SUITE est datée par la publication (heure réelle)
+            n, sur = sg["partie"], sg["sur"]
+            titre = str(ep.get("title_cover") or "").rstrip(" .")
+            lines = [f"{titre}{'' if titre[-1:] in '?!…' else '.'} Partie {n} sur {sur} 👀", "", SUITE.format(n=n + 1) if n < sur else FIN_SAGA, "",
+                     *([sg["indice"], ""] if sg.get("indice") else []), ep.get("question") or _pick(QUESTIONS, key, "q").format(**f),
+                     *([partage] if n == sur and ep.get("partage") else []), "",
+                     *(["Les vrais repères :", *reperes, ""] if reperes else []),
+                     "(Fiction humoristique : la ville et l'histoire sont inventées, les repères ci-dessus sont réels.)"]
     elif ep.get("format_court"):     # « Si X était maire » : pas de partie 2 promise, la série = un maire par jour
         lines = [first, "", "La ville applique sa loi à la lettre. Devine qui finit par se la prendre en pleine face.", "", "Un nouveau maire chaque jour : abonne-toi 🔔",
                  _pick(QUESTIONS, key, "q").format(**f), partage]

@@ -452,8 +452,10 @@ def _suite(ep, tl, job, out, profile, report, ed, t, log) -> dict:
         still = rdir / f"{ep.get('cover_still', 'still_cover')}.png"
         pub = out / "publication"
         pub.mkdir(exist_ok=True)
-        cover.make_cover(still, ep["title_cover"], f"{ep['city_name']} · " + (f"partie {ep['partie']}" if ep.get("partie") else f"ép. {ep['episode_number']}"),
-                         pub / "cover.jpg", variant=ep.get("cover_variant", 0))
+        sg = ep.get("saga") or {}
+        cover.make_cover(still, ep["title_cover"], (sg["titre"] if sg.get("sur") else f"{ep['city_name']} · " + (
+            f"partie {ep['partie']}" if ep.get("partie") else f"ép. {ep['episode_number']}")),
+                         pub / "cover.jpg", variant=ep.get("cover_variant", 0), partie=f"{sg['partie']}/{sg['sur']}" if sg.get("sur") else "")
         pub_mp4, co_s = mp4, 0.0
         # format court : l'intro est le titre « SI X ÉTAIT MAIRE » sur la 1re image, pas un extrait de la fin
         if config.get("COLD_OPEN") != "false" and not ep.get("format_court") and not ep.get("format_histoire"):   # ouverture sur l'explosion

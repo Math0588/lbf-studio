@@ -42,7 +42,8 @@ PLACE = {"calendrier": {"mois": 12, "annee": 12}, "cartons": {"texte": 14}, "pla
          "travaux": {"texte": 18}, "gateau": {"texte": 18}, "dinde": {"texte": 16}, "cartes": {"titre": 14, "nom": 16},
          "viennoiserie": {"texte": 18}, "fromage": {"texte": 18}, "galette": {"texte": 18},
          "addition": {"titre": 18, "lignes": 20, "total": 16}, "rond_point": {"texte": 14},
-         "jeu": {"texte": 14}, "papier_toilette": {"lignes": 12, "prix": 9}}
+         "jeu": {"texte": 14}, "papier_toilette": {"lignes": 12, "prix": 9},
+         "part": {"texte": 14}, "tele": {"texte": 32, "chaine": 3}}
 
 
 def trop_long(image: str, params: dict, ecran: str | None = None) -> list[str]:
@@ -87,6 +88,8 @@ def variete(e: dict, sid: str, banque: list[dict]) -> tuple[list[str], list[str]
         err.append(f"trame « {e['trame']} » déjà jouée dans les 2 derniers épisodes : en choisir une autre")
     if e.get("fin") not in FINS:
         err.append(f"fin inconnue « {e.get('fin')} » ({', '.join(sorted(FINS))})")
+    elif e["fin"] == "a_suivre" and (e.get("saga") or {}).get("sur", 0) > e.get("partie", 9):
+        pass                                        # feuilleton : chaque partie sauf la dernière coupe au pire moment
     elif any(s.get("fin") == e["fin"] for s in der):
         err.append(f"fin « {e['fin']} » déjà utilisée dans les 2 derniers épisodes")
     if re.search(r"explos|boum\b", " ".join(ln["texte"] for ln in e["lignes"]), re.I):
@@ -197,6 +200,16 @@ def build(e: dict, banque: list[dict]) -> tuple[dict, list, list]:
          "editorial_notes": "Écrit par Claude (format histoire, 20/12). " + e.get("note", "")}
     s["word_count"] = sum(viral_lint.mots(x["text"]) for x in segs)
     s["ecrit_le"] = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S") + f".{len(_PRIS):02d}"
+    if e.get("saga"):                               # feuilleton : titre commun, partie n sur N, coupure sauf à la fin
+        sg = e["saga"]
+        s["saga"] = {"id": sg.get("id"), "titre": sg.get("titre"), "partie": e.get("partie"), "sur": int(sg.get("sur") or 0),
+                     **({"indice": sg["indice"]} if sg.get("indice") else {})}
+        if not (sg.get("id") and sg.get("titre") and s["saga"]["sur"] >= 2 and 1 <= int(e.get("partie") or 0) <= s["saga"]["sur"]):
+            err.append("saga incomplète : id, titre, sur (≥ 2), et partie entre 1 et sur")
+        elif (e["partie"] < s["saga"]["sur"]) != (e.get("fin") == "a_suivre"):
+            err.append("saga : fin « a_suivre » sur toutes les parties sauf la dernière (qui donne la réponse)")
+        if len(str(sg.get("titre") or "")) > 26:
+            err.append("titre de la saga trop long (26 signes max)")
     err += list(viral_lint.check(s)["blocking"])
     v_err, warn = variete(e, sid, banque)
     err += v_err

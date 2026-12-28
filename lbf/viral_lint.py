@@ -284,8 +284,9 @@ def _check_histoire(script: dict, segs: list, block: list, warn: list) -> dict:
         block.append(f"image absente ou inconnue aux répliques {bad} (fait, perso, maire, rival, foule, ville, "
                      "objet:<nom>, lieu:<nom>)")
     faits = [sc for sc in scenes if sc.get("image") == "fait"]
-    if not 2 <= len(faits) <= 4:
-        block.append(f"{len(faits)} panneaux de vrais faits (2 à 4, datés et sourcés)")
+    mini = 1 if script.get("saga") else 2       # feuilleton : l'histoire continue, un seul vrai fait par partie suffit
+    if not mini <= len(faits) <= 4:
+        block.append(f"{len(faits)} panneaux de vrais faits ({mini} à 4, datés et sourcés)")
     for sc in faits:
         fc = sc.get("fait_carte") or {}
         if not (fc.get("titre") and (fc.get("chiffre") or fc.get("lignes")) and fc.get("source")):

@@ -1147,4 +1147,303 @@ def o_papier_toilette(p, E):
         E.text(f"{pid}_l{k}", ln, _tient(ln, 0.44, 2.2), (0, yf - 0.04, 2.0 - k * 0.52), E.mat("#C8102E" if k == 0 else "#111827", 0.6), r)
 
 
+# --------------------------------------------------------------------------- feuilletons (28/12)
+
+def _couche(E, nom, x0, x1, prof, z0, z1, mat, parent, biais=0.5):
+    """Une couche de la part vue de face : rectangle en façade, qui se resserre vers le fond (part de gâteau)."""
+    import bmesh
+    bm = bmesh.new()
+    pts = [(x0, 0.0), (x1, 0.0), (x1 - 0.1, prof), (x0 + min(biais, (x1 - x0) * 0.5), prof)]
+    bas = [bm.verts.new((x, y, z0)) for x, y in pts]
+    haut = [bm.verts.new((x, y, z1)) for x, y in pts]
+    bm.faces.new(bas[::-1])
+    bm.faces.new(haut)
+    for i in range(4):
+        j = (i + 1) % 4
+        bm.faces.new((bas[i], bas[j], haut[j], haut[i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    return E._finish(nom, bm, mat, (0, 0, 0), (0, 0, 0), parent, False)
+
+
+def _miettes(E, pid, r, n, x, y, z, seed=3, k=1.0):
+    rnd = random.Random(seed)
+    for i in range(n):
+        s_ = rnd.uniform(0.05, 0.13) * k
+        E.box(f"{pid}_mi{i}", (s_, s_ * rnd.uniform(0.7, 1.3), s_ * 0.8), (rnd.uniform(*x), rnd.uniform(*y), z + s_ * 0.4),
+              E.mat(rnd.choice(["#E8B04A", "#F6D58A", "#FFF4E0", "#EF6F8C"]), 0.6), r, rot=(0, 0, rnd.uniform(0, 90)))
+
+
+def _part(E, pid, r, taille, z, k=1.0):
+    """La part : trois étages de génoise, deux de crème, glaçage rose, une fraise. « taille » 1 → 0,1 : elle raccourcit
+    par la pointe (les « petits bouts »)."""
+    g = E.empty(pid + "_g", (0, 0, z), 0, r)
+    g.scale = (k, k, k)
+    L = max(0.32, 3.0 * taille)
+    x1 = 1.5
+    x0 = x1 - L
+    gen, creme, rose = E.mat("#F2C14E", 0.6), E.mat("#FFF8EC", 0.45), E.mat("#F2688F", 0.35)
+    for i, (a, b, m) in enumerate(((0.0, 0.45, gen), (0.45, 0.62, creme), (0.62, 1.05, gen), (1.05, 1.22, creme), (1.22, 1.65, gen),
+                                   (1.65, 1.86, rose))):
+        _couche(E, f"{pid}_c{i}", x0, x1, 1.5, a, b, m, g, biais=0.9)
+    for i in range(max(1, int(L / 0.36))):              # le glaçage qui coule en façade
+        x = x1 - 0.2 - i * 0.36
+        if x - 0.1 > x0:
+            E.box(f"{pid}_co{i}", (0.22, 0.09, (0.3, 0.52, 0.38, 0.6)[i % 4]), (x, -0.03, 1.68 - (0.3, 0.52, 0.38, 0.6)[i % 4] / 2 + 0.08), rose, g, bevel=0.04)
+    for i in range(3):                                  # la crème fouettée sur le bord
+        E.sphere(f"{pid}_ch{i}", 0.3 - 0.07 * i, (x1 - 0.42, 0.5, 1.95 + i * 0.17), creme, g, scale=(1, 1, 0.75))
+    if taille >= 0.3:                                   # la fraise : la dernière à partir
+        fx, fy, fz = x1 - 0.46, 0.4, 2.62
+        E.sphere(pid + "_fr", 0.4, (fx, fy, fz), E.mat("#E4152B", 0.22), g, scale=(1, 1, 1.12))
+        for i in range(9):                              # les graines, en façade
+            a, b = _rad(-60 + 30 * (i % 5) + (15 if i > 4 else 0)), (0.12 if i > 4 else -0.08)
+            E.sphere(f"{pid}_gr{i}", 0.03, (fx + 0.39 * math.sin(a), fy - 0.39 * math.cos(a), fz + b), E.mat("#FFD98A", 0.5), g)
+        for i in range(6):
+            a = 2 * math.pi * i / 6
+            E.box(f"{pid}_fe{i}", (0.3, 0.13, 0.05), (fx + 0.17 * math.cos(a), fy + 0.17 * math.sin(a), fz + 0.42), E.mat("#2E9E4F", 0.5), g,
+                  rot=(0, 16, math.degrees(a)))
+        E.cyl(pid + "_qu", 0.04, 0.2, (fx, fy, fz + 0.52), E.mat("#2E9E4F", 0.5), g)
+    return g
+
+
+def o_part(p, E):
+    """La dernière part de gâteau, sur son assiette. « taille » (1 = entière, 0 = il ne reste que des miettes) ; « cloche » : sous
+    verre avec un cadenas ; « piste » : les miettes s'éloignent sur la route ; « trio » : trois assiettes côte à côte
+    [["Dimanche", 1], ["Lundi", 0.7], ["Jeudi", 0.4]] ; « texte » : l'étiquette du socle (≤ 14 signes)."""
+    pid, r = E.root(p, "part")
+    blanc, bord = E.mat("#FFFDF7", 0.25), E.mat("#1649FF", 0.35)
+
+    def assiette(nom, x, z, R):
+        E.cyl(nom + "_as", R, 0.12, (x, 0.45, z), blanc, r, seg=64, r2=R * 1.06)
+        E.torus(nom + "_ab", R * 1.02, 0.06, (x, 0.45, z + 0.07), bord, r, ring=8, seg=64)
+
+    if p.get("trio"):                                   # la preuve : elle rétrécissait
+        for i, (nom, tl) in enumerate(p["trio"][:3]):
+            x = (i - 1) * 1.72
+            E.cyl(f"{pid}_so{i}", 0.62, 1.2, (x, 0.45, 0.6), E.mat("#22306B", 0.45), r, seg=48)
+            assiette(f"{pid}{i}", x, 1.26, 0.8)
+            g = _part(E, f"{pid}_p{i}", r, float(tl), 1.34, 0.42)
+            g.location.x = x - 0.02
+            g.location.y = 0.1
+            E.box(f"{pid}_et{i}", (1.5, 0.1, 0.42), (x, -0.22, 0.86), E.mat("#EF233C", 0.4), r, bevel=0.04)
+            t = str(nom).upper()[:9]
+            E.text(f"{pid}_tx{i}", t, _tient(t, 0.3, 1.32), (x, -0.29, 0.86), E.mat("#FFFDF7", 0.4, 1.2), r)
+        return
+    E.cyl(pid + "_so", 1.25, 0.95, (0, 0.45, 0.48), E.mat("#22306B", 0.45), r, seg=64)
+    E.torus(pid + "_sb", 1.25, 0.07, (0, 0.45, 0.95), E.mat("#F2B134", 0.3, metal=0.6), r, ring=8, seg=64)
+    assiette(pid, 0, 1.03, 2.0)
+    taille = float(p.get("taille", 1.0))
+    if taille > 0.05:
+        g = _part(E, pid + "_p", r, taille, 1.12, 0.86)
+        g.location.y = -0.05
+    if taille < 0.95:
+        _miettes(E, pid, r, 16 if taille > 0.05 else 34, (-1.45, 1.0 if taille <= 0.05 else 1.45 - 2.6 * taille), (-0.6, 0.7), 1.12)
+    if p.get("texte"):
+        t = str(p["texte"]).upper()[:14]
+        E.box(pid + "_et", (2.1, 0.1, 0.5), (0, -0.86, 0.5), E.mat("#EF233C", 0.4), r, bevel=0.05)
+        E.text(pid + "_tx", t, _tient(t, 0.36, 1.9), (0, -0.93, 0.5), E.mat("#FFFDF7", 0.4, 1.2), r)
+    if p.get("cloche"):
+        verre = E.mat("#CFEBFF", 0.05, alpha=0.2)
+        E.cyl(pid + "_cl", 1.75, 2.2, (0, 0.45, 2.24), verre, r, seg=64)
+        E.sphere(pid + "_cd", 1.75, (0, 0.45, 3.34), verre, r, scale=(1, 1, 0.5))
+        for i, x in enumerate((-1.2, -1.0)):            # deux reflets, pour qu'on voie le verre
+            E.box(f"{pid}_rf{i}", (0.1 - 0.04 * i, 0.02, 1.5 - 0.5 * i), (x, -0.86, 2.5), E.mat("#FFFFFF", 0.2, 1.6, alpha=0.6), r)
+        E.torus(pid + "_c1", 1.75, 0.07, (0, 0.45, 1.14), E.mat("#C9A227", 0.3, metal=0.9), r, ring=8, seg=64)
+        E.sphere(pid + "_bo", 0.2, (0, 0.45, 4.32), E.mat("#C9A227", 0.3, metal=0.9), r)
+        E.box(pid + "_ca", (0.5, 0.22, 0.42), (0, -1.36, 1.02), E.mat("#F2B134", 0.3, metal=0.7), r, bevel=0.05)      # le cadenas
+        E.torus(pid + "_an", 0.17, 0.045, (0, -1.36, 1.26), E.mat("#9AA3AF", 0.25, metal=0.9), r, rot=(90, 0, 0), ring=8, seg=24)
+    if p.get("piste"):                                  # les miettes quittent l'assiette et filent vers le fond
+        rnd = random.Random(8)
+        for i in range(46):
+            k = i / 45
+            x = 1.9 + 0.55 * math.sin(k * 3.6) - 1.5 * k + rnd.uniform(-0.2, 0.2)
+            y = -1.9 + k * 13.0
+            s_ = rnd.uniform(0.16, 0.3)
+            E.box(f"{pid}_pi{i}", (s_, s_, s_ * 0.7), (x, y, 0.14), E.mat(rnd.choice(["#FFC24B", "#FFE3A0", "#FF7FA0"]), 0.5, 0.25), r,
+                  rot=(0, 0, rnd.uniform(0, 90)))
+
+
+def o_fourchette(p, E):
+    """Fourchette géante debout, un bout de gâteau encore planté dessus (« sale »)."""
+    pid, r = E.root(p, "fourchette")
+    acier = E.mat("#EEF2F7", 0.28, metal=0.35)
+    E.cyl(pid + "_so", 1.0, 0.5, (0, 0.2, 0.25), E.mat("#22306B", 0.45), r, seg=48)
+    E.torus(pid + "_sb", 1.0, 0.06, (0, 0.2, 0.5), E.mat("#F2B134", 0.3, metal=0.6), r, ring=8, seg=48)
+    E.box(pid + "_ma", (0.46, 0.16, 1.2), (0, 0.2, 1.0), acier, r, bevel=0.07)
+    E.box(pid + "_co", (0.24, 0.14, 0.7), (0, 0.2, 1.85), acier, r, bevel=0.05)
+    E.box(pid + "_pa", (1.36, 0.16, 0.5), (0, 0.2, 2.35), acier, r, bevel=0.09)
+    for i in range(4):
+        E.box(f"{pid}_de{i}", (0.17, 0.14, 1.75), (-0.595 + i * 0.397, 0.2, 3.4), acier, r, bevel=0.05)
+    if p.get("sale", True):
+        for i, (a, b, c) in enumerate(((0.0, 0.26, "#F2C14E"), (0.26, 0.36, "#FFF8EC"), (0.36, 0.62, "#F2C14E"), (0.62, 0.78, "#F2688F"))):
+            E.box(f"{pid}_g{i}", (0.95 - 0.05 * i, 0.62, b - a), (0.1, 0.0, 2.72 + (a + b) / 2), E.mat(c, 0.5), r, bevel=0.03)
+        _miettes(E, pid, r, 12, (-0.8, 0.8), (-0.6, -0.1), 0.5, seed=5)
+
+
+def _une_telecommande(E, pid, g, dos=False, piles=True, noir="#1B1E27"):
+    """Télécommande debout (1,3 × 3,6), boutons vers -Y ; « dos » : le compartiment à piles, ouvert."""
+    E.box(pid + "_co", (1.36, 0.42, 3.7), (0, 0, 0), E.mat(noir, 0.3), g, bevel=0.16)
+    if dos:
+        E.box(pid + "_tr", (0.98, 0.1, 1.75), (0, -0.2, -0.35), E.mat("#565D6B", 0.6), g, bevel=0.03)
+        for i, x in enumerate((-0.24, 0.24)):
+            E.cyl(f"{pid}_lo{i}", 0.21, 1.6, (x, -0.17, -0.35), E.mat("#0A0C11", 0.9), g, seg=24)
+            if piles:
+                E.cyl(f"{pid}_pi{i}", 0.2, 1.4, (x, -0.26, -0.35), E.mat("#F2B134", 0.3, metal=0.4), g, seg=24)
+            for j in range(4):                          # les ressorts, tout seuls
+                E.torus(f"{pid}_re{i}{j}", 0.13, 0.025, (x, -0.3, -1.05 + j * 0.09), E.mat("#E6EAF0", 0.2, metal=0.9), g, ring=6, seg=20)
+            E.text(f"{pid}_pm{i}", "+" if i else "-", 0.34, (x, -0.29, 0.68), E.mat("#FFFDF7", 0.4, 1.6), g)
+        E.box(pid + "_cap", (0.98, 0.1, 1.75), (1.35, -0.25, -1.0), E.mat(noir, 0.3), g, rot=(0, 24, 0), bevel=0.04)     # le capot, à côté
+        return
+    E.cyl(pid + "_on", 0.2, 0.12, (-0.36, -0.22, 1.42), E.mat("#FF2D2D", 0.3, 2.4), g, rot=(90, 0, 0), seg=32)
+    E.box(pid + "_led", (0.2, 0.06, 0.1), (0.38, -0.22, 1.5), E.mat("#FF3B30", 0.3, 4.0), g)
+    for i in range(12):
+        x, z = (i % 3 - 1) * 0.38, 0.9 - (i // 3) * 0.36
+        E.box(f"{pid}_b{i}", (0.29, 0.12, 0.24), (x, -0.22, z), E.mat("#F4F1E8" if i != 9 and i != 11 else "#8B93A3", 0.4), g, bevel=0.05)
+        if i < 9 or i == 10:
+            E.text(f"{pid}_n{i}", str(i + 1) if i < 9 else "0", 0.19, (x, -0.29, z), E.mat("#111827", 0.5), g)
+    for i, c in enumerate(("#EF233C", "#2ECC71", "#F2B134", "#1649FF")):
+        E.box(f"{pid}_cl{i}", (0.22, 0.12, 0.13), (-0.42 + i * 0.28, -0.22, -0.62), E.mat(c, 0.35, 0.6), g, bevel=0.03)
+    E.torus(pid + "_ro", 0.36, 0.1, (0, -0.2, -1.2), E.mat("#3A4152", 0.35), g, rot=(90, 0, 0), ring=10, seg=40)
+    E.cyl(pid + "_ok", 0.17, 0.12, (0, -0.22, -1.2), E.mat("#F4F1E8", 0.4), g, rot=(90, 0, 0), seg=32)
+
+
+def o_telecommande(p, E):
+    """Télécommande géante. « dos » : retournée, compartiment à piles ouvert (« piles » : False = il est vide) ;
+    « tas » : le tiroir aux onze télécommandes dont personne ne sait à quoi elles servent."""
+    pid, r = E.root(p, "telecommande")
+    if p.get("tas"):
+        rnd = random.Random(4)
+        E.box(pid + "_ti", (4.3, 2.3, 0.2), (0, 0.3, 0.3), E.mat("#8B5A2B", 0.55), r)
+        for (sx, sy, x, y) in ((4.3, 0.18, 0, -0.85), (4.3, 0.18, 0, 1.45), (0.18, 2.3, -2.15, 0.3), (0.18, 2.3, 2.15, 0.3)):
+            E.box(f"{pid}_t{x}{y}", (sx, sy, 1.0), (x, y, 0.62), E.mat("#A8703A", 0.5), r, bevel=0.03)
+        E.sphere(pid + "_po", 0.16, (0, -1.0, 0.66), E.mat("#C9A227", 0.25, metal=0.9), r)
+        cols = ("#1B1E27", "#8B93A3", "#F4F1E8", "#2B3A55", "#5B6068")
+        for i in range(int(p["tas"])):
+            g = E.empty(f"{pid}_g{i}", (-1.75 + 3.5 * (i + 0.5) / int(p["tas"]), 0.75 - 0.55 * (i % 3), 1.35 + 0.28 * (i % 2)), 0, r)
+            g.rotation_euler = (_rad(rnd.uniform(-10, 6)), _rad(rnd.uniform(-26, 26)), _rad(rnd.uniform(-14, 14)))
+            s_ = rnd.uniform(0.42, 0.56)
+            g.scale = (s_, s_, s_)
+            _une_telecommande(E, f"{pid}_{i}", g, noir=cols[i % 5])
+        return
+    g = E.empty(pid + "_g", (0, 0, 2.25), 0, r)
+    g.rotation_euler = (_rad(-9), 0, _rad(float(p.get("angle", 0))))
+    _une_telecommande(E, pid, g, dos=bool(p.get("dos")), piles=p.get("piles", True))
+    E.cyl(pid + "_so", 1.1, 0.4, (0, 0.2, 0.2), E.mat("#F2B134", 0.4), r, seg=48)
+
+
+def o_tele(p, E):
+    """Grosse télé sur son meuble : l'écran est creux (un personnage peut parler dedans) ; « texte » (≤ 16 signes, 2 lignes) ;
+    « fond » ; « chaine » : le numéro, en haut à droite."""
+    pid, r = E.root(p, "tele")
+    W, H, z = 4.4, 3.1, 2.75
+    noir = E.mat("#15171E", 0.25)
+    E.box(pid + "_me", (4.9, 1.5, 0.95), (0, 0.5, 0.48), E.mat("#8B5A2B", 0.5), r, bevel=0.05)
+    for x in (-1.2, 1.2):
+        E.box(f"{pid}_ti{x}", (2.1, 0.06, 0.62), (x, -0.27, 0.5), E.mat("#A8703A", 0.5), r, bevel=0.03)
+        E.sphere(f"{pid}_bt{x}", 0.09, (x, -0.34, 0.5), E.mat("#C9A227", 0.25, metal=0.9), r)
+    E.box(pid + "_fo", (W, 0.1, H), (0, 1.1, z), E.mat(p.get("fond", "#1649FF"), 0.35, 1.3), r)
+    for n_, sz, lo in (("h", (W + 0.4, 1.3, 0.2), (0, 0.5, z + H / 2 + 0.1)), ("b", (W + 0.4, 1.3, 0.26), (0, 0.5, z - H / 2 - 0.1)),
+                       ("g", (0.2, 1.3, H), (-W / 2 - 0.1, 0.5, z)), ("d", (0.2, 1.3, H), (W / 2 + 0.1, 0.5, z))):
+        E.box(f"{pid}_c{n_}", sz, lo, noir, r, bevel=0.05)
+    E.box(pid + "_led", (0.14, 0.05, 0.08), (W / 2 - 0.2, -0.17, z - H / 2 - 0.1), E.mat("#2ECC71", 0.3, 5.0), r)
+    if p.get("texte"):
+        mots = str(p["texte"]).upper()[:32].split()
+        lignes = [" ".join(mots)]
+        if len(lignes[0]) > 9 and len(mots) > 1:
+            c = min(range(1, len(mots)), key=lambda i: max(len(" ".join(mots[:i])), len(" ".join(mots[i:]))))
+            lignes = [" ".join(mots[:c]), " ".join(mots[c:])]
+        t = min(_tient(ln, 1.1, W - 0.5) for ln in lignes)
+        for i, ln in enumerate(lignes):
+            E.text(f"{pid}_x{i}", ln, t, (0, 0.98, z + (len(lignes) - 1) * 0.6 * t - i * 1.2 * t), E.mat("#FFFDF7", 0.3, 2.6), r)
+    if p.get("chaine"):
+        E.box(pid + "_cf", (0.86, 0.06, 0.56), (W / 2 - 0.6, 0.2, z + H / 2 - 0.45), E.mat("#111827", 0.4), r, bevel=0.05)
+        E.text(pid + "_ct", str(p["chaine"])[:3], 0.44, (W / 2 - 0.6, 0.15, z + H / 2 - 0.45), E.mat("#7CFF6B", 0.3, 3.5), r)
+    E.point_light(pid + "_lum", 260, (0, -1.2, z), color="#9CC4FF", radius=0.9, parent=r, shadow=False)
+
+
+def o_canape(p, E):
+    """Le canapé du salon (trois places). « fouille » : les coussins sont soulevés, on y trouve des pièces et une chips ;
+    « telecommande » : elle est restée sur le coussin du milieu."""
+    pid, r = E.root(p, "canape")
+    tissu, coussin, bois = E.mat("#1F8A8C", 0.75), E.mat("#2AA6A6", 0.75), E.mat("#6B4423", 0.5)
+    E.box(pid + "_as", (4.5, 1.35, 0.5), (0, 0.0, 0.4), tissu, r, bevel=0.06)
+    E.box(pid + "_do", (4.5, 0.42, 1.75), (0, 0.68, 1.15), tissu, r, bevel=0.1)
+    for x in (-2.45, 2.45):
+        E.box(f"{pid}_br{x}", (0.5, 1.6, 1.25), (x, 0.05, 0.68), tissu, r, bevel=0.12)
+    for x in (-2.4, 2.4):
+        E.cyl(f"{pid}_pi{x}", 0.09, 0.2, (x, -0.6, 0.1), bois, r)
+    fouille = p.get("fouille")
+    for i, x in enumerate((-1.46, 0.0, 1.46)):
+        leve = fouille and i == 1
+        E.box(f"{pid}_co{i}", (1.42, 1.2, 0.22), (x, 0.42 if leve else -0.06, 1.35 if leve else 0.74), coussin, r, bevel=0.07,
+              rot=(74 if leve else 0, 0, 0))
+    if fouille:
+        for i, (x, y) in enumerate(((-0.52, -0.4), (0.5, -0.42), (0.34, -0.12), (-0.42, -0.08), (0.02, -0.5))):
+            E.cyl(f"{pid}_eu{i}", 0.13, 0.04, (x, y, 0.68), E.mat("#D9A441", 0.2, metal=0.9), r, seg=24)
+        E.cyl(pid + "_cp", 0.27, 0.05, (0.1, -0.3, 0.72), E.mat("#F6C445", 0.5), r, rot=(12, 8, 0), seg=20)
+    E.cyl(pid + "_ta", 2.5, 0.05, (0, -2.0, 0.17), E.mat("#F2B134", 0.9), r, seg=64)                 # le tapis et la table basse
+    E.cyl(pid + "_tb", 1.95, 0.052, (0, -2.0, 0.18), E.mat("#E4572E", 0.9), r, seg=64)
+    E.box(pid + "_bt", (2.5, 1.05, 0.13), (0, -2.25, 0.72), E.mat("#A8703A", 0.45), r, bevel=0.04)
+    for x in (-1.1, 1.1):
+        for y in (-2.65, -1.85):
+            E.box(f"{pid}_bp{x}{y}", (0.12, 0.12, 0.62), (x, y, 0.38), bois, r)
+    E.cyl(pid + "_bo", 0.3, 0.26, (-0.62, -2.2, 0.92), E.mat("#1649FF", 0.3), r, r2=0.42, seg=32)
+    rnd = random.Random(2)
+    for i in range(11):                                 # les chips
+        E.cyl(f"{pid}_cs{i}", 0.13, 0.03, (-0.62 + rnd.uniform(-0.26, 0.26), -2.2 + rnd.uniform(-0.22, 0.22), 1.06 + rnd.uniform(0, 0.12)),
+              E.mat("#F6C445", 0.5), r, rot=(rnd.uniform(-40, 40), rnd.uniform(-40, 40), 0), seg=14)
+    for i, (x, c) in enumerate(((0.15, "#8E1B32"), (0.55, "#F2B134"), (0.95, "#8E1B32"))):
+        E.cyl(f"{pid}_ve{i}", 0.12, 0.34, (x, -2.3 + 0.12 * (i % 2), 0.96), E.mat(c, 0.1), r, r2=0.16, seg=24)
+    if p.get("telecommande"):
+        g = E.empty(pid + "_tg", (0, -0.25, 0.92), 0, r)
+        g.rotation_euler = (_rad(-62), 0, _rad(12))
+        g.scale = (0.3, 0.3, 0.3)
+        _une_telecommande(E, pid + "_t", g)
+
+
+def o_porte(p, E):
+    """Une porte entrouverte dans un mur : noir dehors, un rai de lumière qui sort, les miettes s'arrêtent là."""
+    pid, r = E.root(p, "porte")
+    mur, bois = E.mat("#C9B49A", 0.75), E.mat("#A33A2A", 0.45)
+    E.box(pid + "_mg", (1.5, 0.3, 5.0), (-1.85, 0.6, 2.5), mur, r, bevel=0.03)
+    E.box(pid + "_md", (1.5, 0.3, 5.0), (1.85, 0.6, 2.5), mur, r, bevel=0.03)
+    E.box(pid + "_mh", (2.3, 0.3, 1.1), (0, 0.6, 4.45), mur, r)
+    E.box(pid + "_lu", (2.2, 0.06, 3.9), (0, 1.6, 1.95), E.mat("#FFC45A", 0.4, 5.0), r)              # la lumière, derrière
+    for x in (-1.12, 1.12):
+        E.box(f"{pid}_ca{x}", (0.16, 0.42, 3.95), (x, 0.55, 1.97), E.mat("#FFF4E0", 0.5), r, bevel=0.03)
+    E.box(pid + "_ch", (2.4, 0.42, 0.16), (0, 0.55, 3.95), E.mat("#FFF4E0", 0.5), r, bevel=0.03)
+    g = E.empty(pid + "_go", (-1.04, 0.5, 0), 0, r)
+    g.rotation_euler = (0, 0, _rad(-float(p.get("angle", 32))))
+    E.box(pid + "_po", (2.06, 0.14, 3.8), (1.03, 0, 1.93), bois, g, bevel=0.03)
+    for i, z in enumerate((1.05, 2.8)):
+        E.box(f"{pid}_pa{i}", (1.45, 0.06, 1.3), (1.03, -0.08, z), E.mat("#8A2E20", 0.5), g, bevel=0.05)
+    E.sphere(pid + "_pn", 0.13, (1.85, -0.16, 1.9), E.mat("#E6B93C", 0.2, metal=0.9), g)
+    E.box(pid + "_nu", (0.62, 0.05, 0.42), (1.6, 0.42, 2.9), E.mat("#1649FF", 0.4), r, bevel=0.03)
+    E.text(pid + "_nt", "47", 0.3, (1.6, 0.38, 2.9), E.mat("#FFFDF7", 0.4, 1.0), r)
+    E.point_light(pid + "_l", 90, (0.5, 0.1, 1.8), color="#FFC45A", radius=0.5, parent=r, shadow=False)
+    rnd = random.Random(6)
+    for i in range(34):
+        k = i / 33
+        s_ = rnd.uniform(0.12, 0.24)
+        E.box(f"{pid}_mi{i}", (s_, s_, s_ * 0.7), (0.55 - 0.9 * k + rnd.uniform(-0.2, 0.2), 0.2 - 3.4 * k, 0.14),
+              E.mat(rnd.choice(["#FFC24B", "#FFE3A0", "#FF7FA0"]), 0.5, 0.25), r, rot=(0, 0, rnd.uniform(0, 90)))
+
+
+def o_endive(p, E):
+    """Une endive, seule dans une grande assiette. La tristesse, version légume."""
+    pid, r = E.root(p, "endive")
+    E.cyl(pid + "_so", 1.25, 1.0, (0, 0.3, 0.5), E.mat("#6B4423", 0.55), r, seg=48)
+    E.cyl(pid + "_as", 1.9, 0.12, (0, 0.3, 1.06), E.mat("#FFFDF7", 0.25), r, seg=64, r2=2.0)
+    E.torus(pid + "_ab", 1.94, 0.06, (0, 0.3, 1.13), E.mat("#1649FF", 0.35), r, ring=8, seg=64)
+    g = E.empty(pid + "_g", (0, 0.25, 1.62), 0, r)
+    g.rotation_euler = (0, _rad(72), _rad(-8))
+    blanc, creme, vert = E.mat("#F7F6E4", 0.35), E.mat("#EEF0C0", 0.35), E.mat("#C9D64A", 0.4)
+    E.sphere(pid + "_c", 0.52, (0, 0, 0), blanc, g, scale=(1, 1, 2.35))
+    for i in range(6):
+        a = 2 * math.pi * i / 6
+        E.sphere(f"{pid}_f{i}", 0.34, (0.24 * math.cos(a), 0.24 * math.sin(a), 0.22), creme if i % 2 else blanc, g, scale=(1, 1, 3.0))
+        E.sphere(f"{pid}_p{i}", 0.17, (0.17 * math.cos(a), 0.17 * math.sin(a), 1.12), vert, g, scale=(1, 1, 1.7))
+    E.cyl(pid + "_ta", 0.3, 0.26, (0, 0, -1.2), E.mat("#E3D6A8", 0.6), g)
+    E.point_light(pid + "_l", 120, (0, -1.6, 3.4), color="#FFE3B8", radius=0.4, parent=r)
+
+
 OBJETS = {k[2:]: v for k, v in globals().items() if k.startswith("o_")}

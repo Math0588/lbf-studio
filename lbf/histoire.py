@@ -27,8 +27,8 @@ from pathlib import Path
 _SPEC = importlib.util.spec_from_file_location("lbf_objets", Path(__file__).resolve().parents[1] / "blender" / "objets.py")
 _OBJ = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(_OBJ)
-OBJETS = set(_OBJ.OBJETS) - {"fait", "salon", "table_noel", "dessous_table"}
-LIEUX = {"rue", "boulangerie", "guichet", "assemblee", "plateau_tv", "ecole", "chantier", "place", "reveillon"}
+OBJETS = set(_OBJ.OBJETS) - {"fait", "salon", "table_noel", "dessous_table", "canape"}
+LIEUX = {"rue", "boulangerie", "guichet", "assemblee", "plateau_tv", "ecole", "chantier", "place", "reveillon", "canape"}
 SIMPLES = {"fait", "perso", "maire", "rival", "foule", "ville"}
 EFFETS = {"tombe", "pluie", "envol", "geant", "course", "confettis"}
 DECORS = {"noel", "mairie"}
@@ -80,14 +80,16 @@ CADRE = {
     "viennoiserie": (1.6, 7.2, 2.3, 32), "fromage": (1.6, 7.4, 2.3, 32),
     "galette": (2.35, 8.0, 2.5, 32), "rond_point": (1.5, 11.0, 6.4, 30),
     "thermostat": (2.25, 7.9, 2.4, 32), "jeu": (1.55, 7.4, 3.3, 32), "papier_toilette": (2.05, 7.6, 2.4, 32),
+    "part": (1.95, 7.6, 2.9, 32), "fourchette": (2.2, 7.8, 2.3, 32), "telecommande": (2.2, 7.4, 2.4, 32), "tele": (2.35, 9.6, 2.6, 31),
+    "porte": (2.15, 8.6, 2.7, 31), "endive": (1.75, 7.2, 2.6, 32),
 }
 FIGURANTS = {"bougies": 2, "panneau_solaire": 2, "valise": 1, "caddie": 1, "horloge": 2, "telephone": 2, "boussole": 2, "ovni": 4, "urne": 1,
              "travaux": 2, "panneaux": 2, "gateau": 2, "dinde": 2, "trophee": 2, "vaisselle": 1, "cartons": 1, "addition": 2, "feu": 2, "bureau": 1, "viennoiserie": 2, "fromage": 2, "galette": 2,
-             "thermostat": 2, "jeu": 2, "papier_toilette": 2}
+             "thermostat": 2, "jeu": 2, "papier_toilette": 2, "part": 2, "fourchette": 2, "telecommande": 2, "tele": 2, "porte": 0, "endive": 1}
 # objets qui portent un texte : les autres angles restent presque de face (toujours lisible)
 TEXTE = {"tableau", "telephone", "calendrier", "gateau", "dinde", "cartes", "travaux", "trophee", "panneaux",
          "addition", "caddie", "piece", "boussole", "horloge", "plateau_tv", "billets", "bureau", "viennoiserie", "fromage", "galette", "rond_point",
-         "thermostat", "jeu", "papier_toilette"}
+         "thermostat", "jeu", "papier_toilette", "part", "tele", "telecommande"}
 REACTION = {"choque": ["panic", "facepalm", "arms_up"], "colere": ["shake", "point", "arms_up"],
             "blase": ["shrug", "facepalm", "nod"], "content": ["cheer", "clap", "wave"], "fier": ["cross_arms", "nod"],
             "fatigue": ["lean", "facepalm"], "neutre": ["look_l", "shrug"], "dort": ["nod"],
@@ -197,6 +199,7 @@ def scene(ctx: dict, sc: dict, k: int, cx: float, cy: float) -> None:
             dc = _char(f"{pre}_{nom_}", [x_, 0.75, round(haut - (1.95 if nom_ == "maire" else 2.08), 2)], 0, rnd, [h_, bouche(h_)])
             if nom_ == "maire":
                 dc.update({c_: v_ for c_, v_ in MAYORS[city].items() if c_ not in ("faces", "face", "at", "id", "type")})
+                dc["skin"] = MAYORS[city].get("skin", "#E8B98F")       # jamais tirée au hasard : c'est le maire, le même partout
             dc["parent"] = principal
             extra.append(dc)
             joue(nom_, rnd.choice(["look_l", "look_r", "nod", "shake", "lean"]), at=round(rnd.uniform(0.15, 0.4), 2), until=0.95)
@@ -229,10 +232,16 @@ def scene(ctx: dict, sc: dict, k: int, cx: float, cy: float) -> None:
         z, d, cz, lens = CADRE.get(arg, (2.0, 5.5, 2.4, 33))
         if params.get("ecrin"):               # sous cloche : plus bas dans le cadre, l'étiquette du prix reste au-dessus des sous-titres
             z -= 0.5
+        if params.get("trio"):                # trois assiettes côte à côte : plus large
+            z, d, cz = 1.75, 9.4, 2.6
+        if params.get("piste"):               # la traînée de miettes se voit d'en haut
+            z, d, cz = 1.9, 9.6, 4.6
+        if params.get("tas"):                 # le tiroir : on regarde dedans
+            z, d, cz = 1.35, 8.4, 3.7
         if not shots and arg in ("calendrier", "tableau", "telephone"):    # 1er plan : le texte passe sous le titre
             z, d = z + 0.4, d * 1.25
         ecart = {"dinde": 2.7, "gateau": 2.45, "addition": 2.0, "feu": 1.6, "panneaux": 2.3, "horloge": 1.75, "telephone": 1.6, "boussole": 2.0, "bureau": 2.5, "viennoiserie": 2.6, "fromage": 2.6, "galette": 2.9,
-                 "thermostat": 2.4, "jeu": 2.75, "papier_toilette": 2.35}.get(arg, 1.9)
+                 "thermostat": 2.4, "jeu": 2.75, "papier_toilette": 2.35, "part": 2.75, "fourchette": 1.9, "telecommande": 1.85, "tele": 3.1, "endive": 2.0}.get(arg, 1.9)
         if sc.get("seul") and QUI.get(sc.get("qui")):      # un seul personnage à côté de l'objet (qui=, tenue possible)
             lk = dict(QUI[sc["qui"]], **({"tenue": params["tenue"]} if params.get("tenue") else {}))
             if arg == "thermostat":           # de dos, face au mur : on regarde avec lui
@@ -243,6 +252,13 @@ def scene(ctx: dict, sc: dict, k: int, cx: float, cy: float) -> None:
             side = -1 if i % 2 == 0 else 1
             figurant(i, cx + side * (ecart + 0.3 * i), cy + 0.7 + 0.4 * i, rot=-side * 20,
                      faces=[visage or rnd.choice(["choque", "blase", "content"])])
+        if arg == "tele" and params.get("maire"):       # le maire parle DANS la télé (l'écran est creux)
+            md = dict(MAYORS[city])
+            fm = params.get("visage_maire") or "sourire_pro"
+            md["faces"] = [fm, bouche(fm)]
+            extra.append({"type": "char", "id": f"{pre}_maire", "at": [cx, cy + 0.42, -0.5], "rot": 0, **md, "scale": 1.42})
+            parle("maire", fm)
+            joue("maire", "arms_up" if fm == "fier" else "point", at=0.3, until=0.8)
         if arg == "tableau":
             curieux(4.0 + float(params.get("z", 2.6)) - 2.6)
         if arg == "micro":          # tout le monde le veut
@@ -335,6 +351,59 @@ def scene(ctx: dict, sc: dict, k: int, cx: float, cy: float) -> None:
             vues = [_vue(cx, cy + 1.0, 1.55, 0, 7.2, 3.0, 29, d2=6.3),
                     _portrait(cx + 0.55, cy + 1.3, 6, 3.7, 38, h=2.6),
                     _vue(cx, cy + 1.2, 1.9, -30, 5.4, 2.5, 30, az2=-14, d2=4.9)]
+        elif arg == "canape":        # le salon : qui est assis, qui cherche debout (feuilletons, 28/12)
+            extra.append({"type": "salon", "id": f"{pre}_salon", "at": [cx, cy + 1.0], "piece": "noel"})
+            extra.append({"type": "canape", "id": f"{pre}_canape", "at": [cx, cy],
+                          **{c_: params[c_] for c_ in ("fouille", "telecommande") if params.get(c_)}})
+            xs = (-1.46, 0.0, 1.46)
+            tete, mine = {}, {"ministre": "blase"}
+
+            def assis(q, i):
+                f_ = (params.get("visages") or {}).get(q) or visage or "blase"
+                look = {c_: v_ for c_, v_ in MAYORS[city].items() if c_ not in ("faces", "scale")} if q == "maire" else dict(QUI.get(q) or {})
+                if q == "maire":
+                    look.setdefault("skin", "#E8B98F")      # la peau du maire à sa tribune : le même homme d'un plan à l'autre
+                extra.append(_char(f"{pre}_{q}", [cx + xs[i], cy - 0.12, -0.06], 0, rnd, list(dict.fromkeys([f_, bouche(f_)])), seated=True, **look))
+                tete[q], mine[q] = (cx + xs[i], cy - 0.12), f_
+                joue(q, (params.get("gestes") or {}).get(q) or reaction(f_), at=round(rnd.uniform(0.1, 0.35), 2), until=0.9)
+            for i, q in enumerate((params.get("assis") or ["maire", None, None])[:3]):
+                if q:
+                    assis(q, i)
+            if params.get("ministre"):      # sous le coussin du milieu : un Premier ministre oublié, en costume
+                extra.append(_char(f"{pre}_ministre", [cx, cy - 0.12, -1.28], 0, rnd, ["blase", "parle_blase"], suit=True, shirt="#2B2F3A",
+                                   pants="#2B2F3A", tie="#8E1B32", hair="plaque", hair_color="#4A3626", skin="#F1C9A5"))
+                tete["ministre"] = (cx, cy - 0.12)
+                parle("ministre", "blase", at=0.35)
+            for i, q in enumerate(params.get("debout") or []):       # ils cherchent, autour et derrière
+                x_, y_ = ((-2.35, 1.75), (2.35, 1.75), (0.75, 1.9), (-0.8, 1.9), (2.75, -0.6), (-2.9, -0.7))[i % 6]
+                f_ = (params.get("visages") or {}).get(q) or visage or "choque"
+                extra.append(_char(f"{pre}_{q}", [cx + x_, cy + y_], -14 if x_ > 0 else 14, rnd, list(dict.fromkeys([f_, bouche(f_)])), **dict(QUI.get(q) or {})))
+                tete.setdefault(q, (cx + x_, cy + y_))
+                mine.setdefault(q, f_)
+                joue(q, (params.get("gestes") or {}).get(q) or reaction(f_), at=round(rnd.uniform(0.05, 0.3), 2), until=0.95)
+            if params.get("candidats"):     # ils se jettent tous sur le canapé
+                extra.append({"type": "crowd", "id": f"{pre}_cand", "at": [cx, cy + 1.55], "count": 15, "cols": 5, "dx": 1.15, "dy": 0.62,
+                              "rot": 0, "faces": ["colere", "choque", "content"], "hand_up_ratio": 0.7, "tenue": "cravate",
+                              "shirts": ["#22306B", "#2B2F3A", "#7A1F2B", "#2F6B4F", "#5B6068"], "seed": k + 31})
+                joue("cand", "arms_up", at=0.0, until=1.0)
+                vestes = ("#22306B", "#7A1F2B", "#2F6B4F", "#2B2F3A", "#5B6068", "#1F3B73", "#8E1B32")
+                for i, (x_, y_, z_, r_) in enumerate(((-1.55, -0.1, 0.82, 12), (-0.5, 0.05, 0.82, -8), (0.55, -0.1, 0.82, 10), (1.6, 0.05, 0.82, -14),
+                                                      (-2.45, 0.1, 1.28, 18), (2.45, 0.1, 1.28, -18))):
+                    f_ = ("colere", "content", "choque")[i % 3]
+                    extra.append(_char(f"{pre}_k{i}", [cx + x_, cy + y_, z_], r_, rnd, [f_, bouche(f_)], suit=True, shirt=vestes[i], pants=vestes[i],
+                                       tie=("#F2B134", "#FFFDF7", "#EF233C")[i % 3]))
+                    joue(f"k{i}", ("arms_up", "jump", "panic", "cheer")[i % 4], at=0.02 * i, until=1.0)
+                tete["k1"], mine["k1"] = (cx - 0.5, cy + 0.05), "content"
+            foc = params.get("focus") if params.get("focus") in tete else next(iter(tete), None)
+            fx_, fy_ = tete.get(foc, (cx, cy))
+            zf = {"ministre": 1.25, "k1": 3.3}.get(foc, 2.43 if foc in (params.get("assis") or []) else 2.49)
+            if foc and foc != "ministre" and sc.get("bulle"):
+                parle(foc, mine[foc], at=0.08)
+            large = _vue(cx, cy + 0.2, 1.75, 0, 9.3, 2.9, 29, d2=8.3)
+            serre = _vue(fx_, fy_, _tete(4.3, 38, 0.2, zf), -8, 4.3, 2.5, 38, az2=-2, d2=3.5, z2=_tete(3.5, 38, 0.18, zf))
+            vues = [large, serre, _vue(cx, cy + 0.3, 1.9, 26, 7.6, 2.4, 29, az2=14, d2=6.8)]
+            if params.get("serre"):          # directement sur le visage
+                vues = [_vue(fx_, fy_, _tete(5.4, 37, 0.17, zf), 7, 5.4, 2.6, 37, az2=2, d2=4.4, z2=_tete(4.4, 37, 0.18, zf)), serre]
         else:                       # rue / place : la ville habitée
             extra.append({"type": "crowd", "id": f"{pre}_foule", "at": [cx, cy + 0.6], "count": 14, "cols": 5,
                           "dx": 1.7, "dy": 2.0, "rot": 0, "faces": [visage or rnd.choice(["blase", "content"])],
