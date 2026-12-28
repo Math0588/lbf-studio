@@ -13,7 +13,7 @@ EPISODES = [
     # ============================================================================================ LA DERNIÈRE PART
     # 1 -------------------------------------------------------------------------------------------------------- Glucksmannville
     {
-        "id": "glv-v108", "city": "glucksmannville", "serie": "La dernière part", "partie": 1,
+        "id": "glv-v108", "refonte": 2, "city": "glucksmannville", "serie": "La dernière part", "partie": 1,
         "saga": {**PART, "indice": "Un indice est à l'image depuis le début. Tu l'as vu ?"},
         "titre": "Qui va prendre la dernière part ?", "trame": "journal", "fin": "a_suivre", "mot_gag": "part",
         "question": "À ton avis, qui mange derrière la porte ?",
@@ -25,7 +25,7 @@ EPISODES = [
                       "repere": "Décembre 2026 : Mélenchon, Glucksmann et Roussel mènent trois campagnes séparées à gauche"},
         },
         "lignes": [
-            H("À Glucksmannville, il reste une part de gâteau. Une seule. Et personne n'ose la prendre.", "objet:part",
+            H("À Glucksmannville, il reste une part de gâteau. Une seule. Et personne n'ose y toucher.", "objet:part",
               params={"taille": 1.0}, effet="tombe", visage="content"),
             H("En France, celui qui prend la dernière part, on ne lui parle plus.", "perso", qui="mamie", visage="blase",
               geste="cross_arms", bulle="Prends-la, toi. Moi, j'ai plus faim."),
@@ -44,7 +44,7 @@ EPISODES = [
             H("Elle est là. Sous clé. Regarde-la bien.", "objet:part", params={"taille": 0.5, "cloche": True}, badge="JEUDI, 23 H 58",
               seul=True),
             H("À minuit, la lumière s'éteint. Trois secondes.", "objet:ampoule", params={"allume": False}, badge="MINUIT", visage="choque"),
-            H("Quand elle revient, l'assiette est vide.", "objet:part", params={"taille": 0}, badge="MINUIT, 3 SECONDES", visage="choque"),
+            H("Quand elle revient, plus rien. Quelqu'un a mangé la dernière part.", "objet:part", params={"taille": 0}, badge="MINUIT, 3 SECONDES", visage="choque"),
             H("Quarante-sept témoins. Et personne n'a rien vu.", "foule", visage="choque", geste="shrug", bulle="C'est pas moi, bordel !"),
             H("Mais il y a des miettes par terre. Elles sortent de la ville.", "objet:part", params={"taille": 0, "piste": True}, seul=True),
             H("Elles s'arrêtent devant une porte. Et derrière la porte, quelqu'un mange.", "objet:porte", visage="choque"),
@@ -52,7 +52,7 @@ EPISODES = [
     },
     # 2 -------------------------------------------------------------------------------------------------------- Mélenchonville
     {
-        "id": "mlv-v107", "city": "melenchonville", "serie": "La dernière part", "partie": 2, "saga": {**PART},
+        "id": "mlv-v107", "refonte": 2, "city": "melenchonville", "serie": "La dernière part", "partie": 2, "saga": {**PART},
         "titre": "Qui a mangé la dernière part ?", "trame": "duel", "fin": "a_suivre", "mot_gag": "petit bout",
         "question": "À ton avis, le gardien montre qui ?",
         "ouvertures": ["Qui a mangé la dernière part ?", "Une endive, en cachette", "Juste un petit bout"],
@@ -77,7 +77,7 @@ EPISODES = [
                                          "chiffre": "1 de moins", "detail": "elle soutient Mélenchon",
                                          "source": "WIKIPÉDIA · KOHEN AVOCATS"}),
             H("Et ça donne une idée à Mamie. Compter les fourchettes.", "objet:vaisselle", visage="content"),
-            H("Toutes les fourchettes de la ville sont propres. Sauf une.", "objet:fourchette", visage="choque"),
+            H("Toutes les fourchettes de la ville sont propres. Il y en a une de sale.", "objet:fourchette", visage="choque"),
             H("Elle est dans la poche du gardien de nuit.", "perso", qui="agent", visage="choque", geste="arms_up",
               bulle="C'est pour ma salade !"),
             H("Il craque en quatre secondes. Oui, il en a pris. Mais juste un petit bout.", "perso", qui="agent", visage="fatigue",
