@@ -250,9 +250,10 @@ def build(ep: dict, timeline: dict, out_path: Path) -> dict:
             lines = [" ".join(ws[:cut]), " ".join(ws[cut:])]
         widest = max(text_width(l) for l in lines) * 104 / 60
         k = min(100, int(100 * 900 / max(widest, 1)))
-        y_sub = 720 + (60 if len(lines) == 2 else 0) + 120
-        ev.append((6, "EndTitle", a, e, "{\\an5\\pos(540,720)\\fscx%d\\fscy%d\\t(0,140,\\fscx%d\\fscy%d)"
-                   "\\t(140,220,\\fscx%d\\fscy%d)}" % (k * 60 // 100, k * 60 // 100, k * 106 // 100, k * 106 // 100,
+        y_t = 1105 if ep.get("format_histoire") else 720     # histoire : sur le torse, sous le menton ; le visage reste visible
+        y_sub = y_t + (60 if len(lines) == 2 else 0) + 120
+        ev.append((6, "EndTitle", a, e, "{\\an5\\pos(540,%d)\\fscx%d\\fscy%d\\t(0,140,\\fscx%d\\fscy%d)"
+                   "\\t(140,220,\\fscx%d\\fscy%d)}" % (y_t, k * 60 // 100, k * 60 // 100, k * 106 // 100, k * 106 // 100,
                                                       k, k) + "\\N".join(lines)))
         if ec.get("sub"):
             ev.append((6, "EndSub", a + 0.1, e, "{\\an5\\pos(540,%d)\\fad(120,0)}" % y_sub + ec["sub"]))

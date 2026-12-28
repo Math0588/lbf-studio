@@ -392,7 +392,7 @@ def scene(ctx: dict, sc: dict, k: int, cx: float, cy: float) -> None:
                     f_ = ("colere", "content", "choque")[i % 3]
                     extra.append(_char(f"{pre}_k{i}", [cx + x_, cy + y_, z_], r_, rnd, [f_, bouche(f_)], suit=True, shirt=vestes[i], pants=vestes[i],
                                        tie=("#F2B134", "#FFFDF7", "#EF233C")[i % 3]))
-                    joue(f"k{i}", ("arms_up", "jump", "panic", "cheer")[i % 4], at=0.02 * i, until=1.0)
+                    joue(f"k{i}", ("arms_up", "cheer", "jump", "panic")[i % 4], at=0.02 * i, until=1.0)
                 tete["k1"], mine["k1"] = (cx - 0.5, cy + 0.05), "content"
             foc = params.get("focus") if params.get("focus") in tete else next(iter(tete), None)
             fx_, fy_ = tete.get(foc, (cx, cy))
@@ -401,6 +401,8 @@ def scene(ctx: dict, sc: dict, k: int, cx: float, cy: float) -> None:
                 parle(foc, mine[foc], at=0.08)
             large = _vue(cx, cy + 0.2, 1.75, 0, 9.3, 2.9, 29, d2=8.3)
             serre = _vue(fx_, fy_, _tete(4.3, 38, 0.2, zf), -8, 4.3, 2.5, 38, az2=-2, d2=3.5, z2=_tete(3.5, 38, 0.18, zf))
+            if params.get("candidats"):      # la mêlée entière, plus près : jamais une seule tête coupée derrière sa bulle
+                serre = _vue(cx, cy + 0.05, _tete(6.4, 36, 0.1, 3.3), -12, 6.4, 2.6, 36, az2=-5, d2=5.6, z2=_tete(5.6, 36, 0.09, 3.3))
             vues = [large, serre, _vue(cx, cy + 0.3, 1.9, 26, 7.6, 2.4, 29, az2=14, d2=6.8)]
             if params.get("serre"):          # directement sur le visage
                 vues = [_vue(fx_, fy_, _tete(5.4, 37, 0.17, zf), 7, 5.4, 2.6, 37, az2=2, d2=4.4, z2=_tete(4.4, 37, 0.18, zf)), serre]
