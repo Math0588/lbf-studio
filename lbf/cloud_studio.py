@@ -20,6 +20,7 @@ from . import config
 STATE = config.ROOT / "state" / "studio.json"
 RELEASE = "reserve"
 PRIORITY = [f"{i}.json" for i in (   # format v6 d'abord (seul format fabriqué par défaut), villes alternées
+    "mrv-v107", "mrv-v108", "mrv-v109",                                                         # 29/12 : « Qui a pété ? »
     "glv-v108", "mlv-v107", "glv-v109", "mcv-v012", "mcv-v013", "mcv-v014",                     # 28/12 : les deux premiers feuilletons
     "lsv-v110", "bdv-v106", "mlv-v106",                                                         # 26/12 : à fabriquer en premier
     "mlv-v105", "glv-v107", "mrv-v106",                                                         # 25/12 : à fabriquer en premier

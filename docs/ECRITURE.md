@@ -8,7 +8,7 @@ Contrôle : `python -m tools.ecrire_histoire <lot>` puis `--write`. Lots nommés
 ## Le feuilleton du jour (demande du propriétaire, 28/12 : « à partir de maintenant des partie 1, partie 2 »)
 **Un lot = UNE histoire en 3 parties**, publiées le même jour à midi, 18 h et 21 h. Une seule énigme de la vie de tous les jours
 (« Qui a la télécommande ? », « Qui a mangé la dernière part ? »), dans une ville ou qui passe d'une ville à l'autre.
-Déjà faites : la dernière part, la télécommande.
+Déjà faites : la dernière part, la télécommande, l'ascenseur (« Qui a pété ? »).
 - **Partie 1** : l'énigme en une phrase, ça s'emballe, puis on coupe juste quand on allait savoir. **La solution est déjà à l'image**, sans
   que la voix en parle (la part rétrécit d'un plan à l'autre ; le maire est le seul assis). Elle doit vraiment y être : des gens vérifieront.
 - **Partie 2** : la 1re phrase redit l'énigme (on peut arriver ici sans avoir vu la 1). Une fausse piste, un aveu, un nouveau suspect. Coupe au
@@ -123,6 +123,10 @@ aérien, plutôt la fin) · `objet:<nom>` · `lieu:<nom>`.
 ## Forme
 - 10 à 20 répliques, 100 à 200 mots (40-75 s), ≤ 18 mots par phrase ; 1re phrase ≤ 18 mots qui pose la situation
   absurde de la ville (on comprend QUI et QUOI sans le son).
+- Ascenseur (29/12) : `lieu:ascenseur` (cabine coincée entre deux étages ; params `dedans` [5 habitants], `focus` = celui qui parle, passe devant,
+  `visages`, `gestes`, `etage`, `nuage` 0-3, `serre`), `objet:ascenseur` (`texte` ≤ 5, `panne` ≤ 18, `ouvert`, `dedans`), `objet:boutons` (`allume`),
+  `objet:boite` (`ouvert`, `etiquette` 2 × 16), `objet:chou` (`drapeau`, `jardin` + `texte` ≤ 16), `decor="ascenseur"` pour `perso`, `qui="reparateur"`,
+  `effet="secousse"` (tout s'arrête d'un coup, l'image tremble).
 - `question` : une question au public, posée par la dernière réplique (« Et toi, tu … ? »).
 - Humour : précis (chiffres, objets, heures), mot drôle en dernier ; vise le politicien dans son rôle public.
 - Pas d'animaux. Pas de prénom de héros.

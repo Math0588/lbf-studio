@@ -1225,9 +1225,11 @@ def _personnage(p, parent=None):
         HOLO = bool(p.get("holo"))
     if p.get("hand_up"):
         arms[1][0].rotation_euler.x = math.radians(170)
-    if p.get("arms_crossed"):
+    if p.get("arms_crossed") or p.get("porte"):
         for sh, _ in arms:
             sh.rotation_euler.x = math.radians(-70)
+    if p.get("porte"):                           # il porte quelque chose à deux mains (la boîte de Mamie)
+        objets.tenir(E, p["porte"], pid, r)
     SUB[pid + ".legs"] = legs
     SUB[pid + ".arms"] = [a[0] for a in arms]
     SUB[pid + ".head"] = head

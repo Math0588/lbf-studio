@@ -43,7 +43,8 @@ PLACE = {"calendrier": {"mois": 12, "annee": 12}, "cartons": {"texte": 14}, "pla
          "viennoiserie": {"texte": 18}, "fromage": {"texte": 18}, "galette": {"texte": 18},
          "addition": {"titre": 18, "lignes": 20, "total": 16}, "rond_point": {"texte": 14},
          "jeu": {"texte": 14}, "papier_toilette": {"lignes": 12, "prix": 9},
-         "part": {"texte": 14}, "tele": {"texte": 32, "chaine": 3}}
+         "part": {"texte": 14}, "tele": {"texte": 32, "chaine": 3},
+         "boite": {"etiquette": 16}, "chou": {"texte": 16}, "ascenseur": {"texte": 5, "panne": 18}}
 
 
 def trop_long(image: str, params: dict, ecran: str | None = None) -> list[str]:

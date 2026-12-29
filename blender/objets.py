@@ -1446,4 +1446,243 @@ def o_endive(p, E):
     E.point_light(pid + "_l", 120, (0, -1.6, 3.4), color="#FFE3B8", radius=0.4, parent=r)
 
 
+# --------------------------------------------------------------------------- l'ascenseur (feuilleton du 29/12)
+def _un_chou(E, pid, r, R, loc, k=0, fin=True):
+    """Un chou de Bruxelles : des feuilles serrées autour du cœur, avec leur nervure claire ; « fin » : le dessin complet (gros plan)."""
+    verts = ("#86B843", "#A0CB58", "#93C24D")
+    g = E.empty(pid, loc, 0, r)
+    g.rotation_euler = (_rad((k * 31) % 36 - 18), _rad((k * 53) % 36 - 18), _rad((k * 47) % 360))
+    E.sphere(pid + "_b", R * 0.9, (0, 0, 0.05 * R), E.mat("#C9E08A", 0.6), g)
+    n = 5 if fin else 4
+    for i in range(n):
+        a = 2 * math.pi * i / n
+        f = E.empty(f"{pid}_g{i}", (0, 0, (-0.1 if i % 2 else 0.05) * R), 0, g)
+        f.rotation_euler = (_rad(24), 0, a)             # chaque feuille est penchée et recouvre la suivante
+        E.sphere(f"{pid}_f{i}", R, (0, -0.33 * R, 0), E.mat(verts[(k + i) % 3], 0.6), f, scale=(0.74, 0.72, 0.9))
+        if fin:                                         # les nervures : une grande, deux petites
+            clair = E.mat("#E6F2C0", 0.6)
+            E.sphere(f"{pid}_v{i}", R, (0, -1.0 * R, -0.1 * R), clair, f, scale=(0.055, 0.07, 0.56))
+            for s in (-1, 1):
+                E.sphere(f"{pid}_w{i}{s}", R, (s * 0.17 * R, -0.985 * R, 0.08 * R), clair, f, scale=(0.03, 0.05, 0.26), rot=(0, s * 38, 0))
+    E.cyl(pid + "_t", R * 0.32, R * 0.3, (0, 0, -R * 0.95), E.mat("#E8EBC0", 0.6), g, seg=16)
+
+
+def _boite_choux(E, pid, r, ouvert=False, etiquette=None, fin=True):
+    """La boîte en plastique de Mamie, pleine de choux de Bruxelles (3,4 × 2,1 × 1,5) : on voit au travers."""
+    W, D, H = 3.4, 2.1, 1.5
+    verre, bleu = E.mat("#CFE9FF", 0.35, alpha=0.07), E.mat("#FF6A3D", 0.35)
+    E.box(pid + "_fo", (W, D, 0.08), (0, 0, 0.04), E.mat("#DCEBF5", 0.3), r)
+    for n_, sz, lo in (("a", (W, 0.05, H), (0, -D / 2, H / 2)), ("b", (W, 0.05, H), (0, D / 2, H / 2)),
+                       ("c", (0.05, D, H), (-W / 2, 0, H / 2)), ("d", (0.05, D, H), (W / 2, 0, H / 2))):
+        E.box(f"{pid}_p{n_}", sz, lo, verre, r)
+    k = 0
+    for z, ys in ((0.42, (-0.62, 0.05, 0.7)), (0.98, (-0.5, 0.35))):
+        for j, y in enumerate(ys):
+            for x in (-1.24, -0.42, 0.42, 1.24) if j % 2 == 0 else (-0.85, 0.0, 0.85):
+                _un_chou(E, f"{pid}_ch{k}", r, 0.38, (x, y, z + 0.05 * (k % 3)), k, fin and j == 0)
+                k += 1
+    c = E.empty(pid + "_cv", (0, D / 2, H + 0.06), 0, r)
+    if ouvert:
+        c.rotation_euler = (_rad(62), 0, 0)
+    E.box(pid + "_cc", (W + 0.22, D + 0.22, 0.2), (0, -D / 2, 0.04), bleu, c, bevel=0.07)
+    E.box(pid + "_cd", (W - 0.5, D - 0.5, 0.08), (0, -D / 2, 0.17), E.mat("#FF8A5C", 0.35), c, bevel=0.03)
+    for x in (-W / 2 - 0.13, W / 2 + 0.13):
+        E.box(f"{pid}_cl{x}", (0.1, 0.8, 0.42), (x, 0, H - 0.08), bleu, r, bevel=0.03)
+    if etiquette:
+        lignes = [str(x).upper() for x in (etiquette if isinstance(etiquette, list) else [etiquette])][:2]
+        h = 0.42 * len(lignes) + 0.22
+        E.box(pid + "_et", (2.7, 0.03, h), (0, -D / 2 - 0.05, 0.62), E.mat("#FFFDF7", 0.6, 0.35), r, bevel=0.02)
+        for i, ln in enumerate(lignes):
+            E.text(f"{pid}_ex{i}", ln, _tient(ln, 0.4, 2.45), (0, -D / 2 - 0.08, 0.62 + (len(lignes) - 1) * 0.21 - i * 0.42),
+                   E.mat("#1B2A4A", 0.5), r)
+
+
+def _nuage(E, pid, r, n, larg, prof, bas, haut, graine=1):
+    """L'odeur : des volutes vertes, translucides, qui montent et redescendent."""
+    rnd = random.Random(graine)
+    m = E.mat("#8FD14F", 0.9, 0.25, alpha=0.17)
+    for i in range(n):
+        s = rnd.uniform(0.35, 0.8)
+        o = E.sphere(f"{pid}_n{i}", s, (rnd.uniform(-larg, larg), rnd.uniform(-prof, prof), rnd.uniform(bas, haut)), m, r,
+                     scale=(1.25, 0.8, 0.8))
+        _flotte(E, o, amp=rnd.uniform(0.15, 0.4), periode_f=rnd.choice((50, 64, 80)))
+
+
+def tenir(E, quoi, pid, r):
+    """Ce qu'un personnage porte à deux mains, devant lui (bras tendus) : la boîte suit tous ses mouvements."""
+    if quoi == "boite":
+        g = E.empty(pid + "_porte", (0, -0.93, 1.42), 0, r)
+        g.scale = (0.33, 0.33, 0.33)
+        _boite_choux(E, pid + "_bx", g, fin=False)
+
+
+def o_boite(p, E):
+    """La boîte de choux de Bruxelles, en géant ; « ouvert » (le couvercle se lève, ça sort) ; « etiquette » (1 ou 2 lignes ≤ 16)."""
+    pid, r = E.root(p, "boite")
+    E.cyl(pid + "_so", 1.5, 1.0, (0, 0.2, 0.5), E.mat("#1B2A4A", 0.4), r, seg=48)
+    E.cyl(pid + "_sp", 2.15, 0.12, (0, 0.2, 1.05), E.mat("#FFFDF7", 0.3), r, seg=64)
+    E.torus(pid + "_sb", 2.13, 0.06, (0, 0.2, 1.1), E.mat("#F2B134", 0.35), r, ring=8, seg=64)
+    g = E.empty(pid + "_g", (0, 0.2, 1.12), 0, r)
+    _boite_choux(E, pid + "_x", g, bool(p.get("ouvert")), p.get("etiquette"))
+    if p.get("ouvert"):
+        _nuage(E, pid + "_nu", r, 13, 1.7, 0.8, 2.9, 5.0, 4)
+    E.point_light(pid + "_l", 170, (0, -2.0, 4.2), color="#FFF3D6", radius=0.5, parent=r, shadow=False)
+
+
+def o_chou(p, E):
+    """Un chou de Bruxelles géant ; « drapeau » : planté d'un petit drapeau européen ; « jardin » : le potager, avec sa pancarte
+    (« texte » ≤ 16 signes)."""
+    pid, r = E.root(p, "chou")
+    if p.get("jardin"):
+        E.box(pid + "_te", (6.4, 4.4, 0.4), (0, 1.2, 0.2), E.mat("#6B4423", 0.95), r, bevel=0.1)
+        for j, y in enumerate((-0.3, 1.0, 2.3)):
+            E.box(f"{pid}_bu{j}", (6.0, 0.7, 0.3), (0, y, 0.46), E.mat("#7E5230", 0.95), r, bevel=0.12)
+            for i in range(5):
+                _un_chou(E, f"{pid}_c{j}{i}", r, 0.5, (-2.5 + 1.25 * i + 0.2 * (j % 2), y, 0.98), i + 5 * j)
+        for x in (-1.35, 1.35):
+            E.box(f"{pid}_pq{x}", (0.18, 0.18, 3.1), (x, 2.0, 1.9), E.mat("#8B5A2B", 0.7), r)
+        E.box(pid + "_pa", (4.0, 0.16, 1.15), (0, 1.9, 3.3), E.mat("#F4E3C1", 0.6), r, bevel=0.05)
+        t = str(p.get("texte") or "JARDIN DE MAMIE").upper()[:16]
+        E.text(pid + "_pt", t, _tient(t, 0.52, 3.6), (0, 1.79, 3.3), E.mat("#2B1D14", 0.5), r)
+        return
+    E.cyl(pid + "_so", 1.25, 1.0, (0, 0.3, 0.5), E.mat("#1B2A4A", 0.4), r, seg=48)
+    E.cyl(pid + "_as", 1.9, 0.12, (0, 0.3, 1.06), E.mat("#FFFDF7", 0.25), r, seg=64, r2=2.0)
+    E.torus(pid + "_ab", 1.94, 0.06, (0, 0.3, 1.13), E.mat("#F2B134", 0.35), r, ring=8, seg=64)
+    _un_chou(E, pid + "_c", r, 1.05, (0, 0.3, 2.15), 1)
+    if p.get("drapeau"):
+        E.cyl(pid + "_dm", 0.045, 2.0, (0.1, 0.25, 4.0), E.mat("#E6C79C", 0.6), r)
+        E.box(pid + "_dd", (1.75, 0.05, 1.12), (1.0, 0.25, 4.4), E.mat("#1E3FAE", 0.5, 0.2), r)
+        for i in range(12):
+            a = 2 * math.pi * i / 12
+            E.sphere(f"{pid}_de{i}", 0.055, (1.0 + 0.36 * math.cos(a), 0.2, 4.4 + 0.36 * math.sin(a)), E.mat("#FFD100", 0.4, 1.5), r)
+
+
+def _afficheur(E, pid, r, txt, x, y, z, L=1.5):
+    E.box(pid + "_af", (L, 0.12, 0.72), (x, y, z), E.mat("#10131B", 0.3), r, bevel=0.05)
+    E.text(pid + "_at", str(txt)[:5], _tient(str(txt)[:5], 0.56, L - 0.25), (x, y - 0.08, z), E.mat("#FF8A1F", 0.3, 4.5), r)
+
+
+def o_cabine(p, E):
+    """L'intérieur de l'ascenseur. « z » : hauteur du plancher ; au-dessus de 1, on voit la gaine, les câbles et les deux étages
+    (coincé entre les deux) ; « prof » : profondeur ; « texte » : l'étage affiché ; « nuage » 0 à 3 : l'odeur."""
+    pid, r = E.root(p, "cabine")
+    z0, P, W, H = float(p.get("z", 0.0)), float(p.get("prof", 3.4)), float(p.get("larg", 5.5)), 4.5
+    acier, clair, noir = E.mat("#AEB9C6", 0.34, metal=0.35), E.mat("#C9D3DE", 0.34, metal=0.35), E.mat("#2B303A", 0.5)
+    yb = P / 2
+    for i in range(3):                                  # le fond : trois panneaux d'inox
+        E.box(f"{pid}_f{i}", (W / 3 - 0.05, 0.12, H), ((i - 1) * W / 3, yb, z0 + H / 2), clair if i == 1 else acier, r, bevel=0.03)
+    for s in (-1, 1):
+        E.box(f"{pid}_c{s}", (0.14, P, H), (s * W / 2, 0, z0 + H / 2), acier, r)
+        E.cyl(f"{pid}_mc{s}", 0.07, P - 0.4, (s * (W / 2 - 0.2), 0, z0 + 1.45), E.mat("#E8EDF3", 0.2, metal=0.8), r, rot=(90, 0, 0))
+        E.box(f"{pid}_j{s}", (0.34, 0.3, H + 0.3), (s * (W / 2 + 0.1), -yb, z0 + H / 2), E.mat("#7C8794", 0.4, metal=0.3), r, bevel=0.03)
+    E.cyl(pid + "_mf", 0.07, W - 0.4, (0, yb - 0.22, z0 + 1.45), E.mat("#E8EDF3", 0.2, metal=0.8), r, rot=(0, 90, 0))
+    E.box(pid + "_so", (W, P, 0.24), (0, 0, z0 - 0.12), noir, r)
+    for i in range(6):
+        for j in range(4):
+            if (i + j) % 2 == 0:
+                E.box(f"{pid}_d{i}{j}", (W / 6, P / 4, 0.02), ((i - 2.5) * W / 6, (j - 1.5) * P / 4, z0 + 0.01), E.mat("#5B6472", 0.5), r)
+    E.box(pid + "_pl", (W + 0.2, P, 0.24), (0, 0, z0 + H + 0.12), E.mat("#8D97A4", 0.5), r)
+    for x in (-1.3, 1.3):
+        E.box(f"{pid}_lu{x}", (1.7, P - 1.0, 0.05), (x, 0, z0 + H - 0.03), E.mat("#FFF7E0", 0.4, 5.0), r)
+    _afficheur(E, pid, r, p.get("texte") or "1,5", 0, yb - 0.14, z0 + H - 0.62)
+    E.box(pid + "_pb", (0.62, 0.08, 1.7), (W / 2 - 0.55, yb - 0.12, z0 + 2.2), E.mat("#E8EDF3", 0.25, metal=0.7), r, bevel=0.04)
+    for i in range(5):
+        E.cyl(f"{pid}_b{i}", 0.12, 0.08, (W / 2 - 0.55, yb - 0.18, z0 + 1.62 + i * 0.29), E.mat("#FF8A1F" if i == 2 else "#FFFDF7", 0.3, 3.0 if i == 2 else 0.4),
+              r, rot=(90, 0, 0), seg=24)
+    E.point_light(pid + "_l", 330, (0, -0.9, z0 + H - 0.6), color="#FFF1D0", radius=0.8, parent=r, shadow=False)
+    if z0 <= 1:                                         # vu de l'intérieur : le sol continue jusqu'à la caméra, le plafond aussi
+        E.box(pid + "_sv", (W + 6, 12, 0.2), (0, -yb - 6.0, z0 - 0.12), E.mat("#4A5261", 0.6), r)
+        E.box(pid + "_lv", (W + 6, 0.3, 7.0), (0, -yb + 0.1, z0 + H + 3.6), E.mat("#5B6472", 0.6), r)
+        for s in (-1, 1):
+            E.box(f"{pid}_lv{s}", (5.0, 0.3, H + 1), (s * (W / 2 + 2.6), -yb + 0.1, z0 + H / 2), E.mat("#5B6472", 0.6), r)
+    if z0 > 1:                                          # la gaine : on est coincé entre le premier et le deuxième
+        beton, dalle = E.mat("#59616E", 0.9), E.mat("#D9DEE5", 0.7)
+        E.box(pid + "_ga", (13, 0.3, 16), (0, yb + 0.5, 7.0), beton, r)
+        for i in range(8):
+            for j in range(3):
+                E.box(f"{pid}_br{i}{j}", (3.9, 0.06, 0.05), ((j - 1) * 4.2 + (1.0 if i % 2 else -1.0), yb + 0.33, 0.8 + i * 1.7), E.mat("#454C58", 0.9), r)
+        for s in (-1, 1):
+            E.box(f"{pid}_ra{s}", (0.22, 0.22, 16), (s * (W / 2 + 0.55), 0.1, 7.0), E.mat("#F2B134", 0.4), r)
+        E.box(pid + "_sv", (14, 14, 0.14), (0, -5.0, 0.07), E.mat("#3B4250", 0.8), r)
+        E.box(pid + "_mb", (9.0, 1.0, z0 - 1.7), (0, -0.3, (z0 - 1.7) / 2), E.mat("#B9C2CE", 0.7), r)
+        for x in (-0.35, 0.0, 0.35):
+            E.cyl(f"{pid}_ca{x}", 0.06, 9.0, (x, 0.1, z0 + H + 4.7), E.mat("#1F2430", 0.4, metal=0.5), r)
+        E.box(pid + "_tr", (1.7, 1.0, 0.5), (0, 0.1, z0 + H + 0.48), E.mat("#F2B134", 0.4), r, bevel=0.05)
+        for z, t in ((z0 - 1.25, "ÉTAGE 1"), (z0 + H + 1.75, "ÉTAGE 2")):
+            E.box(f"{pid}_et{t[-1]}", (9.0, 1.2, 0.95), (0, -0.3, z), dalle, r, bevel=0.04)
+            E.text(f"{pid}_ex{t[-1]}", t, 0.62, (0, -0.94, z), E.mat("#1B2A4A", 0.5), r)
+        E.point_light(pid + "_l2", 420, (0, -4.5, z0 + 2.0), color="#BFD4FF", radius=1.5, parent=r, shadow=False)
+    n = int(p.get("nuage", 0))
+    if n:
+        _nuage(E, pid + "_nu", r, 7 * n, W / 2 - 0.7, P / 2 - 0.4, z0 + 0.7, z0 + 1.6 + 0.8 * n, 3 + n)
+
+
+def o_ascenseur(p, E):
+    """L'ascenseur vu du couloir. « texte » : l'étage affiché ; « ouvert » 0 à 1 ; « panne » : la feuille scotchée ;
+    « nuage » : ça sort quand les portes s'ouvrent."""
+    pid, r = E.root(p, "ascenseur")
+    mur, inox = E.mat("#D8C7A8", 0.8), E.mat("#C3CDD8", 0.3, metal=0.4)
+    for s in (-1, 1):
+        E.box(f"{pid}_m{s}", (5.2, 0.4, 11.0), (s * 4.25, 0.6, 5.5), mur, r)
+        E.box(f"{pid}_pl{s}", (5.0, 0.1, 0.4), (s * 4.35, 0.38, 0.32), E.mat("#8B5A2B", 0.6), r)
+        E.box(f"{pid}_ca{s}", (0.24, 0.6, 4.25), (s * 1.72, 0.5, 2.12), E.mat("#8893A1", 0.3, metal=0.4), r, bevel=0.04)
+    E.box(pid + "_mh", (3.4, 0.4, 6.8), (0, 0.6, 7.6), mur, r)
+    E.box(pid + "_mo", (14, 12, 0.14), (0, -5.6, 0.07), E.mat("#8E1B32", 0.95), r)
+    E.box(pid + "_mp", (3.0, 12, 0.02), (0, -5.6, 0.15), E.mat("#A8324A", 0.95), r)
+    E.box(pid + "_cb", (3.68, 0.6, 0.24), (0, 0.5, 4.33), E.mat("#8893A1", 0.3, metal=0.4), r, bevel=0.04)
+    _afficheur(E, pid, r, p.get("texte") or "1,5", 0, 0.34, 4.98, 1.7)
+    ouv = max(0.0, min(1.0, float(p.get("ouvert", 0))))
+    for s in (-1, 1):
+        x = s * (0.82 + 1.5 * ouv)
+        E.box(f"{pid}_p{s}", (1.6, 0.14, 4.1), (x, 0.92 if ouv else 0.55, 2.08), inox, r, bevel=0.02)
+        for i in range(3):
+            E.box(f"{pid}_pr{s}{i}", (0.05, 0.03, 3.7), (x + (i - 1) * 0.42, 0.84 if ouv else 0.47, 2.08), E.mat("#97A3B1", 0.35, metal=0.3), r)
+    if ouv:                                             # dedans : la cabine éclairée
+        E.box(pid + "_in", (3.6, 0.1, 4.6), (0, 3.6, 2.2), E.mat("#9FB0C2", 0.5), r)
+        E.box(pid + "_ip", (3.6, 3.0, 0.1), (0, 2.2, 4.3), E.mat("#FFF7E0", 0.5, 1.5), r)
+        E.box(pid + "_is", (3.5, 2.9, 0.16), (0, 2.2, 0.08), E.mat("#2B303A", 0.5), r)
+        for s in (-1, 1):
+            E.box(f"{pid}_is{s}", (0.1, 2.4, 4.2), (s * 1.72, 2.2, 2.1), E.mat("#8896A6", 0.5), r)
+        E.point_light(pid + "_li", 70, (0, 1.6, 3.8), color="#FFF1D0", radius=0.6, parent=r, shadow=False)
+    E.box(pid + "_ap", (0.5, 0.08, 1.0), (2.5, 0.36, 2.3), E.mat("#E8EDF3", 0.25, metal=0.7), r, bevel=0.05)
+    for i, z in enumerate((2.52, 2.1)):
+        E.cyl(f"{pid}_ab{i}", 0.14, 0.1, (2.5, 0.3, z), E.mat("#FF8A1F", 0.3, 3.0 if i else 0.6), r, rot=(90, 0, 0), seg=24)
+    if p.get("panne"):
+        g = E.empty(pid + "_fe", (0, 0.42, 2.75), 0, r)
+        g.rotation_euler = (0, _rad(-6), 0)
+        E.box(pid + "_fp", (2.3, 0.03, 1.35), (0, 0, 0), E.mat("#FFFDF7", 0.7, 0.3), g)
+        E.text(pid + "_f1", "EN PANNE", 0.36, (0, -0.03, 0.22), E.mat("#EF233C", 0.5), g)
+        E.text(pid + "_f2", str(p["panne"]).upper()[:18] if isinstance(p["panne"], str) else "COURAGE", 0.2, (0, -0.03, -0.32), E.mat("#1B2A4A", 0.5), g,
+               max_width=2.1)
+        for x in (-1.0, 1.0):
+            E.box(f"{pid}_sc{x}", (0.5, 0.02, 0.18), (x, -0.03, 0.62), E.mat("#F6E7A8", 0.5), g, rot=(0, 35 * x, 0))
+    if p.get("nuage"):
+        for i, (x, z) in enumerate(((-1.5, 3.7), (-0.5, 4.2), (0.7, 3.9), (1.6, 3.3), (-2.0, 2.6), (2.1, 2.2), (0.1, 0.5), (-1.3, 0.6), (1.4, 0.7))):
+            _flotte(E, E.sphere(f"{pid}_nu{i}", 0.5 + 0.06 * (i % 3), (x, -0.2 - 0.1 * (i % 3), z), E.mat("#8FD14F", 0.9, 0.25, alpha=0.2), r,
+                                scale=(1.3, 0.8, 0.8)), amp=0.3, periode_f=(50, 64, 80)[i % 3])
+    E.point_light(pid + "_l", 190, (0, -2.6, 4.6), color="#FFF3D6", radius=0.6, parent=r, shadow=False)
+
+
+def o_boutons(p, E):
+    """La plaque de l'ascenseur : les étages, l'alarme et le haut-parleur de l'interphone ; « allume » : l'étage éclairé."""
+    pid, r = E.root(p, "boutons")
+    E.box(pid + "_pl", (3.0, 0.3, 4.9), (0, 0.4, 2.65), E.mat("#C3CDD8", 0.28, metal=0.5), r, bevel=0.12)
+    for x in (-1.3, 1.3):
+        for z in (0.4, 4.9):
+            E.cyl(f"{pid}_v{x}{z}", 0.09, 0.06, (x, 0.24, z), E.mat("#7C8794", 0.3, metal=0.7), r, rot=(90, 0, 0), seg=16)
+    for j in range(4):                                  # le haut-parleur
+        for i in range(9):
+            E.cyl(f"{pid}_h{j}{i}", 0.055, 0.04, (-0.8 + i * 0.2, 0.24, 4.6 - j * 0.2), E.mat("#20242E", 0.6), r, rot=(90, 0, 0), seg=10)
+    al = str(p.get("allume", "2"))
+    for i, t in enumerate(("3", "4", "1", "2", "-1", "0")):
+        x, z = -0.62 + 1.24 * (i % 2), 3.35 - 0.78 * (i // 2)
+        on = t == al
+        E.cyl(f"{pid}_b{i}", 0.33, 0.16, (x, 0.2, z), E.mat("#FF8A1F" if on else "#FFFDF7", 0.3, 3.2 if on else 0.3), r, rot=(90, 0, 0), seg=36)
+        E.text(f"{pid}_t{i}", t, 0.34, (x, 0.1, z), E.mat("#FFFDF7" if on else "#1B2A4A", 0.4, 1.5 if on else 0.0), r)
+    E.cyl(pid + "_al", 0.4, 0.2, (0, 0.18, 0.95), E.mat("#EF233C", 0.3, 1.8), r, rot=(90, 0, 0), seg=36)
+    E.sphere(pid + "_c1", 0.17, (0, 0.05, 1.0), E.mat("#FFD100", 0.3, 1.0), r, scale=(1, 0.5, 1.1))
+    E.box(pid + "_c2", (0.42, 0.08, 0.07), (0, 0.04, 0.85), E.mat("#FFD100", 0.3, 1.0), r, bevel=0.02)
+    E.point_light(pid + "_l", 130, (0, -2.2, 3.8), color="#FFF3D6", radius=0.5, parent=r, shadow=False)
+
+
 OBJETS = {k[2:]: v for k, v in globals().items() if k.startswith("o_")}
