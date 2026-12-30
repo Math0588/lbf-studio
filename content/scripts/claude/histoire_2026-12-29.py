@@ -11,7 +11,7 @@ CABINE = "ascenseur"
 EPISODES = [
     # 1 --------------------------------------------------------------------------------------------------------------------------
     {
-        "id": "mrv-v107", "city": "marineville", "serie": "Qui a pété ?", "partie": 1,
+        "id": "mrv-v107", "refonte": 2, "city": "marineville", "serie": "Qui a pété ?", "partie": 1,
         "saga": {**SAGA, "indice": "Le coupable est à l'image dès la première seconde. Tu l'as vu ?"},
         "titre": "Qui a pété dans l'ascenseur ?", "trame": "panne", "fin": "a_suivre", "mot_gag": "pété",
         "question": "À ton avis, c'est qui ?",
@@ -56,7 +56,7 @@ EPISODES = [
     },
     # 2 --------------------------------------------------------------------------------------------------------------------------
     {
-        "id": "mrv-v108", "city": "marineville", "serie": "Qui a pété ?", "partie": 2, "saga": {**SAGA}, "rival": "macronville",
+        "id": "mrv-v108", "refonte": 2, "city": "marineville", "serie": "Qui a pété ?", "partie": 2, "saga": {**SAGA}, "rival": "macronville",
         "titre": "La caméra a tout entendu", "trame": "enquete", "fin": "a_suivre", "mot_gag": "chaussure",
         "question": "À ton avis, le réparateur se tourne vers qui ?",
         "ouvertures": ["La caméra a tout entendu", "C'est ma chaussure", "Cinq suspects, un bruit"],
@@ -100,7 +100,7 @@ EPISODES = [
     },
     # 3 --------------------------------------------------------------------------------------------------------------------------
     {
-        "id": "mrv-v109", "city": "marineville", "serie": "Qui a pété ?", "partie": 3, "saga": {**SAGA},
+        "id": "mrv-v109", "refonte": 2, "city": "marineville", "serie": "Qui a pété ?", "partie": 3, "saga": {**SAGA},
         "titre": "Tout était dans la boîte de Mamie", "trame": "avant_apres", "fin": "question", "mot_gag": "chou",
         "partage": "celui qui accuse les autres", "question": "Et toi, dans l'ascenseur, tu te dénonces… ou tu regardes le comptable ?",
         "ouvertures": ["Tout était dans la boîte de Mamie", "C'était vraiment Bruxelles", "Nouveau nom, même odeur"],
