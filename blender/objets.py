@@ -770,7 +770,7 @@ def o_addition(p, E):
     E.box(pid + "_trait", (2.2, 0.06, 0.04), (0, -0.01, 1.98), enc, r)
     tot = str(p.get("total", "")).upper()[:16]
     if tot:
-        E.text(pid + "_tt", "TOTAL", 0.3, (0, -0.06, 1.68), enc, r)
+        E.text(pid + "_tt", str(p.get("libelle") or "TOTAL").upper()[:12], 0.3, (0, -0.06, 1.68), enc, r)
         E.text(pid + "_to", tot, _tient(tot, 0.6, 2.35), (0, -0.06, 1.2), E.mat("#D7263D", 0.4, 0.6), r)
 
 
@@ -794,6 +794,30 @@ def o_salon(p, E):
     pid, r = E.root(p, "salon")
     noel = p.get("piece", "noel") == "noel"
     y = 3.4
+    if p.get("piece") == "resto":                       # le bistrot : carrelage, lambris, ardoise, lampes
+        E.box(pid + "_sol", (15, 17, 0.2), (0, -4.0, 0.04), E.mat("#EAD9BC", 0.5), r)
+        for i in range(12):
+            for j in range(14):
+                if (i + j) % 2:
+                    E.box(f"{pid}_ca{i}_{j}", (1.2, 1.2, 0.02), (-6.6 + i * 1.2, -11.8 + j * 1.2, 0.142), E.mat("#A8452F", 0.45), r)
+        E.box(pid + "_mur", (17, 0.2, 13.0), (0, y, 6.5), E.mat("#1F6F63", 1.0), r)
+        E.box(pid + "_lam", (15, 0.26, 2.0), (0, y - 0.03, 1.0), E.mat("#7A4A26", 0.5), r)
+        E.box(pid + "_lis", (15, 0.34, 0.14), (0, y - 0.05, 2.05), E.mat("#C9A227", 0.3, metal=0.6), r)
+        for i in range(13):
+            E.box(f"{pid}_ln{i}", (0.05, 0.28, 1.8), (-6.6 + i * 1.1, y - 0.05, 1.0), E.mat("#5A3A22", 0.6), r)
+        x = float(p.get("ardoise", -2.1))
+        E.box(pid + "_ac", (2.5, 0.12, 2.5), (x, y - 0.14, 3.95), E.mat("#C9A06A", 0.5), r, bevel=0.05)
+        E.box(pid + "_ar", (2.2, 0.14, 2.2), (x, y - 0.16, 3.95), E.mat("#22302C", 0.8), r)
+        for i, (t, h, c) in enumerate((("MENU", 0.36, "#FFFDF7"), ("25 €", 0.44, "#FFD166"), ("HOMARD", 0.36, "#FFFDF7"), ("80 €", 0.44, "#FFD166"))):
+            E.text(f"{pid}_at{i}", t, h, (x, y - 0.25, 4.72 - 0.5 * i), E.mat(c, 0.6, 0.7), r)
+        for i, xl in enumerate((-2.6, 0.2, 3.0)):
+            E.cyl(f"{pid}_fi{i}", 0.02, 4.0, (xl, y - 1.5, 8.0), E.mat("#20242E", 0.5), r)
+            E.cyl(f"{pid}_ab{i}", 0.62, 0.46, (xl, y - 1.5, 5.95), E.mat("#EF233C", 0.35), r, r2=0.12, seg=32)
+            E.sphere(f"{pid}_am{i}", 0.2, (xl, y - 1.5, 5.75), E.mat("#FFE3A0", 0.3, 9.0), r)
+        E.box(pid + "_mi", (2.2, 0.08, 1.5), (2.6, y - 0.14, 4.0), E.mat("#C9A227", 0.3, metal=0.8), r, bevel=0.05)
+        E.box(pid + "_mj", (1.95, 0.1, 1.25), (2.6, y - 0.15, 4.0), E.mat("#BFD8DC", 0.1, metal=0.6), r)
+        E.point_light(pid + "_lum", 420, (0, -1.6, 6.4), color="#FFD9A0", radius=0.3, parent=r)
+        return
     E.box(pid + "_sol", (13, 15, 0.2), (0, -3.0, 0.04), E.mat("#9C6B3F" if noel else "#C9B38C", 0.5), r)
     for i in range(12):
         E.box(f"{pid}_lat{i}", (0.03, 15, 0.21), (-6 + i * 1.09, -3.0, 0.04), E.mat("#7A4E2D" if noel else "#A8926B", 0.6), r)
@@ -1417,6 +1441,13 @@ def o_porte(p, E):
     for i, z in enumerate((1.05, 2.8)):
         E.box(f"{pid}_pa{i}", (1.45, 0.06, 1.3), (1.03, -0.08, z), E.mat("#8A2E20", 0.5), g, bevel=0.05)
     E.sphere(pid + "_pn", 0.13, (1.85, -0.16, 1.9), E.mat("#E6B93C", 0.2, metal=0.9), g)
+    if p.get("texte"):                                  # une porte avec un nom (« TOILETTES »), et le verrou : rouge = occupé
+        t = str(p["texte"]).upper()[:10]
+        E.box(pid + "_tb", (1.7, 0.05, 0.46), (1.03, -0.12, 3.1), E.mat("#FFFDF7", 0.4), g, bevel=0.03)
+        E.text(pid + "_tx", t, _tient(t, 0.34, 1.5), (1.03, -0.17, 3.1), E.mat("#1B2A4A", 0.5), g)
+        E.box(pid + "_ve", (0.36, 0.06, 0.2), (1.8, -0.1, 2.25), E.mat("#2ECC71" if p.get("libre") else "#EF233C", 0.3, 3.0), g, bevel=0.03)
+        E.point_light(pid + "_l", 85, (0, -3.0, 3.0), color="#FFE9C4", radius=0.5, parent=r, shadow=False)
+        return
     E.box(pid + "_nu", (0.62, 0.05, 0.42), (1.6, 0.42, 2.9), E.mat("#1649FF", 0.4), r, bevel=0.03)
     E.text(pid + "_nt", "47", 0.3, (1.6, 0.38, 2.9), E.mat("#FFFDF7", 0.4, 1.0), r)
     E.point_light(pid + "_l", 90, (0.5, 0.1, 1.8), color="#FFC45A", radius=0.5, parent=r, shadow=False)
@@ -1683,6 +1714,212 @@ def o_boutons(p, E):
     E.sphere(pid + "_c1", 0.17, (0, 0.05, 1.0), E.mat("#FFD100", 0.3, 1.0), r, scale=(1, 0.5, 1.1))
     E.box(pid + "_c2", (0.42, 0.08, 0.07), (0, 0.04, 0.85), E.mat("#FFD100", 0.3, 1.0), r, bevel=0.02)
     E.point_light(pid + "_l", 130, (0, -2.2, 3.8), color="#FFF3D6", radius=0.5, parent=r, shadow=False)
+
+
+# ------------------------------------------------------------------ le restaurant (feuilleton du 30/12, « Qui a commandé le homard ? »)
+def _vichy(E, pid, r, w, h, loc, plat=True, pas=0.28):
+    """Une nappe à carreaux rouges et blancs, posée à plat (plat) ou qui pend face à la caméra."""
+    x0, y0, z0 = loc
+    e = 0.012
+    blanc, rose, rouge = E.mat("#FFFDF7", 0.8), E.mat("#F2938C", 0.8), E.mat("#D7263D", 0.8)
+
+    def dalle(nom, a, b, u, v, m, k):
+        if plat:
+            E.box(nom, (a, b, e), (x0 + u, y0 + v, z0 + k * 0.004), m, r)
+        else:
+            E.box(nom, (a, e, b), (x0 + u, y0 - k * 0.004, z0 + v), m, r)
+    dalle(pid + "_f", w, h, 0, 0, blanc, 0)
+    us = [(-w / 2 + pas * (i + 0.5)) for i in range(int(w / pas)) if i % 2 == 0]
+    vs = [(-h / 2 + pas * (i + 0.5)) for i in range(int(h / pas)) if i % 2 == 0]
+    for i, u in enumerate(us):
+        dalle(f"{pid}_u{i}", pas, h, u, 0, rose, 1)
+    for j, v in enumerate(vs):
+        dalle(f"{pid}_v{j}", w, pas, 0, v, rose, 2)
+        for i, u in enumerate(us):
+            dalle(f"{pid}_c{i}_{j}", pas, pas, u, v, rouge, 3)
+
+
+def _pince(E, pid, r, loc, k=1.0, rot=(0, 0, 0), sens=1):
+    """Une pince de homard (dressée vers le haut) : le poignet, la paume et deux doigts qui ne se touchent pas."""
+    rouge, clair = E.mat("#E0301E", 0.25), E.mat("#FF7A55", 0.3)
+    g = E.empty(pid, loc, 0, r)
+    g.scale = (k, k, k)
+    g.rotation_euler = tuple(_rad(a) for a in rot)
+    E.cyl(pid + "_po", 0.12, 0.34, (0, 0, 0.12), rouge, g, r2=0.17)
+    E.sphere(pid + "_pa", 0.36, (0, 0, 0.55), rouge, g, scale=(0.95, 0.6, 1.12))
+    E.sphere(pid + "_d1", 0.2, (-sens * 0.17, 0, 1.08), rouge, g, scale=(0.95, 0.75, 2.1), rot=(0, sens * 10, 0))
+    E.sphere(pid + "_d2", 0.15, (sens * 0.25, 0, 0.98), rouge, g, scale=(0.9, 0.75, 2.1), rot=(0, sens * 20, 0))
+    for i in range(4):
+        E.sphere(f"{pid}_t{i}", 0.045, (-sens * 0.01 + sens * 0.02 * i, -0.02, 0.86 + 0.14 * i), clair, g)
+    return g
+
+
+def _homard(E, pid, r, loc, k=1.0, rot=(0, 0, 0)):
+    """Le homard du menu, entier, cuit : la queue en bas, les pinces en l'air."""
+    rouge, fonce = E.mat("#E0301E", 0.25), E.mat("#B81F14", 0.3)
+    g = E.empty(pid, loc, 0, r)
+    g.scale = (k, k, k)
+    g.rotation_euler = tuple(_rad(a) for a in rot)
+    E.sphere(pid + "_ca", 0.52, (0, 0, 1.75), rouge, g, scale=(0.92, 0.66, 1.4))
+    E.sphere(pid + "_cr", 0.12, (0, -0.28, 1.75), fonce, g, scale=(0.3, 0.7, 4.4))
+    for i in range(6):                                  # les anneaux de la queue
+        E.sphere(f"{pid}_an{i}", 0.44 - 0.035 * i, (0, 0, 1.12 - 0.2 * i), rouge if i % 2 else fonce, g, scale=(1, 0.66, 0.5))
+    for i, a in enumerate((-52, -26, 0, 26, 52)):       # l'éventail
+        E.sphere(f"{pid}_ev{i}", 0.2, (0.3 * math.sin(_rad(a)), -0.02 * (i % 2), -0.02 - 0.2 * math.cos(_rad(a))), rouge, g,
+                 scale=(0.75, 0.35, 1.5), rot=(0, a, 0))
+    for s in (-1, 1):
+        E.cyl(f"{pid}_b1{s}", 0.13, 0.75, (s * 0.62, 0, 2.2), rouge, g, rot=(0, s * 52, 0), r2=0.11)
+        E.cyl(f"{pid}_b2{s}", 0.12, 0.5, (s * 0.93, 0, 2.58), rouge, g, rot=(0, s * 8, 0), r2=0.12)
+        _pince(E, f"{pid}_pi{s}", g, (s * 0.96, 0, 2.75), 1.0, (0, -s * 8, 0), -s)
+        E.cyl(f"{pid}_an_{s}", 0.025, 1.7, (s * 0.36, -0.12, 3.1), fonce, g, rot=(0, s * 15, 0), r2=0.012)
+        E.sphere(f"{pid}_o{s}", 0.07, (s * 0.17, -0.2, 2.4), E.mat("#111111", 0.15), g)
+        for i in range(4):
+            E.cyl(f"{pid}_p{s}{i}", 0.045, 0.75, (s * 0.72, 0.02, 1.98 - 0.22 * i), rouge, g, rot=(0, s * (68 + 12 * i), 0), r2=0.03)
+    return g
+
+
+def _feuilles(E, pid, r, R, n, z, graine=3, k=1.0):
+    """De la salade : des feuilles claires, froissées, en couronne, et quelques tomates."""
+    rnd = random.Random(graine)
+    verts, clair = [E.mat(c, 0.75) for c in ("#8FCB4A", "#B4DE74", "#74B53A")], E.mat("#E4F3BE", 0.7)
+    for i in range(n):
+        a = 2 * math.pi * i / n + rnd.uniform(-0.2, 0.2)
+        d = R * rnd.uniform(0.4, 0.95)
+        t = k * rnd.uniform(0.42, 0.56)
+        f = E.empty(f"{pid}_g{i}", (d * math.cos(a), d * math.sin(a), z + rnd.uniform(0.0, 0.22) * k), 0, r)
+        f.rotation_euler = (_rad(rnd.uniform(28, 68)), 0, a + _rad(90 + rnd.uniform(-35, 35)))       # la feuille se dresse, tournée vers dehors
+        E.sphere(f"{pid}_fe{i}", t, (0, 0, 0), verts[i % 3], f, scale=(0.82, 1, 0.13))
+        E.sphere(f"{pid}_ff{i}", t * 0.62, (t * 0.4, t * 0.45, 0.02 * k), verts[(i + 1) % 3], f, scale=(0.9, 0.9, 0.2))
+        E.sphere(f"{pid}_fg{i}", t * 0.62, (-t * 0.4, t * 0.5, -0.02 * k), verts[(i + 1) % 3], f, scale=(0.9, 0.9, 0.2))
+        E.box(f"{pid}_fn{i}", (0.05 * k, t * 1.5, t * 0.3), (0, -0.05 * k, 0), clair, f, bevel=0.01)
+    for i in range(max(2, n // 6)):
+        a = 2 * math.pi * i / max(2, n // 6) + 0.6
+        E.sphere(f"{pid}_to{i}", 0.16 * k, (0.8 * R * math.cos(a), 0.8 * R * math.sin(a), z + 0.36 * k), E.mat("#F2B134", 0.25), r)
+
+
+def _chaise(E, pid, r, x, y, rot, k=1.0):
+    g = E.empty(pid, (x, y, 0), rot, r)
+    g.scale = (k, k, k)
+    bois = E.mat("#5A3A22", 0.5)
+    E.box(pid + "_as", (1.06, 0.95, 0.12), (0, 0.05, 0.7), bois, g, bevel=0.04)
+    for sx in (-0.45, 0.45):
+        for sy in (-0.34, 0.46):
+            E.box(f"{pid}_p{sx}{sy}", (0.1, 0.1, 0.68), (sx, sy, 0.34), bois, g)
+        E.box(f"{pid}_m{sx}", (0.1, 0.1, 1.3), (sx, 0.5, 1.35), bois, g)
+    E.box(pid + "_do", (1.0, 0.08, 0.5), (0, 0.5, 1.75), bois, g, bevel=0.03)
+
+
+def o_tablee(p, E):
+    """La table du restaurant, vue par le bout : nappe à carreaux, assiettes ; « places » [[x, y, rot, plat], …] ; plat = menu, pastis
+    ou salade (la salade du comptable a une pince qui dépasse : c'est l'indice)."""
+    pid, r = E.root(p, "tablee")
+    L, y0, y1, h = 2.5, -1.05, 3.75, 1.36
+    E.box(pid + "_pl", (L, y1 - y0, 0.1), (0, (y0 + y1) / 2, h - 0.06), E.mat("#7A4A26", 0.5), r)
+    _vichy(E, pid + "_na", r, L + 0.06, y1 - y0 + 0.06, (0, (y0 + y1) / 2, h))
+    _vichy(E, pid + "_nd", r, L + 0.06, 0.56, (0, y0 - 0.04, h - 0.28), plat=False)
+    for sx in (-1, 1):
+        E.box(f"{pid}_nc{sx}", (0.02, y1 - y0, 0.4), (sx * (L / 2 + 0.03), (y0 + y1) / 2, h - 0.2), E.mat("#F2938C", 0.8), r)
+        for y in (y0 + 0.3, y1 - 0.3):
+            E.box(f"{pid}_pi{sx}{y}", (0.16, 0.16, h - 0.1), (sx * (L / 2 - 0.2), y, (h - 0.1) / 2), E.mat("#5A3A22", 0.5), r)
+    blanc, z = E.mat("#FFFDF7", 0.2), h + 0.03
+    for i, (x, y, rot, plat) in enumerate(p.get("places") or []):
+        _chaise(E, f"{pid}_ch{i}", r, x, y + 0.02, rot)
+        bout = y > 3.9
+        px, py = (x, y1 - 0.42) if bout else (math.copysign(0.8, x), y - 0.32)
+        a = E.empty(f"{pid}_a{i}", (px, py, z), 0, r)
+        if plat == "salade":
+            E.cyl(f"{pid}_bol{i}", 0.34, 0.24, (0, 0, 0.12), blanc, a, r2=0.47)
+            _feuilles(E, f"{pid}_sa{i}", a, 0.4, 11, 0.27, 5, 0.52)
+            _pince(E, f"{pid}_pc{i}", a, (-0.2, -0.06, 0.2), 0.42, (6, -20, 0), 1)
+            E.cyl(f"{pid}_an{i}", 0.014, 0.75, (0.12, 0.02, 0.58), E.mat("#B81F14", 0.3), a, rot=(0, 24, 0), r2=0.008)
+            E.cyl(f"{pid}_ma{i}", 0.13, 0.12, (0.02, 0.66, 0.06), blanc, a, r2=0.16)           # la mayonnaise, à côté
+            E.sphere(f"{pid}_my{i}", 0.13, (0.02, 0.66, 0.12), E.mat("#FFE28A", 0.4), a, scale=(1, 1, 0.5))
+            continue
+        E.cyl(f"{pid}_as{i}", 0.34, 0.04, (0, 0, 0.02), blanc, a, r2=0.4)
+        if i % 2 == 0:                                  # steak et frites, entamés
+            E.sphere(f"{pid}_st{i}", 0.19, (-0.09, 0.02, 0.08), E.mat("#7A3B1E", 0.4), a, scale=(1.05, 0.75, 0.4))
+            for j in range(6):
+                E.box(f"{pid}_fr{i}{j}", (0.05, 0.26, 0.05), (0.1 + 0.035 * (j % 3), -0.08 + 0.06 * j, 0.07 + 0.045 * (j // 3)),
+                      E.mat("#F6C445", 0.5), a, rot=(0, 0, 30 * j))
+        else:                                           # assiette finie : une serviette, un os
+            E.box(f"{pid}_se{i}", (0.24, 0.18, 0.07), (0.05, 0.03, 0.08), E.mat("#FFFFFF", 0.8), a, rot=(0, 12, 25))
+            E.box(f"{pid}_sa{i}", (0.2, 0.07, 0.05), (-0.13, -0.1, 0.06), E.mat("#B5651D", 0.4), a, rot=(0, 0, -30))
+        if plat == "pastis":                            # quatre verres vides devant Tonton
+            for j in range(4):
+                E.cyl(f"{pid}_ps{i}{j}", 0.075, 0.24, ((-0.3 + 0.2 * j) if not bout else -0.3 + 0.2 * j, 0.62 + 0.1 * (j % 2), 0.12),
+                      E.mat("#F7E99B", 0.15, alpha=0.75), a, r2=0.095, seg=20)
+        else:
+            E.cyl(f"{pid}_ve{i}", 0.07, 0.24, (0.02 if not bout else 0.4, 0.55 if not bout else 0.0, 0.12), E.mat("#CFE9FF", 0.1, alpha=0.5), a, r2=0.1, seg=20)
+    if p.get("pain", True):
+        b = E.empty(pid + "_pb", (0.0, 2.75, z), 0, r)
+        E.cyl(pid + "_pc", 0.26, 0.16, (0, 0, 0.08), E.mat("#A8743A", 0.7), b, r2=0.34)
+        for j in range(5):
+            E.sphere(f"{pid}_pp{j}", 0.13, (0.17 * math.cos(j * 1.26), 0.17 * math.sin(j * 1.26), 0.22), E.mat("#D99A4E", 0.6), b, scale=(1.2, 0.8, 0.7))
+
+
+def o_ticket(p, E):
+    """La note, longue comme la table : elle glisse entre les assiettes et pend au bout, le total face à nous."""
+    pid, r = E.root(p, "ticket")
+    pap, enc = E.mat("#FFFDF7", 0.7, 0.25), E.mat("#111827", 0.6)
+    y0, z, W = -1.12, 1.44, 0.82
+    E.box(pid + "_a", (W, 3.2, 0.016), (0, y0 + 1.6, z), pap, r)
+    E.box(pid + "_b", (W, 0.016, 1.12), (0, y0, z - 0.55), pap, r)
+    for i in range(5):
+        E.prism(f"{pid}_d{i}", W / 5, 0.09, 0.016, (-W / 2 + W / 10 + i * W / 5, y0, z - 1.2), pap, r)
+    for i, t in enumerate(("1 HOMARD", "6 CAFÉS", "4 PASTIS", "5 MENUS")):
+        E.text(f"{pid}_l{i}", t, _tient(t, 0.16, W - 0.12), (0, y0 + 0.34 + i * 0.42, z + 0.02), enc, r, rot=(0, 0, 0))
+    E.text(pid + "_tt", "TOTAL", 0.15, (0, y0 - 0.02, z - 0.3), enc, r)
+    t = str(p.get("total") or "240 €")[:7]
+    E.text(pid + "_to", t, _tient(t, 0.32, W - 0.1), (0, y0 - 0.02, z - 0.68), E.mat("#D7263D", 0.4, 0.6), r)
+
+
+def o_homard(p, E):
+    """Le homard à 80 € sur son plateau, en géant. « saladier » : le saladier seul (le homard est posé à part, il surgit) ; « seul » : le homard
+    seul ; « piste » : sous la table, la pince et la traînée de mayonnaise ; « chaise » : elle s'arrête à des chaussures."""
+    pid, r = E.root(p, "homard")
+    if p.get("seul"):
+        _homard(E, pid + "_h", r, (0, 0.25, 1.05), 1.02)
+        return
+    if p.get("piste"):
+        _vichy(E, pid + "_na", r, 9.0, 3.4, (0, 0.6, 4.55), plat=False, pas=0.42)
+        E.box(pid + "_no", (9.0, 3.0, 0.08), (0, 2.1, 2.98), E.mat("#5A3A22", 0.6), r)
+        for x in (-3.6, 3.6):
+            E.box(f"{pid}_pt{x}", (0.34, 0.34, 3.0), (x, 1.0, 1.5), E.mat("#5A3A22", 0.5), r)
+        jambes = [(1.25, "#3B3F46", "#1F1F24")] if p.get("chaise") else [(-1.9, "#2B2B33", "#1F1F24"), (1.7, "#5B6068", "#1F1F24")]
+        for i, (x, c, sh) in enumerate(jambes):
+            for s in (-0.42, 0.42):
+                E.box(f"{pid}_ja{i}{s}", (0.78, 0.78, 2.7), (x + s * 1.02, 2.0, 1.65), E.mat(c, 0.5), r, bevel=0.03)
+                E.box(f"{pid}_so{i}{s}", (0.8, 1.15, 0.4), (x + s * 1.02, 1.8, 0.34), E.mat(sh, 0.25), r, bevel=0.07)
+        may, rnd = E.mat("#FFC928", 0.3, 0.25), random.Random(8)
+        fin = (1.25, 1.0) if p.get("chaise") else (4.6, 0.9)
+        n = 30
+        for i in range(n):                              # la traînée, de la pince jusqu'à la chaise
+            t = i / (n - 1)
+            x = -1.0 + (fin[0] + 1.0) * t
+            y = -1.5 + (fin[1] + 1.5) * t + 0.45 * math.sin(t * 7)
+            R = rnd.uniform(0.2, 0.36)
+            E.sphere(f"{pid}_m{i}", R, (x + rnd.uniform(-0.07, 0.07), y, 0.16), may, r, scale=(1.25, 1, 0.3))
+        _pince(E, pid + "_pi", r, (-1.75, -1.35, 0.42), 1.35, (-62, 0, -38), 1)
+        E.point_light(pid + "_l", 130, (0, -3.4, 1.7), color="#FFF0D2", radius=0.6, parent=r, shadow=False)
+        return
+    E.cyl(pid + "_so", 1.5, 1.0, (0, 0.2, 0.5), E.mat("#1B2A4A", 0.4), r, seg=48)
+    if p.get("saladier"):
+        E.cyl(pid + "_sa", 1.35, 0.95, (0, 0.2, 1.48), E.mat("#FFFDF7", 0.2), r, seg=64, r2=2.0)
+        E.torus(pid + "_sb", 1.98, 0.07, (0, 0.2, 1.95), E.mat("#1649FF", 0.35), r, ring=8, seg=64)
+        g = E.empty(pid + "_sg", (0, 0.2, 0), 0, r)
+        _feuilles(E, pid + "_f", g, 1.95, 30, 2.02, 6, 1.35)
+        return
+    E.cyl(pid + "_sp", 2.15, 0.12, (0, 0.2, 1.05), E.mat("#C9D1DB", 0.2, metal=0.9), r, seg=64)
+    E.torus(pid + "_sb", 2.13, 0.06, (0, 0.2, 1.1), E.mat("#F2B134", 0.35), r, ring=8, seg=64)
+    _homard(E, pid + "_h", r, (0, 0.1, 1.42), 0.96, (-16, 0, 0))
+    g = E.empty(pid + "_g", (0, 0.2, 0), 0, r)
+    _feuilles(E, pid + "_f", g, 1.75, 14, 1.2, 9, 0.9)
+    for i, (x, y) in enumerate(((-1.35, -0.95), (1.35, -0.95))):
+        E.cyl(f"{pid}_ci{i}", 0.34, 0.2, (x, y, 1.24), E.mat("#FFD93B", 0.4), r, rot=(28, 0, 0))
+        E.cyl(f"{pid}_cj{i}", 0.27, 0.21, (x, y - 0.01, 1.25), E.mat("#FFF3A8", 0.4), r, rot=(28, 0, 0))
+    E.box(pid + "_pe", (1.7, 0.08, 0.72), (0, -1.72, 0.62), E.mat("#111827", 0.4), r, bevel=0.04)
+    E.text(pid + "_pt", "80 €", 0.5, (0, -1.77, 0.62), E.mat("#FFD100", 0.4, 1.4), r)
+    E.point_light(pid + "_l", 190, (0, -2.4, 4.6), color="#FFF3D6", radius=0.5, parent=r, shadow=False)
 
 
 OBJETS = {k[2:]: v for k, v in globals().items() if k.startswith("o_")}

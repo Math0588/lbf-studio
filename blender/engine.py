@@ -1977,7 +1977,9 @@ def seul_plan(seuls, starts):
             if o is None:
                 continue
             fc = next((c for c in _fcurves(o) if c.data_path == "hide_render"), None)
-            v0 = bool(fc.evaluate(f0) > 0.5) if fc else False
+            # sans clé : l'état de construction (les visages en réserve d'un personnage qui ne parle pas restent cachés ; avant le 30/12,
+            # ils s'affichaient tous l'un sur l'autre : double paire de sourcils, bouche toujours ouverte)
+            v0 = bool(fc.evaluate(f0) > 0.5) if fc else bool(o.hide_render)
             if fc:
                 for kp in fc.keyframe_points:
                     if kp.co[0] < f0 or kp.co[0] >= f1:

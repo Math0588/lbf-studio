@@ -8,7 +8,7 @@ Contrôle : `python -m tools.ecrire_histoire <lot>` puis `--write`. Lots nommés
 ## Le feuilleton du jour (demande du propriétaire, 28/12 : « à partir de maintenant des partie 1, partie 2 »)
 **Un lot = UNE histoire en 3 parties**, publiées le même jour à midi, 18 h et 21 h. Une seule énigme de la vie de tous les jours
 (« Qui a la télécommande ? », « Qui a mangé la dernière part ? »), dans une ville ou qui passe d'une ville à l'autre.
-Déjà faites : la dernière part, la télécommande, l'ascenseur (« Qui a pété ? »).
+Déjà faites : la dernière part, la télécommande, l'ascenseur (« Qui a pété ? »), l'addition (« Qui a pris le homard ? »).
 - **Partie 1** : l'énigme en une phrase, ça s'emballe, puis on coupe juste quand on allait savoir. **La solution est déjà à l'image**, sans
   que la voix en parle (la part rétrécit d'un plan à l'autre ; le maire est le seul assis). Elle doit vraiment y être : des gens vérifieront.
 - **Partie 2** : la 1re phrase redit l'énigme (on peut arriver ici sans avoir vu la 1). Une fausse piste, un aveu, un nouveau suspect. Coupe au
@@ -63,7 +63,7 @@ Modèles : `content/scripts/claude/histoire_2026-12-22.py` et `histoire_2026-12-
 - La **1re réplique a toujours un `effet`**, différent de l'épisode d'avant : `tombe` (l'objet s'écrase au sol),
   `pluie:cartes|bulletins|billets|papiers`, `envol` (l'objet s'envole), `geant` (le maire géant, seulement avec `maire` ou `rival`), `course` (la foule traverse),
   `confettis`. L'effet montre l'idée de l'épisode, il n'est jamais gratuit.
-- `decor` de l'épisode : `noel` (salon, sapin) ou `mairie` (salle, drapeaux) ; rien = la rue. Par réplique : `decor=""`.
+- `decor` de l'épisode : `noel` (salon, sapin) ou `mairie` (salle, drapeaux) ; `resto` (bistrot) ; rien = la rue. Par réplique : `decor=""`.
 - `qui` : papa (pull vert), maman, mamie, papi, petit_fils, tonton, gendre, tante, boulanger, facteur, agent, comptable, eleve, touriste, breton.
 - `geste` : ce que fait le personnage (point, shrug, arms_up, wave, lean, bow, cross_arms, cheer, shake, panic…).
   `entre="gauche|droite"` : il arrive en marchant. `seul=True` : personne derrière (sur un objet : aucun voisin, ou seulement `qui=`). `vide=True` : tribune sans maire.
@@ -127,6 +127,11 @@ aérien, plutôt la fin) · `objet:<nom>` · `lieu:<nom>`.
   `visages`, `gestes`, `etage`, `nuage` 0-3, `serre`), `objet:ascenseur` (`texte` ≤ 5, `panne` ≤ 18, `ouvert`, `dedans`), `objet:boutons` (`allume`),
   `objet:boite` (`ouvert`, `etiquette` 2 × 16), `objet:chou` (`drapeau`, `jardin` + `texte` ≤ 16), `decor="ascenseur"` pour `perso`, `qui="reparateur"`,
   `effet="secousse"` (tout s'arrête d'un coup, l'image tremble).
+- Restaurant (30/12) : `lieu:restaurant` (table de six vue par le bout ; params `assis` [6 habitants : 2 devant, 2 au milieu, 2 au bout], `focus`, `visages`,
+  `gestes`, `serre`, `serveur: True` (debout derrière la chaise de papa), `vide` (la chaise vide de…), `sans_pain`, `assiette: True` = gros plan sur la salade
+  du comptable et sa pince), `objet:homard` (`saladier: True` = il est dans la salade ; `piste: True` = la pince et la mayonnaise sous la table, `chaise: True` =
+  elle s'arrête à des chaussures), `objet:porte` avec `texte` ≤ 10 (« TOILETTES », verrou rouge ; `angle: 0` = fermée), `addition` avec `libelle` à la place de
+  TOTAL, `decor="resto"`, `qui="serveur"`, `effet="glisse"` (la note file sur la table, seulement `lieu:restaurant`), `effet="surgit"` (le homard sort du saladier).
 - `question` : une question au public, posée par la dernière réplique (« Et toi, tu … ? »).
 - Humour : précis (chiffres, objets, heures), mot drôle en dernier ; vise le politicien dans son rôle public.
 - Pas d'animaux. Pas de prénom de héros.

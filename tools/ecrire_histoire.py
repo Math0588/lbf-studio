@@ -44,7 +44,8 @@ PLACE = {"calendrier": {"mois": 12, "annee": 12}, "cartons": {"texte": 14}, "pla
          "addition": {"titre": 18, "lignes": 20, "total": 16}, "rond_point": {"texte": 14},
          "jeu": {"texte": 14}, "papier_toilette": {"lignes": 12, "prix": 9},
          "part": {"texte": 14}, "tele": {"texte": 32, "chaine": 3},
-         "boite": {"etiquette": 16}, "chou": {"texte": 16}, "ascenseur": {"texte": 5, "panne": 18}}
+         "boite": {"etiquette": 16}, "chou": {"texte": 16}, "ascenseur": {"texte": 5, "panne": 18},
+         "porte": {"texte": 10}}
 
 
 def trop_long(image: str, params: dict, ecran: str | None = None) -> list[str]:
@@ -143,6 +144,8 @@ def build(e: dict, banque: list[dict]) -> tuple[dict, list, list]:
                 err.append(f"réplique {i + 1} : {k} inconnu « {sc[k]} » ({', '.join(sorted(connus))})")
         if sc.get("effet") == "geant" and ln["image"] not in ("maire", "rival"):
             err.append(f"réplique {i + 1} : l'effet « geant » grandit le maire, il ne se voit que sur l'image « maire » ou « rival »")
+        if sc.get("effet") == "glisse" and ln["image"] != "lieu:restaurant" or sc.get("effet") == "surgit" and ln["image"] != "objet:homard":
+            err.append(f"réplique {i + 1} : « glisse » ne marche que sur lieu:restaurant, « surgit » que sur objet:homard (saladier)")
         if sc.get("qui") and sc["qui"] != "maire" and sc["qui"] not in histoire.QUI:
             err.append(f"réplique {i + 1} : personnage inconnu « {sc['qui']} » ({', '.join(sorted(histoire.QUI))})")
         if ln.get("visage") and ln["visage"] not in planner_v2.VISAGES:
