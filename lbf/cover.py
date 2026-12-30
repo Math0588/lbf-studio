@@ -7,6 +7,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 from . import config
+from .subtitles import deux_lignes
 
 BLUE, WHITE, RED, INK = (22, 73, 255), (255, 253, 247), (239, 35, 60), (17, 24, 39)
 BLACK, YELLOW = (12, 12, 14), (255, 214, 0)
@@ -32,8 +33,7 @@ def make_cover(still: Path, title: str, kicker: str, out: Path, variant: int = 0
     words = title.upper().split()
     # deux lignes équilibrées au plus
     if len(words) >= 3:
-        cut = (len(words) + 1) // 2
-        lines = [" ".join(words[:cut]), " ".join(words[cut:])]
+        lines = deux_lignes(" ".join(words))
     else:
         lines = [" ".join(words)]
     fonts = [_fit(d, ln, "Anton-Regular.ttf", 880, 170) for ln in lines]

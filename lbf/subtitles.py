@@ -27,6 +27,26 @@ def text_width(s: str) -> int:
     return int(_font().getlength(s))
 
 
+def mots_titre(texte: str) -> list[str]:
+    """Mots d'un titre, guillemets et ponctuation haute collés à leur mot (jamais de « seul en fin de ligne)."""
+    out: list[str] = []
+    for w in texte.split():
+        if out and (w in {"»", "?", "!", ":", ";", "…", "?!"} or out[-1].endswith("«")):
+            out[-1] += " " + w
+        else:
+            out.append(w)
+    return out
+
+
+def deux_lignes(texte: str) -> list[str]:
+    """Titre coupé en deux lignes de longueurs voisines."""
+    ws = mots_titre(texte)
+    if len(ws) < 2:
+        return [" ".join(ws)]
+    cut = min(range(1, len(ws)), key=lambda i: abs(len(" ".join(ws[:i])) - len(" ".join(ws[i:]))))
+    return [" ".join(ws[:cut]), " ".join(ws[cut:])]
+
+
 def _wrap_lines(words: list[str]) -> list[str]:
     lines, cur = [], ""
     for w in words:

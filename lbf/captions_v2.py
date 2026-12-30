@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from .subtitles import FONT_NAME, H, W, _fmt, text_width
+from .subtitles import FONT_NAME, H, W, _fmt, deux_lignes, text_width
 
 SHORT = {"le", "la", "les", "l'", "un", "une", "de", "du", "des", "d'", "à", "au", "aux", "et", "en", "ne", "n'",
          "se", "ce", "ça", "on", "il", "y", "a", "je", "tu", "j'", "qu'", "c'", "s'", "t'", "m'", "est", "pas", "sa",
@@ -259,11 +259,9 @@ def build(ep: dict, timeline: dict, out_path: Path) -> dict:
             ev.append((6, "EndSub", a + 0.1, e, "{\\an5\\pos(540,%d)\\fad(120,0)}" % y_sub + ec["sub"]))
     ho = ep.get("hook_overlay")
     if ho and ho.get("net"):   # format histoire : grandes lettres contourées, sans cartouche (l'image reste visible)
-        ws = ho["text"].upper().split()
-        lignes = [" ".join(ws)]
-        if len(lignes[0]) > 12 and len(ws) > 1:
-            cut = min(range(1, len(ws)), key=lambda i: abs(len(" ".join(ws[:i])) - len(" ".join(ws[i:]))))
-            lignes = [" ".join(ws[:cut]), " ".join(ws[cut:])]
+        lignes = [" ".join(ho["text"].upper().split())]
+        if len(lignes[0]) > 12:
+            lignes = deux_lignes(lignes[0])
         kh = min(185, int(100 * 940 / max(1, max(text_width(x) for x in lignes) * 72 / 60)))
         pas_l = 72 * kh // 100 + 14
         y0 = 330 - (len(lignes) - 1) * pas_l // 2

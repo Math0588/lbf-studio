@@ -94,7 +94,7 @@ EPISODES = [
     },
     # 3 --------------------------------------------------------------------------------------------------------------------------
     {
-        "id": "bdv-v109", "city": "bardellaville", "serie": "Qui a pris le homard ?", "partie": 3, "saga": {**SAGA}, "decor": "resto",
+        "id": "bdv-v109", "refonte": 2, "city": "bardellaville", "serie": "Qui a pris le homard ?", "partie": 3, "saga": {**SAGA}, "decor": "resto",
         "titre": "Il avait pris « qu'une salade »", "trame": "avant_apres", "fin": "rappel", "mot_gag": "salade",
         "partage": "celui qui a pris qu'une salade", "question": "Et toi, tu divises en six… ou t'as pris qu'une salade ?",
         "ouvertures": ["Il avait pris « qu'une salade »", "Relis l'addition", "Tous pour le partage, jusqu'à l'addition"],

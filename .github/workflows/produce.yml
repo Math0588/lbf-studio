@@ -155,6 +155,8 @@ jobs:
     timeout-minutes: 330
     strategy:
       fail-fast: false
+      # 20 machines au plus pour tout le compte : 3 fabrications × 5 + 2 horloges laissent de la place à la publication
+      max-parallel: 5
       matrix:
         morceau: ${{ fromJSON(needs.preparer.outputs.morceaux) }}
     env:
