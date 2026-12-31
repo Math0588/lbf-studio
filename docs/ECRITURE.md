@@ -8,7 +8,7 @@ Contrôle : `python -m tools.ecrire_histoire <lot>` puis `--write`. Lots nommés
 ## Le feuilleton du jour (demande du propriétaire, 28/12 : « à partir de maintenant des partie 1, partie 2 »)
 **Un lot = UNE histoire en 3 parties**, publiées le même jour à midi, 18 h et 21 h. Une seule énigme de la vie de tous les jours
 (« Qui a la télécommande ? », « Qui a mangé la dernière part ? »), dans une ville ou qui passe d'une ville à l'autre.
-Déjà faites : la dernière part, la télécommande, l'ascenseur (« Qui a pété ? »), l'addition (« Qui a pris le homard ? »).
+Déjà faites : la dernière part, la télécommande, l'ascenseur (« Qui a pété ? »), l'addition (« Qui a pris le homard ? »), le voisin du dessus (« Qui tape au plafond ? »).
 - **Partie 1** : l'énigme en une phrase, ça s'emballe, puis on coupe juste quand on allait savoir. **La solution est déjà à l'image**, sans
   que la voix en parle (la part rétrécit d'un plan à l'autre ; le maire est le seul assis). Elle doit vraiment y être : des gens vérifieront.
 - **Partie 2** : la 1re phrase redit l'énigme (on peut arriver ici sans avoir vu la 1). Une fausse piste, un aveu, un nouveau suspect. Coupe au
@@ -132,6 +132,12 @@ aérien, plutôt la fin) · `objet:<nom>` · `lieu:<nom>`.
   du comptable et sa pince), `objet:homard` (`saladier: True` = il est dans la salade ; `piste: True` = la pince et la mayonnaise sous la table, `chaise: True` =
   elle s'arrête à des chaussures), `objet:porte` avec `texte` ≤ 10 (« TOILETTES », verrou rouge ; `angle: 0` = fermée), `addition` avec `libelle` à la place de
   TOTAL, `decor="resto"`, `qui="serveur"`, `effet="glisse"` (la note file sur la table, seulement `lieu:restaurant`), `effet="surgit"` (le homard sort du saladier).
+- Immeuble (31/12) : `lieu:immeuble` (coupé en deux, la nuit : Mamie au RDC, Tonton au 1er, la tante au 2e, le maire au 3e, tous avec un balai ; params
+  `focus` + `serre`, `visages`, `gestes`, `tape` [qui tape], `chaine: True` = ils tapent l'un après l'autre et la caméra monte, `chez: {"ou": "maire", "qui": [...]}` =
+  tout le monde chez lui, `vide` [appartements éteints], `rideau` (qui a tiré le rideau), `descend: True`, `sans` (étage supprimé), `sans_balai`), `lieu:toit` (`la` [3 ou 5
+  habitants]), `objet:mot` (`lignes` ≤ 3 × 22, `reponses` ≤ 17 petits papiers), `objet:lustre`, `objet:balai` (sous vitrine, `texte` ≤ 14),
+  `objet:porte` avec `rai: True`, `verrou: False`, `nuit: True`, `decor="chambre"` (nuit, pyjama, balai ; `chez` = le papier peint), `decor="toit"`, `decor="hall"`,
+  `effet="toc"` (trois coups au plafond, son et balai calés ; `quand` = moment dans le plan).
 - `question` : une question au public, posée par la dernière réplique (« Et toi, tu … ? »).
 - Humour : précis (chiffres, objets, heures), mot drôle en dernier ; vise le politicien dans son rôle public.
 - Pas d'animaux. Pas de prénom de héros.

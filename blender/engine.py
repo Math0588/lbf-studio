@@ -1226,10 +1226,10 @@ def _personnage(p, parent=None):
     if p.get("hand_up"):
         arms[1][0].rotation_euler.x = math.radians(170)
     if p.get("arms_crossed") or p.get("porte"):
-        for sh, _ in arms:
+        for sh, _ in (arms[1:] if p.get("porte") == "balai" else arms):      # le balai se tient d'une main
             sh.rotation_euler.x = math.radians(-70)
     if p.get("porte"):                           # il porte quelque chose à deux mains (la boîte de Mamie)
-        objets.tenir(E, p["porte"], pid, r)
+        SUB[pid + ".porte"] = objets.tenir(E, p["porte"], pid, r)
     SUB[pid + ".legs"] = legs
     SUB[pid + ".arms"] = [a[0] for a in arms]
     SUB[pid + ".head"] = head
@@ -1996,8 +1996,47 @@ def seul_plan(seuls, starts):
                     kp.interpolation = "CONSTANT"
 
 
+RUE = ("flag", "car", "car_orbit", "lamp", "affiche", "shop", "house", "tree")
+
+
+def sans_rue(noms, plans, starts):
+    """L'immeuble coupé en deux et le toit se filment de loin : rien de la rue ne passe devant l'objectif."""
+    if not plans:
+        return
+    for nom in noms:
+        o = bpy.data.objects.get(nom)
+        if o is None or any(c.data_path == "hide_render" for c in _fcurves(o)):
+            continue
+        v0 = bool(o.hide_render)
+        for sid, (f0, _n) in sorted(starts.items(), key=lambda x: x[1][0]):
+            o.hide_render = v0 or sid in plans
+            o.keyframe_insert("hide_render", frame=max(1, f0))
+        o.hide_render = v0
+
+
+def pose_nuit(events, starts):
+    """Événement « nuit » : pendant ces plans-là seulement, le soleil et le ciel sont presque éteints (clés constantes, plan par plan)."""
+    noirs = {e["shot"] for e in events if e["type"] == "nuit" and e.get("shot") in starts}
+    if not noirs:
+        return
+    fond = bpy.context.scene.world.node_tree.nodes.get("Background").inputs[1]
+    cibles = [(fond, "default_value", 0.26)] + [(bpy.data.lights[n], "energy", k) for n, k in (("sun", 0.05), ("rim", 0.45)) if n in bpy.data.lights]
+    set_interp("CONSTANT")
+    for o, champ, k in cibles:
+        v0 = float(getattr(o, champ))
+        for sid, (f0, _n) in sorted(starts.items(), key=lambda x: x[1][0]):
+            setattr(o, champ, v0 * k if sid in noirs else v0)
+            o.keyframe_insert(champ, frame=max(1, f0))
+        setattr(o, champ, v0)
+        for fc in _fcurves(o if champ == "energy" else bpy.context.scene.world.node_tree):      # d'un coup au changement de plan, jamais en fondu
+            for kf in fc.keyframe_points:
+                kf.interpolation = "CONSTANT"
+    set_interp("BEZIER")
+
+
 def apply_events(events, starts):
     shown = {}
+    pose_nuit(events, starts)
     for ev in sorted(events, key=lambda e: shot_frame(starts, e)):
         f = shot_frame(starts, ev)
         t = ev["type"]
@@ -2051,6 +2090,22 @@ def apply_events(events, starts):
             shown[base] = a
         elif t == "gesture":
             gesture(ev, f, shot_frame(starts, {"shot": ev["shot"], "at": ev.get("until", 0.95)}))
+        elif t == "tape":          # trois coups de balai au plafond : le balai et le bras montent, d'un coup sec
+            b_, bras = SUB.get(f"{ev['target']}.porte"), (SUB.get(f"{ev['target']}.arms") or [None, None])[1]
+            if b_ is not None:
+                set_interp("LINEAR")
+                z0, a0 = b_.location.z, math.radians(-70)
+                pas_ = max(4, int(ev.get("pas", 0.26) * FPS))
+                for j in range(int(ev.get("coups", 3))):
+                    fj = f + j * pas_
+                    for df, k_ in ((-3, 0.0), (0, 1.0), (3, 0.0)):
+                        b_.location.z = z0 + 0.3 * k_
+                        b_.keyframe_insert("location", index=2, frame=max(1, fj + df))
+                        if bras is not None:
+                            bras.rotation_euler.x = a0 - math.radians(17) * k_
+                            bras.keyframe_insert("rotation_euler", index=0, frame=max(1, fj + df))
+                b_.location.z = z0
+                set_interp("BEZIER")
         elif t == "sortie":        # rond-point : une voiture met son clignotant et s'en va
             objets.sortie_rond_point(ev["target"], E, f, shot_frame(starts, {"shot": ev["shot"], "at": ev.get("part", 0.7)}),
                                      shot_frame(starts, {"shot": ev["shot"], "at": ev.get("until", 1.0)}))
@@ -2388,14 +2443,17 @@ def main():
     STYLE["brique"] = job.get("mood", {}).get("style") == "brique"
     E.__dict__.update({k: v for k, v in globals().items() if not k.startswith("__")})
     setup_world(job.get("mood", {}), profile)
+    rue = []                   # voitures, lampadaires, drapeaux de la rue : cachés pendant les plans « sans_rue »
     seuls = []                 # format histoire : décor visible seulement pendant son plan (« seul_plan »)
     for p in job["set"]:
         fn = PROPS.get(p["type"])
         if fn is None:
             raise ValueError(f"Prop inconnu (refusé) : {p['type']}")
-        avant = set(bpy.data.objects.keys()) if p.get("seul_plan") else None
+        avant = set(bpy.data.objects.keys()) if p.get("seul_plan") or p["type"] in RUE else None
         fn(p)
-        if avant is not None:
+        if avant is not None and not p.get("seul_plan"):
+            rue += [n for n in bpy.data.objects.keys() if n not in avant]
+        elif avant is not None:
             seuls.append((p["seul_plan"], [n for n in bpy.data.objects.keys() if n not in avant]))
     if STYLE["brique"]:
         monde.finition(E, job.get("mood", {}).get("ville", ""))
@@ -2406,6 +2464,7 @@ def main():
     fix_swap_initial(job.get("events", []))
     apply_events(job.get("events", []), starts)
     seul_plan(seuls, starts)
+    sans_rue(rue, {e["shot"] for e in job.get("events", []) if e["type"] == "nuit" and e.get("sans_rue")}, starts)
     try:                                       # personnages jamais figés
         for oid, o in list(OBJ.items()):
             if f"{oid}.legs" not in SUB:

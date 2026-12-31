@@ -28,10 +28,11 @@ _SPEC = importlib.util.spec_from_file_location("lbf_objets", Path(__file__).reso
 _OBJ = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(_OBJ)
 OBJETS = set(_OBJ.OBJETS) - {"fait", "salon", "table_noel", "dessous_table", "canape", "cabine", "tablee", "ticket"}
-LIEUX = {"rue", "boulangerie", "guichet", "assemblee", "plateau_tv", "ecole", "chantier", "place", "reveillon", "canape", "ascenseur", "restaurant"}
+LIEUX = {"rue", "boulangerie", "guichet", "assemblee", "plateau_tv", "ecole", "chantier", "place", "reveillon", "canape", "ascenseur", "restaurant", "immeuble", "toit"}
 SIMPLES = {"fait", "perso", "maire", "rival", "foule", "ville"}
-EFFETS = {"tombe", "pluie", "envol", "geant", "course", "confettis", "secousse", "glisse", "surgit"}
-DECORS = {"noel", "mairie", "ascenseur", "resto"}
+EFFETS = {"tombe", "pluie", "envol", "geant", "course", "confettis", "secousse", "glisse", "surgit", "toc"}
+DECORS = {"noel", "mairie", "ascenseur", "resto", "chambre", "toit", "hall"}
+NUIT = {"chambre", "toit"}                            # ces décors se passent la nuit
 GESTES = {"point", "wave", "cheer", "facepalm", "shrug", "jump", "fall", "spin", "bow", "nod", "shake", "clap",
           "arms_up", "cross_arms", "look_l", "look_r", "lean", "panic"}
 
@@ -87,15 +88,15 @@ CADRE = {
     "part": (1.95, 7.6, 2.9, 32), "fourchette": (2.2, 7.8, 2.3, 32), "telecommande": (2.2, 7.4, 2.4, 32), "tele": (2.35, 9.6, 2.6, 31),
     "porte": (2.15, 8.6, 2.7, 31), "endive": (1.75, 7.2, 2.6, 32),
     "boite": (2.1, 7.6, 3.2, 32), "chou": (2.6, 8.4, 2.8, 32), "ascenseur": (2.6, 9.8, 2.7, 30), "boutons": (2.6, 7.6, 2.6, 32),
-    "homard": (2.75, 9.2, 3.3, 32),
+    "homard": (2.75, 9.2, 3.3, 32), "mot": (2.75, 8.4, 2.9, 32), "lustre": (2.35, 9.0, 3.0, 32), "balai": (2.7, 9.0, 3.0, 32),
 }
 FIGURANTS = {"bougies": 2, "panneau_solaire": 2, "valise": 1, "caddie": 1, "horloge": 2, "telephone": 2, "boussole": 2, "ovni": 4, "urne": 1,
              "travaux": 2, "panneaux": 2, "gateau": 2, "dinde": 2, "trophee": 2, "vaisselle": 1, "cartons": 1, "addition": 2, "feu": 2, "bureau": 1, "viennoiserie": 2, "fromage": 2, "galette": 2,
-             "thermostat": 2, "jeu": 2, "papier_toilette": 2, "part": 2, "fourchette": 2, "telecommande": 2, "tele": 2, "porte": 0, "endive": 1, "boite": 2, "chou": 2, "ascenseur": 2, "boutons": 2, "homard": 2}
+             "thermostat": 2, "jeu": 2, "papier_toilette": 2, "part": 2, "fourchette": 2, "telecommande": 2, "tele": 2, "porte": 0, "endive": 1, "boite": 2, "chou": 2, "ascenseur": 2, "boutons": 2, "homard": 2, "mot": 1, "lustre": 2, "balai": 1}
 # objets qui portent un texte : les autres angles restent presque de face (toujours lisible)
 TEXTE = {"tableau", "telephone", "calendrier", "gateau", "dinde", "cartes", "travaux", "trophee", "panneaux",
          "addition", "caddie", "piece", "boussole", "horloge", "plateau_tv", "billets", "bureau", "viennoiserie", "fromage", "galette", "rond_point",
-         "thermostat", "jeu", "papier_toilette", "part", "tele", "telecommande", "boite", "chou", "ascenseur", "boutons", "homard", "porte"}
+         "thermostat", "jeu", "papier_toilette", "part", "tele", "telecommande", "boite", "chou", "ascenseur", "boutons", "homard", "porte", "mot", "balai"}
 REACTION = {"choque": ["panic", "facepalm", "arms_up"], "colere": ["shake", "point", "arms_up"],
             "blase": ["shrug", "facepalm", "nod"], "content": ["cheer", "clap", "wave"], "fier": ["cross_arms", "nod"],
             "fatigue": ["lean", "facepalm"], "neutre": ["look_l", "shrug"], "dort": ["nod"],
@@ -108,6 +109,21 @@ OUVERT = {x: f"parle_{x}" for x in ("colere", "choque", "fatigue", "blase", "con
 def bouche(visage: str) -> str:
     """Le visage « bouche ouverte » qui garde l'émotion du personnage."""
     return OUVERT.get(visage, "parle")
+
+
+def pyjama(q: str, city: str, balai: bool = True, look: dict | None = None) -> dict:
+    """La tenue de nuit d'un habitant (rayée, haut et bas assortis) ; le maire garde son écharpe ; « balai » : il le tient à la main."""
+    from .planner_v2 import MAYORS
+    if q == "maire":
+        d = {c: v for c, v in MAYORS[city].items() if c not in ("faces", "face", "scale", "suit", "tie")}
+        d.setdefault("skin", "#E8B98F")
+    else:
+        d = dict(look or QUI.get(q) or {})
+    if q in ("tonton", "tante", "maire", "papa"):
+        d.update(rayures="#FFFDF7", pants=d.get("shirt", "#2F3A4F"))
+    if balai:
+        d["porte"] = "balai"
+    return d
 
 
 def valide(image: str) -> bool:
@@ -190,7 +206,9 @@ def scene(ctx: dict, sc: dict, k: int, cx: float, cy: float) -> None:
                           "texte": params.get("etage") or "1,5", **({"nuage": params["nuage"]} if params.get("nuage") else {})})
             return
         if dedans:
-            extra.append({"type": "salon", "id": f"{pre}_salon", "at": [cx, cy + 0.6], "piece": decor})
+            extra.append({"type": "salon", "id": f"{pre}_salon", "at": [cx, cy + 0.6], "piece": decor,
+                          **({"chez": params.get("chez") or sc.get("qui"), **({"trou": True} if arg == "lustre" else {})} if decor == "chambre" else {}),
+                          **({"nuit": True} if params.get("nuit") else {})})
             return
         for i in range(n):
             side = -1 if i % 2 else 1
@@ -257,7 +275,7 @@ def scene(ctx: dict, sc: dict, k: int, cx: float, cy: float) -> None:
         if not shots and arg in ("calendrier", "tableau", "telephone"):    # 1er plan : le texte passe sous le titre
             z, d = z + 0.4, d * 1.25
         ecart = {"dinde": 2.7, "gateau": 2.45, "addition": 2.0, "feu": 1.6, "panneaux": 2.3, "horloge": 1.75, "telephone": 1.6, "boussole": 2.0, "bureau": 2.5, "viennoiserie": 2.6, "fromage": 2.6, "galette": 2.9,
-                 "thermostat": 2.4, "jeu": 2.75, "papier_toilette": 2.35, "part": 2.75, "fourchette": 1.9, "telecommande": 1.85, "tele": 3.1, "endive": 2.0, "boite": 2.75, "chou": 2.6, "ascenseur": 2.55, "boutons": 2.35, "homard": 2.9, "porte": 2.0}.get(arg, 1.9)
+                 "thermostat": 2.4, "jeu": 2.75, "papier_toilette": 2.35, "part": 2.75, "fourchette": 1.9, "telecommande": 1.85, "tele": 3.1, "endive": 2.0, "boite": 2.75, "chou": 2.6, "ascenseur": 2.55, "boutons": 2.35, "homard": 2.9, "porte": 2.0, "mot": 3.1, "lustre": 2.5, "balai": 1.9}.get(arg, 1.9)
         if sc.get("seul") and QUI.get(sc.get("qui")):      # un seul personnage à côté de l'objet (qui=, tenue possible)
             lk = dict(QUI[sc["qui"]], **({"tenue": params["tenue"]} if params.get("tenue") else {}))
             if arg == "thermostat":           # de dos, face au mur : on regarde avec lui
@@ -273,8 +291,8 @@ def scene(ctx: dict, sc: dict, k: int, cx: float, cy: float) -> None:
             side = -1 if i % 2 == 0 else 1
             figurant(i, cx + side * (ecart + 0.3 * i), cy + 0.7 + 0.4 * i, rot=-side * 20,
                      faces=[visage or rnd.choice(["choque", "blase", "content"])],
-                     **(QUI[{"ascenseur": ("tonton", "comptable"), "resto": ("maman", "boulanger")}[decor][i % 2]]
-                        if decor in ("ascenseur", "resto") else {}))
+                     **(QUI[{"ascenseur": ("tonton", "comptable"), "resto": ("maman", "boulanger")}.get(decor, ("tonton", "tante"))[i % 2]]
+                        if decor in ("ascenseur", "resto", "chambre", "toit", "hall") else {}))
         if arg == "tele" and params.get("maire"):       # le maire parle DANS la télé (l'écran est creux)
             md = dict(MAYORS[city])
             fm = params.get("visage_maire") or "sourire_pro"
@@ -515,6 +533,65 @@ def scene(ctx: dict, sc: dict, k: int, cx: float, cy: float) -> None:
                 vues = [serre, large] if params.get("focus") else [tous, serre]
             if params.get("assiette"):       # la preuve : la pince, en gros
                 vues = [_vue(cx + 0.95, cy - 0.3, 1.85, -6, 5.0, 3.2, 38, d2=3.7, h2=2.8), serre]
+        elif arg == "immeuble":      # l'immeuble coupé en deux, la nuit (feuilleton du 31/12)
+            hf = _OBJ.HF
+            noms = {"mamie": "RDC", "tonton": "1ER", "tante": "2E", "maire": "3E"}
+            hab = [q for q in ("mamie", "tonton", "tante", "maire") if q != params.get("sans")]
+            chez, absents = params.get("chez") or {}, set(params.get("vide") or [])
+            extra.append({"type": "immeuble", "id": f"{pre}_imm", "at": [cx, cy],
+                          "etages": [{"q": q, "n": noms[q], **({"eteint": True} if q in absents and not chez else {}),
+                                      **({"rideau": True} if q == params.get("rideau") else {})} for q in hab]})
+            tete, mine = {}, {}
+
+            def loge(q, i, x_, y_=-0.25):
+                f_ = (params.get("visages") or {}).get(q) or visage or "blase"
+                extra.append(_char(f"{pre}_{q}", [cx + x_, cy + y_, 0.35 + i * hf], 0, rnd, list(dict.fromkeys([f_, bouche(f_)])),
+                                   **pyjama(q, city, q not in (params.get("sans_balai") or []))))
+                tete[q], mine[q] = (cx + x_, cy + y_, 0.35 + i * hf), f_
+            for i, q in enumerate(hab):
+                if q not in absents and q != params.get("rideau") and q not in (chez.get("qui") or []):
+                    loge(q, i, 0.45)
+            for j, q in enumerate(chez.get("qui") or []):        # tout le monde chez le même
+                loge(q, hab.index(chez["ou"]), (-2.6, 2.35, -1.1)[j], (-0.35, -0.3, 0.5)[j])
+            tapent = [q for q in (params.get("tape") or (["mamie"] if effet == "toc" else [])) if q in tete]
+            enchaine = params.get("chaine")
+            for j, q in enumerate(tapent):
+                events.append({"type": "tape", "target": f"{pre}_{q}", "shot": sid, "at": round(0.03 + (0.24 * j if enchaine else 0.0), 3), "coups": 3, "pas": 0.26})
+                if not enchaine:             # une deuxième série, pour ceux qui n'ont pas regardé
+                    events.append({"type": "tape", "target": f"{pre}_{q}", "shot": sid, "at": 0.55, "coups": 3, "pas": 0.26})
+            for q in tete:
+                if q not in tapent:
+                    joue(q, (params.get("gestes") or {}).get(q) or rnd.choice(["look_l", "look_r", "nod"]), at=round(rnd.uniform(0.1, 0.3), 2), until=0.95)
+            foc = params.get("focus") if params.get("focus") in tete else None
+            haut_ = 0.35 + len(hab) * hf
+            large = _vue(cx, cy, haut_ / 2 - 0.75, 0, 21.4, haut_ / 2 + 0.2, 30, d2=20.0)      # le rez-de-chaussée reste au-dessus de la légende d'Instagram
+            bas, faite = _vue(cx, cy, 3.4, -5, 11.0, 4.2, 30, az2=4, d2=10.2), _vue(cx, cy, haut_ - 3.4, 6, 11.4, haut_ - 1.6, 30, az2=-3, d2=10.4)
+            vues = [large, faite, bas]
+            if foc:
+                fx_, fy_, z_ = tete[foc]
+                if sc.get("bulle") and foc != "maire":
+                    parle(foc, mine[foc], at=0.08)
+                serre = _vue(fx_, fy_, z_ + 1.95, -8, 7.6, z_ + 2.5, 35, az2=3, d2=6.4)
+                vues = [serre, large] if params.get("serre") else [large, serre]
+            if enchaine:                     # la caméra monte avec le bruit, étage par étage
+                vues = [_vue(cx, cy, 2.7, -4, 11.2, 3.2, 30, az2=3, d2=11.2, h2=haut_ - 2.6, z2=haut_ - 3.0)]
+            if params.get("descend"):        # on redescend : vide, vide, vide… et une lumière en bas
+                vues = [_vue(cx, cy, haut_ - 2.6, 4, 11.0, haut_ - 2.0, 30, az2=-3, d2=10.2, h2=3.4, z2=2.9)]
+        elif arg == "toit":          # tout l'immeuble sur le toit
+            extra.append({"type": "salon", "id": f"{pre}_salon", "at": [cx, cy + 1.6], "piece": "toit"})
+            la = list(params.get("la") or ["tonton", "maire", "tante"])[:5]
+            pl = {3: ((-1.25, 0.1), (0.05, 0.8), (1.3, 0.0)), 5: ((-1.85, 0.7), (-0.95, -0.35), (0.05, 1.0), (1.0, -0.3), (1.9, 0.75))}.get(len(la)) \
+                or tuple((-1.3 + 1.3 * i, 0.4 * (i % 2)) for i in range(len(la)))
+            for i, q in enumerate(la):
+                f_ = (params.get("visages") or {}).get(q) or visage or "blase"
+                extra.append(_char(f"{pre}_{q}", [cx + pl[i][0], cy + pl[i][1], 0.14], (12, 5, 0, -5, -12)[i] if len(la) == 5 else (12, 0, -12)[i % 3], rnd,
+                                   list(dict.fromkeys([f_, bouche(f_)])), **pyjama(q, city, q in ("tonton", "tante", "maire"))))
+                joue(q, (params.get("gestes") or {}).get(q) or rnd.choice(["look_l", "look_r", "nod"]), at=round(rnd.uniform(0.08, 0.3), 2), until=0.95)
+                if i % 2 == 0 and q != "maire":
+                    parle(q, f_, at=round(0.1 + 0.1 * i, 2))
+            p1, p2 = (pl[1], pl[3]) if len(la) == 5 else (pl[0], pl[-1])       # à cinq, ce sont ceux de devant qu'on voit de près
+            vues = [_vue(cx, cy + 0.3, 2.35, -7, 9.4, 2.4, 31, az2=5, d2=8.2), _vue(cx + p1[0], cy + p1[1], _tete(4.9, 36, 0.2), 12, 4.9, 2.7, 36, az2=5, d2=4.2),
+                    _vue(cx + p2[0], cy + p2[1], _tete(4.9, 36, 0.2), -13, 4.9, 2.6, 36, az2=-6, d2=4.2)]
         else:                       # rue / place : la ville habitée
             extra.append({"type": "crowd", "id": f"{pre}_foule", "at": [cx, cy + 0.6], "count": 14, "cols": 5,
                           "dx": 1.7, "dy": 2.0, "rot": 0, "faces": [visage or rnd.choice(["blase", "content"])],
@@ -597,6 +674,8 @@ def scene(ctx: dict, sc: dict, k: int, cx: float, cy: float) -> None:
         f_ = visage or "choque"
         if params.get("tenue"):
             look["tenue"] = params["tenue"]
+        if decor in NUIT:                      # la nuit, tout le monde est en pyjama ; ceux de l'immeuble ont leur balai
+            look = pyjama(q, city, bool(params.get("balai", q in ("mamie", "tonton", "tante"))), look)
         if params.get("boite"):                # Mamie et sa boîte, à deux mains
             look["porte"] = "boite"
         if params.get("holo"):                 # c'est son hologramme (bleu, translucide)
@@ -624,6 +703,12 @@ def scene(ctx: dict, sc: dict, k: int, cx: float, cy: float) -> None:
             for i, x in enumerate(autres):
                 figurant(i, cx + (1.45, -1.5)[i], cy + (1.35, 1.7)[i], rot=(-10, 14)[i], faces=["blase" if x == "mamie" else (visage or "blase")],
                          geste="nod" if x == "mamie" else None, **{**QUI[x], **({"porte": "boite"} if x == "mamie" else {})})
+        elif decor == "chambre":             # il est chez lui, il est tout seul
+            pass
+        elif decor == "toit" and not sc.get("seul"):         # derrière : les voisins, avec leur balai
+            autres = [x for x in ("tonton", "tante", "maman") if x != q][:2]
+            for i, x in enumerate(autres):
+                figurant(i, cx + (-1.75, 1.85)[i], cy + (2.2, 2.0)[i], rot=(22, -24)[i], faces=[visage or "blase"], geste="nod", **pyjama(x, city, x != "maman"))
         elif decor == "resto" and not sc.get("seul"):        # derrière : la même tablée, d'un plan à l'autre
             autres = [x for x in ("maman", "gendre", "tonton", "boulanger") if x != q][:2]
             for i, x in enumerate(autres):
@@ -643,6 +728,16 @@ def scene(ctx: dict, sc: dict, k: int, cx: float, cy: float) -> None:
                     _portrait(cx - 1.05, cy, -14, 4.2, 38, haut=0.18, ech=ech, az2=-8)]
     # ------------------------------------------------------------------ effets (énormes, sans explosion)
     premiere = not shots
+    if effet == "toc":              # trois coups au plafond : l'image tressaute, le son est calé sur les coups
+        if kind == "perso" and any(e["type"] == "char" and e.get("porte") == "balai" and e["id"] == f"{pre}_hero" for e in extra[n_avant:]):
+            for at_ in (0.03, 0.55):
+                events.append({"type": "tape", "target": f"{pre}_hero", "shot": sid, "at": at_, "coups": 3, "pas": 0.26})
+        elif image != "lieu:immeuble":
+            events.append({"type": "toc", "shot": sid, "at": float(params.get("quand", 0.05)), "coups": 3, "pas": 0.26})
+        for v in vues[:1]:
+            v["shake"] = 0.7
+    if (decor in NUIT or params.get("nuit")) and kind in ("perso", "objet") or image in ("lieu:immeuble", "lieu:toit"):
+        events.append({"type": "nuit", "shot": sid, "at": 0.0, **({"sans_rue": True} if kind == "lieu" else {})})
     if effet == "secousse":         # tout s'arrête d'un coup sec
         for v in vues[:1]:
             v["shake"] = 1.8
@@ -692,7 +787,7 @@ def scene(ctx: dict, sc: dict, k: int, cx: float, cy: float) -> None:
     shot = {"id": sid, "narration_ids": list(sc.get("narration_ids") or []), "keys": vues[0]["keys"],
             "lens": vues[0]["lens"], "lead_in": 0.08 if shots else 0.05, "tail": 0.12, "dof": dof, "fstop": 2.8,
             "comic_action": sc.get("comic_action", ""), "effet": effet or None,
-            "cadre_voulu": kind in ("fait", "objet") or bool(dedans), "image": kind}   # remplit l'image exprès
+            "cadre_voulu": kind in ("fait", "objet") or bool(dedans) or image in ("lieu:immeuble", "lieu:toit"), "image": kind}   # remplit l'image exprès
     if n > 1 or vues[0].get("shake"):
         shot["plans"] = [{"a": round(i / n, 4), "b": round((i + 1) / n, 4), **v} for i, v in enumerate(vues)]
     shots.append(shot)

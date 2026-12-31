@@ -459,6 +459,13 @@ def foley(kind: str, rng, bab: np.ndarray | None = None) -> np.ndarray:
         tt = _t(0.12)
         return (_bruit(len(tt), 800, 7000, int(rng.integers(1e6))) * np.exp(-tt * 60) * 0.7 +
                 np.sin(2 * np.pi * 1100 * tt) * np.exp(-tt * 50) * 0.3).astype(np.float32)
+    if kind == "toc":                           # un manche à balai contre un plafond : bois sec + le plancher qui résonne
+        tt = _t(0.42)
+        bois = (np.sin(2 * np.pi * 410 * tt) * np.exp(-tt * 42) + 0.55 * np.sin(2 * np.pi * 905 * tt) * np.exp(-tt * 70)
+                + 0.3 * np.sin(2 * np.pi * 1730 * tt) * np.exp(-tt * 120))
+        plancher = np.sin(2 * np.pi * (96 - 22 * np.minimum(1, tt / 0.15)) * tt) * np.exp(-tt * 13)
+        clac = _bruit(len(tt), 1200, 6500, int(rng.integers(1e6))) * np.exp(-tt * 190)
+        return ((bois * 0.6 + plancher * 0.75 + clac * 0.45) * 0.85).astype(np.float32)
     if kind in ("tic", "tac"):                  # relais de clignotant
         tt = _t(0.06)
         f = 2100 if kind == "tic" else 1500

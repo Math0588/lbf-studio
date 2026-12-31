@@ -1049,6 +1049,9 @@ def bruitages(ep: dict, tl: dict) -> list:
         elif ev.get("type") == "move":
             if not ev.get("muet"):
                 out.append([round(t0, 3), "envol"])
+        elif ev.get("type") in ("tape", "toc"):       # le balai au plafond : un « toc » par coup, calé sur l'image
+            for j in range(int(ev.get("coups", 3))):
+                out.append([round(t0 + j * float(ev.get("pas", 0.26)), 3), "toc"])
         elif ev.get("type") == "sortie":       # clignotant : tic… tac… (10 images chacun), puis la voiture démarre
             fin = _t(dict(ev, at=ev.get("until", 1.0)), starts, durs)
             for j in range(int((fin - t0) * 3) + 1):
@@ -1065,4 +1068,5 @@ def bruitages(ep: dict, tl: dict) -> list:
     for r in (ep.get("realisation") or {}).get("raccords", []):
         if r["type"] in ("whip", "crash"):
             out.append([r["t"], r["type"]])
-    return sorted(out)
+    tocs = {tuple(x) for x in out if x[1] == "toc"}          # quatre balais ensemble : un seul coup, pas quatre fois plus fort
+    return sorted([x for x in out if x[1] != "toc"] + [list(x) for x in tocs])

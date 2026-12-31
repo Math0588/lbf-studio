@@ -818,6 +818,9 @@ def o_salon(p, E):
         E.box(pid + "_mj", (1.95, 0.1, 1.25), (2.6, y - 0.15, 4.0), E.mat("#BFD8DC", 0.1, metal=0.6), r)
         E.point_light(pid + "_lum", 420, (0, -1.6, 6.4), color="#FFD9A0", radius=0.3, parent=r)
         return
+    if p.get("piece") in ("chambre", "toit", "hall"):
+        {"chambre": _chambre, "toit": _sur_le_toit, "hall": _hall}[p["piece"]](E, pid, r, y, p)
+        return
     E.box(pid + "_sol", (13, 15, 0.2), (0, -3.0, 0.04), E.mat("#9C6B3F" if noel else "#C9B38C", 0.5), r)
     for i in range(12):
         E.box(f"{pid}_lat{i}", (0.03, 15, 0.21), (-6 + i * 1.09, -3.0, 0.04), E.mat("#7A4E2D" if noel else "#A8926B", 0.6), r)
@@ -1445,7 +1448,10 @@ def o_porte(p, E):
         t = str(p["texte"]).upper()[:10]
         E.box(pid + "_tb", (1.7, 0.05, 0.46), (1.03, -0.12, 3.1), E.mat("#FFFDF7", 0.4), g, bevel=0.03)
         E.text(pid + "_tx", t, _tient(t, 0.34, 1.5), (1.03, -0.17, 3.1), E.mat("#1B2A4A", 0.5), g)
-        E.box(pid + "_ve", (0.36, 0.06, 0.2), (1.8, -0.1, 2.25), E.mat("#2ECC71" if p.get("libre") else "#EF233C", 0.3, 3.0), g, bevel=0.03)
+        E.box(pid + "_ve", (0.36, 0.06, 0.2), (1.8, -0.1, 2.25), E.mat("#2ECC71" if p.get("libre") else "#EF233C", 0.3, 3.0), g, bevel=0.03) if p.get("verrou", True) else None
+        if p.get("rai"):                                # la nuit, la lumière qui passe par la porte et s'étale par terre
+            E.box(pid + "_ra", (0.75, 4.6, 0.012), (0.95, -1.9, 0.2), E.mat("#FFC45A", 0.6, 2.2, alpha=0.55), r, rot=(0, 0, 8))
+            E.point_light(pid + "_lr", 60, (1.25, -0.4, 1.7), color="#FFC45A", radius=0.3, parent=r, shadow=False)
         E.point_light(pid + "_l", 85, (0, -3.0, 3.0), color="#FFE9C4", radius=0.5, parent=r, shadow=False)
         return
     E.box(pid + "_nu", (0.62, 0.05, 0.42), (1.6, 0.42, 2.9), E.mat("#1649FF", 0.4), r, bevel=0.03)
@@ -1545,6 +1551,21 @@ def tenir(E, quoi, pid, r):
         g = E.empty(pid + "_porte", (0, -0.93, 1.42), 0, r)
         g.scale = (0.33, 0.33, 0.33)
         _boite_choux(E, pid + "_bx", g, fin=False)
+        return g
+    if quoi == "balai":                                 # tenu droit, la brosse vers le plafond (événement « tape »)
+        return _balai(E, pid + "_porte", r, (0.84, -0.9, 0.0))
+    return None
+
+
+def _balai(E, pid, parent, loc, poils="#F2B134"):
+    """Un balai tête en l'air : c'est lui qui tape au plafond (feuilleton du 31/12)."""
+    g = E.empty(pid, loc, 0, parent)
+    E.cyl(pid + "_ma", 0.05, 2.85, (0, 0, 1.98), E.mat("#C98A4B", 0.5), g, seg=16)
+    E.cyl(pid + "_vi", 0.085, 0.26, (0, 0, 3.36), E.mat("#EF233C", 0.35), g, seg=16)
+    E.box(pid + "_mo", (0.86, 0.24, 0.17), (0, 0, 3.52), E.mat("#EF233C", 0.35), g, bevel=0.05)
+    for i in range(7):
+        E.box(f"{pid}_po{i}", (0.1, 0.2, 0.28), (-0.36 + 0.12 * i, 0, 3.72), E.mat(poils, 0.8), g)
+    return g
 
 
 def o_boite(p, E):
@@ -1920,6 +1941,274 @@ def o_homard(p, E):
     E.box(pid + "_pe", (1.7, 0.08, 0.72), (0, -1.72, 0.62), E.mat("#111827", 0.4), r, bevel=0.04)
     E.text(pid + "_pt", "80 €", 0.5, (0, -1.77, 0.62), E.mat("#FFD100", 0.4, 1.4), r)
     E.point_light(pid + "_l", 190, (0, -2.4, 4.6), color="#FFF3D6", radius=0.5, parent=r, shadow=False)
+
+
+# ------------------------------------------------------------------ l'immeuble, la nuit (feuilleton du 31/12, « Qui tape au plafond ? »)
+MURS = {"mamie": "#8E6BBF", "tonton": "#3F7D5C", "tante": "#C95F63", "maire": "#2F5FA8", "maman": "#B8678A", "papa": "#5E7F95"}
+HF = 4.4                        # hauteur d'un étage
+
+
+def _sans_reflet(o):
+    """Une lampe sans rond blanc sur les murs ni sur les textes."""
+    try:
+        o.data.specular_factor = 0.0
+    except Exception:
+        pass
+    return o
+
+
+def _ciel(E, pid, r, y, larg=46, haut=44, n=70, lune=(-3.1, 19.6), graine=4):
+    """Le fond de nuit : bleu profond, étoiles et une lune ronde."""
+    rnd = random.Random(graine)
+    E.box(pid + "_ciel", (larg, 0.2, haut), (0, y, haut / 2 - 6), E.mat("#0D1B45", 0.9, 0.55), r)
+    for i in range(n):
+        E.sphere(f"{pid}_et{i}", rnd.uniform(0.03, 0.075), (rnd.uniform(-larg / 3, larg / 3), y - 0.2, rnd.uniform(5, haut - 14)),
+                 E.mat("#FFF7D6", 0.5, 7.0), r)
+    if lune:
+        E.sphere(pid + "_lune", 0.85, (lune[0], y - 0.4, lune[1]), E.mat("#FFF3C4", 0.6, 2.6), r, scale=(1, 0.3, 1))
+        for j, (dx, dz, k) in enumerate(((-0.25, 0.2, 0.17), (0.3, -0.15, 0.22), (0.05, 0.45, 0.11))):
+            E.sphere(f"{pid}_lc{j}", k, (lune[0] + dx, y - 0.63, lune[1] + dz), E.mat("#E3D08F", 0.7, 1.4), r, scale=(1, 0.25, 1))
+
+
+def _voisins(E, pid, r, xs, y, graine=8):
+    """Des façades sombres, quelques fenêtres allumées."""
+    rnd = random.Random(graine)
+    for k, (x, w, h) in enumerate(xs):
+        E.box(f"{pid}_v{k}", (w, 2.0, h), (x, y, h / 2), E.mat(("#28365F", "#1F2C52", "#303D68")[k % 3], 0.9), r)
+        nx, nz = max(2, int(w / 1.3)), int(h / 1.9)
+        for i in range(nx):
+            for j in range(nz):
+                on = rnd.random() < 0.28
+                E.box(f"{pid}_vf{k}_{i}_{j}", (0.62, 0.05, 0.95), (x - w / 2 + (i + 0.5) * w / nx, y - 1.02, 1.3 + j * 1.9),
+                      E.mat("#FFCF6B" if on else "#111B3A", 0.5, 2.2 if on else 0.05), r)
+
+
+def _fanion98(E, pid, r, x, y, z, k=1.0):
+    """Le fanion bleu, blanc, rouge de 1998 : il explique tout, et personne n'en parle avant la partie 3."""
+    for j, c in enumerate(("#1649FF", "#FFFDF7", "#EF233C")):
+        E.box(f"{pid}_fa{j}", (0.62 * k, 0.05, 1.15 * k), (x + (j - 1) * 0.62 * k, y, z), E.mat(c, 0.6, 0.15), r)
+    E.text(pid + "_fx", "98", 0.74 * k, (x, y - 0.05, z), E.mat("#1B2A4A", 0.5), r)
+
+
+def _lit(E, pid, r, x, y, z, couleur, sens=1):
+    bois = E.mat("#6B4423", 0.5)
+    E.box(pid + "_so", (2.7, 1.75, 0.34), (x, y, z + 0.3), bois, r, bevel=0.04)
+    E.box(pid + "_te", (0.16, 1.85, 1.35), (x - sens * 1.38, y, z + 0.68), bois, r, bevel=0.05)
+    E.box(pid + "_ma", (2.55, 1.65, 0.3), (x, y, z + 0.58), E.mat("#FFFDF7", 0.8), r, bevel=0.08)
+    E.box(pid + "_or", (0.62, 1.2, 0.24), (x - sens * 0.9, y, z + 0.82), E.mat("#FFFFFF", 0.8), r, bevel=0.1)
+    E.box(pid + "_co", (1.55, 1.75, 0.24), (x + sens * 0.52, y, z + 0.72), E.mat(couleur, 0.8), r, bevel=0.09)      # la couette rejetée
+    E.box(pid + "_cr", (0.4, 1.7, 0.36), (x - sens * 0.2, y, z + 0.84), E.mat(couleur, 0.8), r, rot=(0, sens * 18, 0), bevel=0.1)
+
+
+def _fenetre(E, pid, r, x, y, z, w=1.5, h=1.7):
+    E.box(pid + "_vi", (w, 0.06, h), (x, y, z), E.mat("#16285C", 0.3, 0.8), r)
+    for (sx, sz, dx, dz) in ((w + 0.2, 0.12, 0, h / 2), (w + 0.2, 0.12, 0, -h / 2), (0.12, h, -w / 2, 0), (0.12, h, w / 2, 0), (0.07, h, 0, 0), (w, 0.07, 0, 0)):
+        E.box(f"{pid}_m{dx}{dz}{sx}", (sx, 0.12, sz), (x + dx, y - 0.04, z + dz), E.mat("#FFFDF7", 0.5), r)
+
+
+def _marques(E, pid, r, x, y, z, n=9, graine=2):
+    """Les traces rondes laissées par le balai au plafond."""
+    rnd = random.Random(graine)
+    for i in range(n):
+        E.cyl(f"{pid}_mk{i}", rnd.uniform(0.1, 0.17), 0.012, (x + rnd.uniform(-0.55, 0.75), y + rnd.uniform(-0.3, 0.5), z), E.mat("#6E6258", 0.9), r, seg=20)
+
+
+def _chambre(E, pid, r, y, p):
+    """Une chambre au milieu de la nuit ; « chez » : le papier peint et les objets de celui qui habite là."""
+    chez = p.get("chez") or "tonton"
+    mur = MURS.get(chez, "#3F7D5C")
+    E.box(pid + "_sol", (15, 17, 0.2), (0, -4.0, 0.04), E.mat("#8A5A34", 0.5), r)
+    for i in range(12):
+        E.box(f"{pid}_lat{i}", (0.03, 17, 0.21), (-6 + i * 1.09, -4.0, 0.04), E.mat("#6B4326", 0.6), r)
+    E.box(pid + "_mur", (17, 0.2, 13), (0, y, 6.5), E.mat(mur, 0.9), r)
+    for i in range(16):
+        E.box(f"{pid}_ra{i}", (0.34, 0.03, 13), (-7.5 + i, y - 0.11, 6.5), E.mat("#FFFFFF", 0.9, alpha=0.1), r)
+    E.box(pid + "_pli", (15, 0.26, 0.5), (0, y - 0.03, 0.3), E.mat("#FFFDF7", 0.6), r)
+    _lit(E, pid + "_li", r, -2.35, y - 1.15, 0.14, {"tonton": "#C8102E", "tante": "#2EC4B6", "mamie": "#F2B134"}.get(chez, "#F4F1E8"))
+    _fenetre(E, pid + "_fe", r, 2.35, y - 0.12, 3.5)
+    if chez == "mamie":
+        _fanion98(E, pid, r, -1.9, y - 0.14, 4.1, 1.15)
+    elif chez == "maire":
+        E.box(pid + "_cd", (1.5, 0.08, 1.8), (-1.9, y - 0.14, 4.1), E.mat("#C9A227", 0.3, metal=0.8), r)
+        E.box(pid + "_ct", (1.25, 0.1, 1.55), (-1.9, y - 0.15, 4.1), E.mat("#24406E", 0.6), r)
+    else:
+        E.box(pid + "_cd", (1.5, 0.08, 1.1), (-1.9, y - 0.14, 4.1), E.mat("#FFFDF7", 0.5), r)
+        E.box(pid + "_ct", (1.3, 0.1, 0.9), (-1.9, y - 0.15, 4.1), E.mat("#8FB8DE" if chez == "tonton" else "#F6C6A8", 0.6), r)
+    _sans_reflet(E.point_light(pid + "_lf", 230, (-1.2, -6.4, 3.3), color="#FFE3BE", radius=0.9, parent=r, shadow=False))     # les visages restent lisibles
+    if p.get("trou"):                                   # le lustre vient de tomber : il reste le trou et le fil
+        E.cyl(pid + "_fi", 0.03, 1.9, (0.15, y - 1.2, 7.9), E.mat("#20242E", 0.5), r, rot=(0, 9, 0))
+        _sans_reflet(E.point_light(pid + "_lum", 300, (0.4, -1.5, 5.4), color="#FFD49A", radius=0.5, parent=r))
+        return
+    E.cyl(pid + "_fi", 0.025, 3.4, (0.5, y - 1.2, 7.4), E.mat("#20242E", 0.5), r)
+    E.cyl(pid + "_ab", 0.6, 0.5, (0.5, y - 1.2, 5.65), E.mat("#FFE9B8", 0.5, 1.2), r, r2=0.25, seg=32)
+    E.sphere(pid + "_am", 0.2, (0.5, y - 1.2, 5.45), E.mat("#FFE3A0", 0.3, 10.0), r)
+    _sans_reflet(E.point_light(pid + "_lum", 330, (0.4, -0.9, 4.9), color="#FFD49A", radius=0.35, parent=r))
+
+
+def _sur_le_toit(E, pid, r, y, p):
+    """Le toit en zinc, les cheminées, l'antenne, la ville qui dort."""
+    zinc = E.mat("#5F708C", 0.45, metal=0.25)
+    E.box(pid + "_sol", (17, 17, 0.2), (0, -4.0, 0.04), zinc, r)
+    for i in range(15):
+        E.box(f"{pid}_jo{i}", (0.08, 17, 0.1), (-7.7 + i * 1.1, -4.0, 0.17), E.mat("#4A5A75", 0.5, metal=0.25), r)
+    E.box(pid + "_pa", (17, 0.4, 0.7), (0, y + 0.6, 0.4), E.mat("#B9C2CE", 0.8), r, bevel=0.04)
+    for k, (x, n) in enumerate(((-2.9, 3), (3.1, 2))):
+        E.box(f"{pid}_ch{k}", (0.62 * n + 0.2, 0.9, 2.3), (x, y - 0.3, 1.25), E.mat("#A9674A", 0.9), r, bevel=0.03)
+        E.box(f"{pid}_cc{k}", (0.62 * n + 0.4, 1.05, 0.16), (x, y - 0.3, 2.45), E.mat("#D9CFC0", 0.8), r)
+        for j in range(n):
+            E.cyl(f"{pid}_mi{k}{j}", 0.2, 0.62, (x + (j - (n - 1) / 2) * 0.62, y - 0.3, 2.82), E.mat("#E07A3F", 0.7), r, r2=0.15, seg=20)
+    E.cyl(pid + "_an", 0.04, 3.4, (0.9, y, 2.0), E.mat("#C9D1DB", 0.3, metal=0.8), r)
+    for j in range(5):
+        E.cyl(f"{pid}_ab{j}", 0.025, 1.5 - 0.2 * j, (0.9, y, 2.5 + 0.26 * j), E.mat("#C9D1DB", 0.3, metal=0.8), r, rot=(0, 90, 0))
+    _voisins(E, pid + "_vo", r, ((-8.4, 4.6, 5.0), (-4.0, 3.6, 3.4), (0.0, 3.8, 4.4), (4.3, 4.0, 3.2), (8.6, 4.2, 5.4)), y + 7.0)
+    _ciel(E, pid, r, y + 9.5, 50, 36, 60, (2.3, 8.6))
+    _sans_reflet(E.point_light(pid + "_lum", 520, (-1.8, -4.6, 5.2), color="#CFE0FF", radius=0.8, parent=r))
+
+
+def _hall(E, pid, r, y, p):
+    """Le hall de l'immeuble : carrelage, boîtes aux lettres."""
+    E.box(pid + "_sol", (15, 17, 0.2), (0, -4.0, 0.04), E.mat("#F1ECE0", 0.4), r)
+    for i in range(12):
+        for j in range(14):
+            if (i + j) % 2:
+                E.box(f"{pid}_ca{i}_{j}", (1.2, 1.2, 0.02), (-6.6 + i * 1.2, -11.8 + j * 1.2, 0.142), E.mat("#2F3A4F", 0.4), r)
+    E.box(pid + "_mur", (17, 0.2, 13), (0, y, 6.5), E.mat("#E2D3AE", 0.9), r)
+    E.box(pid + "_bas", (17, 0.26, 1.9), (0, y - 0.02, 0.95), E.mat("#7C9A86", 0.8), r)
+    for i in range(6):
+        for j in range(2):
+            x, z = -4.6 + i * 0.86 + (3.9 if i > 2 else 0), 2.75 + j * 0.62
+            E.box(f"{pid}_bl{i}{j}", (0.8, 0.24, 0.56), (x, y - 0.2, z), E.mat("#8C5A2E", 0.45), r, bevel=0.03)
+            E.box(f"{pid}_bf{i}{j}", (0.46, 0.03, 0.06), (x, y - 0.33, z + 0.12), E.mat("#2B1D14", 0.6), r)
+    _sans_reflet(E.point_light(pid + "_lum", 90 if p.get("nuit") else 330, (0, -1.4, 5.6), color="#9DB6E8" if p.get("nuit") else "#FFF0CF", radius=0.6, parent=r))
+
+
+def o_immeuble(p, E):
+    """L'immeuble coupé en deux, comme une maison de poupée, la nuit. « etages » de bas en haut : [{q: qui habite, n: « RDC », eteint: bool,
+    rideau: bool}] ; les personnages sont posés par lbf/histoire.py (plancher de l'étage i = 0,35 + i × HF)."""
+    pid, r = E.root(p, "immeuble")
+    W, y0, y1 = 8.4, -1.25, 2.5
+    D, ym = y1 - y0, (y0 + y1) / 2
+    beton, tranche = E.mat("#D9D2C3", 0.8), E.mat("#F4EFE3", 0.7)
+    et = p.get("etages") or []
+    for i, e in enumerate(et):
+        z, q, on = 0.35 + i * HF, e.get("q"), not e.get("eteint")
+        mur = MURS.get(q, "#5E7F95")
+        E.box(f"{pid}_mu{i}", (W, 0.2, HF), (0, y1, z + HF / 2 - 0.15), E.mat(mur, 0.9), r)
+        for j in range(8):
+            E.box(f"{pid}_ra{i}{j}", (0.3, 0.03, HF - 0.3), (-3.7 + j * 1.05, y1 - 0.11, z + HF / 2 - 0.15), E.mat("#FFFFFF", 0.9, alpha=0.1), r)
+        for sx in (-1, 1):
+            E.box(f"{pid}_mc{i}{sx}", (0.34, D, HF), (sx * (W / 2 + 0.05), ym, z + HF / 2 - 0.15), tranche, r)
+        E.box(f"{pid}_da{i}", (W + 0.44, D + 0.1, 0.3), (0, ym - 0.05, z - 0.15), beton, r, bevel=0.02)
+        E.box(f"{pid}_pq{i}", (W - 0.3, D - 0.1, 0.03), (0, ym, z + 0.015), E.mat("#9A683E", 0.6), r)
+        E.text(f"{pid}_no{i}", str(e.get("n") or i), 0.27, (-W / 2 + 0.62, y0 - 0.12, z - 0.15), E.mat("#1B2A4A", 0.5), r)
+        _marques(E, f"{pid}_mq{i}", r, 1.15, -0.95, z + HF - 0.32, 8, i + 2)
+        if e.get("rideau"):
+            for j in range(14):
+                E.cyl(f"{pid}_ri{j}", 0.33, HF - 0.35, (-W / 2 + 0.38 + j * 0.587, y0 + 0.35, z + HF / 2 - 0.18), E.mat("#C98B3C", 0.8, 0.5), r, seg=20)
+            continue
+        _lit(E, f"{pid}_li{i}", r, -2.45, 1.35, z, {"tonton": "#C8102E", "tante": "#2EC4B6", "mamie": "#F2B134"}.get(q, "#F4F1E8"))
+        _fenetre(E, f"{pid}_fe{i}", r, 2.75, y1 - 0.12, z + 2.35, 1.3, 1.5)
+        if q == "mamie":
+            _fanion98(E, f"{pid}_f{i}", r, -2.3, y1 - 0.14, z + 2.2, 0.95)
+        elif q == "maire":
+            for j, c in enumerate(("#C9A227", "#24406E")):
+                E.box(f"{pid}_cd{i}{j}", (1.3 - 0.24 * j, 0.08, 1.5 - 0.24 * j), (-2.4, y1 - 0.14 - 0.02 * j, z + 2.85), E.mat(c, 0.4), r)
+        else:
+            E.box(f"{pid}_cd{i}", (1.5, 0.08, 1.0), (-2.4, y1 - 0.14, z + 2.75), E.mat("#FFFDF7", 0.5), r)
+            E.box(f"{pid}_ct{i}", (1.3, 0.1, 0.8), (-2.4, y1 - 0.15, z + 2.75), E.mat("#8FB8DE" if q == "tonton" else "#F6C6A8", 0.6), r)
+        E.cyl(f"{pid}_fi{i}", 0.02, 0.5, (-0.75, 0.6, z + HF - 0.5), E.mat("#20242E", 0.5), r)
+        E.cyl(f"{pid}_ab{i}", 0.34, 0.28, (-0.75, 0.6, z + HF - 0.85), E.mat("#FFE9B8", 0.5, 1.4 if on else 0.0), r, r2=0.15, seg=24)
+        if on:
+            E.sphere(f"{pid}_am{i}", 0.13, (-0.75, 0.6, z + HF - 0.98), E.mat("#FFE3A0", 0.3, 12.0), r)
+            _sans_reflet(E.point_light(f"{pid}_lu{i}", 210, (-0.6, -0.7, z + HF - 1.25), color="#FFD49A", radius=0.25, parent=r))
+            _sans_reflet(E.point_light(f"{pid}_lv{i}", 95, (0.9, -3.3, z + 2.7), color="#FFE3BE", radius=0.6, parent=r, shadow=False))      # les visages
+    H = 0.35 + len(et) * HF                             # le toit
+    E.box(pid + "_to", (W + 0.9, D + 0.5, 0.42), (0, ym - 0.05, H - 0.1), E.mat("#5F708C", 0.5, metal=0.2), r, bevel=0.05)
+    for k, x in enumerate((-2.9, 2.7)):
+        E.box(f"{pid}_ch{k}", (1.3, 0.9, 1.35), (x, 0.8, H + 0.7), E.mat("#A9674A", 0.9), r, bevel=0.03)
+        for j in (-1, 1):
+            E.cyl(f"{pid}_mi{k}{j}", 0.18, 0.5, (x + j * 0.32, 0.8, H + 1.6), E.mat("#E07A3F", 0.7), r, r2=0.14, seg=20)
+    E.cyl(pid + "_an", 0.035, 2.4, (0.4, 0.8, H + 1.2), E.mat("#C9D1DB", 0.3, metal=0.8), r)
+    for j in range(4):
+        E.cyl(f"{pid}_ar{j}", 0.022, 1.2 - 0.2 * j, (0.4, 0.8, H + 1.6 + 0.22 * j), E.mat("#C9D1DB", 0.3, metal=0.8), r, rot=(0, 90, 0))
+    E.box(pid + "_tr", (40, 16, 0.16), (0, -5.5, 0.06), E.mat("#59637D", 0.8), r)
+    E.box(pid + "_ru", (40, 6, 0.02), (0, -8.0, 0.15), E.mat("#333D57", 0.8), r)
+    _voisins(E, pid + "_vo", r, ((-8.0, 6.4, 12.6), (8.0, 6.4, 15.2)), 2.6)
+    _ciel(E, pid, r, 8.0, 60, 48, 90, (-2.9, H + 2.9))
+
+
+def o_mot(p, E):
+    """Le mot scotché dans le hall ; « lignes » ≤ 3 de 22 signes ; « reponses » : les petits mots collés autour."""
+    pid, r = E.root(p, "mot")
+    E.box(pid + "_pa", (5.3, 0.16, 5.2), (0, 0.9, 3.0), E.mat("#B98A5A", 0.9), r, bevel=0.05)         # le panneau de liège
+    for (sx, sz, x, z) in ((5.5, 0.2, 0, 5.6), (5.5, 0.2, 0, 0.4), (0.2, 5.3, -2.7, 3.0), (0.2, 5.3, 2.7, 3.0)):
+        E.box(f"{pid}_ca{x}{z}", (sx, 0.24, sz), (x, 0.86, z), E.mat("#6B4423", 0.5), r, bevel=0.04)
+    g = E.empty(pid + "_g", (0, 0.76, 3.25), 0, r)
+    g.rotation_euler = (0, _rad(-2.5), 0)
+    n = int(p.get("reponses", 0))
+    E.box(pid + "_pf", (3.7, 0.03, 2.6), (0, 0, 0), E.mat("#FFFDF7", 0.8, 0.2), g)
+    ls = [str(x).upper()[:22] for x in (p.get("lignes") or ["ÇA SUFFIT."])[:3]]
+    for i, t in enumerate(ls):
+        E.text(f"{pid}_l{i}", t, _tient(t, 0.52, 3.4), (0, -0.03, (len(ls) - 1) * 0.36 - i * 0.72), E.mat("#EF233C" if i == len(ls) - 1 else "#1B2A4A", 0.5), g)
+    for x in (-1.6, 1.6):
+        E.box(f"{pid}_sc{x}", (0.6, 0.02, 0.2), (x, -0.03, 1.22), E.mat("#F6E7A8", 0.5), g, rot=(0, 30 * x, 0))
+    if n:
+        rnd = random.Random(12)
+        cases = [(x, z) for z in (5.05, 4.95, 1.45, 0.92) for x in (-2.1, -1.25, -0.4, 0.45, 1.3, 2.1)]
+        cases = [c for i, c in enumerate(cases) if not 6 <= i < 12] + [(-2.25, 3.9), (2.25, 3.9), (-2.25, 2.7), (2.25, 2.7), (-2.2, 2.05), (2.2, 2.1)]
+        for i, (x, z) in enumerate(cases[:n]):
+            h = E.empty(f"{pid}_r{i}", (x + rnd.uniform(-0.08, 0.08), 0.7 - 0.012 * (i % 5), z + rnd.uniform(-0.06, 0.06)), 0, r)
+            h.rotation_euler = (0, _rad(rnd.uniform(-12, 12)), 0)
+            E.box(f"{pid}_rp{i}", (0.82, 0.02, 0.62), (0, 0, 0), E.mat(("#FFE066", "#FF9FB2", "#A8E6A1", "#9AD0FF")[i % 4], 0.8, 0.15), h)
+            t = ("NON.", "PAS MOI.", "CDT", "MERCI ?", "AH BON ?", "CORDIALEMENT")[i % 6]
+            E.text(f"{pid}_rt{i}", t, _tient(t, 0.26, 0.7), (0, -0.02, 0), E.mat("#1B2A4A", 0.6), h)
+    _sans_reflet(E.point_light(pid + "_l", 130, (0, -3.0, 4.2), color="#FFF3D6", radius=0.6, parent=r, shadow=False))
+
+
+def o_lustre(p, E):
+    """Le lustre du salon : il pendait au plafond. Il ne pend plus."""
+    pid, r = E.root(p, "lustre")
+    g = E.empty(pid + "_g", (0, 0, 0.55), 0, r)
+    g.rotation_euler = (0, _rad(9), 0)
+    dore = E.mat("#D9A92E", 0.25, metal=0.85)
+    E.cyl(pid + "_ax", 0.09, 2.9, (0, 0, 1.9), dore, g)
+    for i in range(6):
+        E.torus(f"{pid}_mai{i}", 0.11, 0.035, (0.04 * (i % 2), 0, 3.4 + 0.17 * i), dore, g, ring=6, seg=16)
+    E.sphere(pid + "_bo", 0.36, (0, 0, 0.62), dore, g)
+    E.sphere(pid + "_bh", 0.22, (0, 0, 2.7), dore, g)
+    for k, (R, z, n) in enumerate(((1.75, 1.15, 8), (1.05, 2.2, 5))):
+        E.torus(f"{pid}_an{k}", R, 0.075, (0, 0, z), dore, g, ring=8, seg=56)
+        for i in range(n):
+            a = 2 * math.pi * i / n + 0.2
+            x, y = R * math.cos(a), R * math.sin(a)
+            E.cyl(f"{pid}_br{k}{i}", 0.035, R, (x / 2, y / 2, z), dore, g, rot=(90, 0, math.degrees(a) + 90))
+            E.cyl(f"{pid}_co{k}{i}", 0.13, 0.1, (x, y, z + 0.12), dore, g, r2=0.18, seg=20)
+            E.cyl(f"{pid}_bg{k}{i}", 0.07, 0.42, (x, y, z + 0.36), E.mat("#FFFDF7", 0.5), g, seg=16)
+            on = (i + k) % 3 != 0
+            E.sphere(f"{pid}_fl{k}{i}", 0.1, (x, y, z + 0.66), E.mat("#FFD27A" if on else "#8A7B5E", 0.3, 9.0 if on else 0.0), g, scale=(0.8, 0.8, 1.5))
+            for j in range(2):
+                E.sphere(f"{pid}_cr{k}{i}{j}", 0.085, (x, y, z - 0.2 - 0.2 * j), E.mat("#DDF3FF", 0.05, 0.5, alpha=0.75), g, scale=(0.7, 0.7, 1.3))
+    E.point_light(pid + "_l", 150, (0, -2.4, 3.4), color="#FFD9A0", radius=0.5, parent=r, shadow=False)
+
+
+def o_balai(p, E):
+    """Le balai de Mamie, confisqué : sous vitrine, éclairé comme la Joconde, avec son étiquette (texte ≤ 14)."""
+    pid, r = E.root(p, "balai")
+    E.box(pid + "_so", (2.6, 1.5, 0.9), (0, 0.2, 0.45), E.mat("#1B2A4A", 0.4), r, bevel=0.05)
+    g = _balai(E, pid + "_b", r, (0, 0.2, 0.55))
+    g.rotation_euler = (0, _rad(7), 0)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            E.box(f"{pid}_mo{sx}{sy}", (0.09, 0.09, 4.3), (sx * 1.2, 0.2 + sy * 0.62, 3.05), E.mat("#C9A227", 0.3, metal=0.8), r)
+    for z in (0.95, 5.2):
+        E.box(f"{pid}_ca{z}", (2.55, 1.4, 0.12), (0, 0.2, z), E.mat("#C9A227", 0.3, metal=0.8), r, bevel=0.03)
+    for x, w in ((-0.62, 0.16), (-0.36, 0.06)):           # deux reflets : la vitre se devine, le balai reste net
+        E.box(f"{pid}_vi{x}", (w, 0.02, 3.6), (x, -0.42, 3.05), E.mat("#FFFFFF", 0.1, alpha=0.12), r, rot=(0, 12, 0))
+    t = str(p.get("texte", "SCELLÉ N° 1")).upper()[:14]
+    E.box(pid + "_et", (2.3, 0.08, 0.62), (0, -0.6, 0.46), E.mat("#F2B134", 0.5), r, bevel=0.03)
+    E.text(pid + "_tx", t, _tient(t, 0.42, 2.1), (0, -0.66, 0.46), E.mat("#111827", 0.5), r)
+    _sans_reflet(E.point_light(pid + "_l", 60, (0, -0.3, 4.9), color="#FFF1CF", radius=0.2, parent=r, shadow=False))
+    _sans_reflet(E.point_light(pid + "_l2", 90, (0, -3.0, 3.4), color="#FFF3D6", radius=0.6, parent=r, shadow=False))
 
 
 OBJETS = {k[2:]: v for k, v in globals().items() if k.startswith("o_")}
