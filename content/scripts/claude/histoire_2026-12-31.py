@@ -95,7 +95,7 @@ EPISODES = [
     },
     # 3 --------------------------------------------------------------------------------------------------------------------------
     {
-        "id": "lsv-v113", "city": "lisnardville", "serie": "Qui tape au plafond ?", "partie": 3, "saga": {**SAGA},
+        "id": "lsv-v113", "refonte": 2, "city": "lisnardville", "serie": "Qui tape au plafond ?", "partie": 3, "saga": {**SAGA},
         "titre": "Elle tape depuis 1998", "trame": "avant_apres", "fin": "boucle", "mot_gag": "trois",
         "partage": "ton voisin du dessus", "question": "Et toi, ton voisin du dessus fait du bruit… ou c'est toi qui tapes ?",
         "ouvertures": ["Elle tape depuis 1998", "Et un, et deux, et trois zéro", "C'était en bas depuis le début"],
@@ -128,7 +128,7 @@ EPISODES = [
               params={"sans": "tante", "visages": {"maire": "fier", "mamie": "content"}}),
             H("Et il paraît que le maire joue aux billes.", "perso", qui="tonton", decor="chambre", visage="colere", geste="nod",
               bulle="Il le fait exprès, bordel !"),
-            H("On confisque le balai de Mamie.", "objet:balai", decor="hall", params={"texte": "SCELLÉ N° 1"}, visage="fier"),
+            H("On interdit le balai à Mamie.", "objet:balai", decor="hall", params={"texte": "SCELLÉ N° 1"}, visage="fier"),
             H("Première nuit de silence. Personne ne dort.", "lieu:immeuble", visage="fatigue",
               badge="3 H 00 : RIEN", params={"visages": {"mamie": "fatigue"}, "sans_balai": ["mamie"]}),
             H("Alors à trois heures, tout l'immeuble tape. Et un. Et deux. Et trois.", "lieu:immeuble", effet="toc", visage="content",
