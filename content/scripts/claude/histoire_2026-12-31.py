@@ -12,7 +12,7 @@ TOUS = {"tonton": "colere", "tante": "fatigue", "maire": "fatigue", "mamie": "co
 EPISODES = [
     # 1 --------------------------------------------------------------------------------------------------------------------------
     {
-        "id": "lsv-v111", "city": "lisnardville", "serie": "Qui tape au plafond ?", "partie": 1,
+        "id": "lsv-v111", "refonte": 2, "city": "lisnardville", "serie": "Qui tape au plafond ?", "partie": 1,
         "saga": {**SAGA, "indice": "La réponse est sur la première image. Regarde tout en bas."},
         "titre": "Qui tape au plafond ?", "trame": "panne", "fin": "a_suivre", "mot_gag": "au-dessus",
         "question": "À ton avis, c'est quel étage ?",
@@ -95,7 +95,7 @@ EPISODES = [
     },
     # 3 --------------------------------------------------------------------------------------------------------------------------
     {
-        "id": "lsv-v113", "refonte": 2, "city": "lisnardville", "serie": "Qui tape au plafond ?", "partie": 3, "saga": {**SAGA},
+        "id": "lsv-v113", "refonte": 3, "city": "lisnardville", "serie": "Qui tape au plafond ?", "partie": 3, "saga": {**SAGA},
         "titre": "Elle tape depuis 1998", "trame": "avant_apres", "fin": "boucle", "mot_gag": "trois",
         "partage": "ton voisin du dessus", "question": "Et toi, ton voisin du dessus fait du bruit… ou c'est toi qui tapes ?",
         "ouvertures": ["Elle tape depuis 1998", "Et un, et deux, et trois zéro", "C'était en bas depuis le début"],
@@ -108,7 +108,7 @@ EPISODES = [
             H("C'est Mamie. Toutes les nuits, elle tape au plafond avec son balai.", "perso", qui="mamie", decor="chambre",
               effet="toc", visage="content", geste="nod"),
             H("Retourne voir la partie un. Première image, tout en bas. C'est son balai qui touche le plafond.", "lieu:immeuble",
-              visage="fatigue", params={"focus": "mamie", "serre": True, "tape": ["mamie"], "visages": {"mamie": "content"}}),
+              visage="fatigue", params={"focus": "mamie", "tape": ["mamie"], "visages": {"mamie": "content"}}),
             H("Mamie réveille Tonton. Tonton tape, il réveille la voisine. La voisine tape, elle réveille le maire.", "lieu:immeuble",
               visage="colere", params={"tape": ["mamie", "tonton", "tante", "maire"], "chaine": True, "visages": {"mamie": "content"}}),
             H("Personne ne fait de bruit. Ils se réveillent entre eux. Depuis vingt-huit ans.", "perso", qui="tante", decor="chambre",

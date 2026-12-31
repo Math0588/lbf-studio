@@ -2120,8 +2120,8 @@ def o_immeuble(p, E):
         E.cyl(f"{pid}_ab{i}", 0.34, 0.28, (-0.75, 0.6, z + HF - 0.85), E.mat("#FFE9B8", 0.5, 1.4 if on else 0.0), r, r2=0.15, seg=24)
         if on:
             E.sphere(f"{pid}_am{i}", 0.13, (-0.75, 0.6, z + HF - 0.98), E.mat("#FFE3A0", 0.3, 12.0), r)
-            _sans_reflet(E.point_light(f"{pid}_lu{i}", 210, (-0.6, -0.7, z + HF - 1.25), color="#FFD49A", radius=0.25, parent=r))
-            _sans_reflet(E.point_light(f"{pid}_lv{i}", 95, (0.9, -3.3, z + 2.7), color="#FFE3BE", radius=0.6, parent=r, shadow=False))      # les visages
+            _sans_reflet(E.point_light(f"{pid}_lu{i}", 270, (-0.6, -0.7, z + HF - 1.25), color="#FFD49A", radius=0.25, parent=r))
+            _sans_reflet(E.point_light(f"{pid}_lv{i}", 150, (0.9, -3.3, z + 2.7), color="#FFE3BE", radius=0.6, parent=r, shadow=False))      # les visages
     H = 0.35 + len(et) * HF                             # le toit
     E.box(pid + "_to", (W + 0.9, D + 0.5, 0.42), (0, ym - 0.05, H - 0.1), E.mat("#5F708C", 0.5, metal=0.2), r, bevel=0.05)
     for k, x in enumerate((-2.9, 2.7)):

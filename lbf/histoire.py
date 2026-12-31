@@ -564,7 +564,7 @@ def scene(ctx: dict, sc: dict, k: int, cx: float, cy: float) -> None:
                     joue(q, (params.get("gestes") or {}).get(q) or rnd.choice(["look_l", "look_r", "nod"]), at=round(rnd.uniform(0.1, 0.3), 2), until=0.95)
             foc = params.get("focus") if params.get("focus") in tete else None
             haut_ = 0.35 + len(hab) * hf
-            large = _vue(cx, cy, haut_ / 2 - 0.75, 0, 21.4, haut_ / 2 + 0.2, 30, d2=20.0)      # le rez-de-chaussée reste au-dessus de la légende d'Instagram
+            large = _vue(cx, cy, 6.2, 0, 24.8, 6.6, 30, d2=23.4)      # tout l'immeuble, et le rez-de-chaussée (l'indice) au-dessus des sous-titres
             bas, faite = _vue(cx, cy, 3.4, -5, 11.0, 4.2, 30, az2=4, d2=10.2), _vue(cx, cy, haut_ - 3.4, 6, 11.4, haut_ - 1.6, 30, az2=-3, d2=10.4)
             vues = [large, faite, bas]
             if foc:
